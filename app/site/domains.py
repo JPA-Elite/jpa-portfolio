@@ -29,6 +29,7 @@ PUBLIC_PAGE_PATHS = frozenset({
     "/donation",
     "/build",
     "/booking",
+    "/resume",
     "/add_portfolio_form",
 })
 

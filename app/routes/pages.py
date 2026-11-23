@@ -54,6 +54,10 @@ def donation():
 def booking():
     return booking_route()
 
+@pages_bp.route("/resume", methods=[http.GET])
+def resume():
+    return redirect(url_for("pages.portfolio", _anchor="resume"), code=status.MOVED_PERMANENTLY)
+
 @pages_bp.route("/booking", methods=[http.GET])
 def booking_redirect():
     return redirect(url_for("pages.booking"), code=status.MOVED_PERMANENTLY)

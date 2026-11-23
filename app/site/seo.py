@@ -1,5 +1,6 @@
 from flask import request, url_for
 
+from app.core.configurations import RESUME_PDF
 from app.site.domains import (
     PROFESSIONAL_PERSONAL_PATHS,
     SITE_LANDING,
@@ -15,8 +16,36 @@ SOCIAL = SITE_SOCIAL
 
 SITE_NAME = "JPAStack"
 AUTHOR = "Joshua Algadipe"
-SITE_ALTERNATE_NAMES = ("Joshua Algadipe", "JPAStack Portfolio", "jpastack.com")
+SITE_ALTERNATE_NAMES = (
+    "Joshua Algadipe",
+    "Joshua Algadipe Portfolio",
+    "Joshua Algadipe Resume",
+    "Joshua Algadipe Professional",
+    "JPAStack Portfolio",
+    "jpastack.com",
+)
 SITE_JOB_TITLE = "Software Engineer"
+SITE_PROFILES = (
+    "https://github.com/JPA-Elite",
+    "https://www.linkedin.com/in/joshua-algadipe-53933924b/",
+    "https://www.facebook.com/profile.php?id=100017724583212",
+)
+SITE_KNOWS_ABOUT = (
+    "Software engineering",
+    "Python",
+    "Flask",
+    "JavaScript",
+    "TypeScript",
+    "Node.js",
+    "MongoDB",
+    "REST APIs",
+    "Docker",
+)
+SITE_DESCRIPTION = (
+    "Joshua Algadipe is a software engineer building reliable web applications, "
+    "APIs, and product features from idea to deployment."
+)
+RESUME_DOCUMENT_NAME = "Joshua Algadipe Resume"
 DEFAULT_OG_IMAGE = "images/1x1_the_eys_will_move_and_also_its_m.webp"
 DEFAULT_ROBOTS = "index,follow"
 NOINDEX_ROBOTS = "noindex,nofollow"
@@ -27,15 +56,16 @@ PROFESSIONAL_EXCLUDED_PAGES = frozenset(
 
 SITE_DEFAULTS = {
     PROFESSIONAL: {
-        "title": "Joshua Algadipe — Software Engineer",
+        "title": "Joshua Algadipe — Software Engineer Portfolio & Resume",
         "description": (
-            "Portfolio of Joshua Algadipe, a software engineer building reliable web "
-            "applications and APIs. Explore selected projects, technical skills, and "
-            "experience."
+            "Joshua Algadipe is a software engineer. Explore the Joshua Algadipe "
+            "Portfolio and Resume — selected projects, technical skills, professional "
+            "experience, and contact details."
         ),
         "keywords": (
-            "Joshua Algadipe, software engineer, full stack developer, backend developer, "
-            "Python developer, software portfolio"
+            "Joshua Algadipe, Joshua Algadipe Portfolio, Joshua Algadipe Resume, "
+            "Joshua Algadipe Professional, software engineer, full stack developer, "
+            "backend developer, Python developer, software portfolio"
         ),
     },
     SOCIAL: {
@@ -53,25 +83,27 @@ SITE_DEFAULTS = {
 PAGE_SEO = {
     "portfolio": {
         PROFESSIONAL: {
-            "title": "Joshua Algadipe — Software Engineer Portfolio",
+            "title": "Joshua Algadipe Portfolio & Resume | Software Engineer",
             "description": (
-                "Portfolio of Joshua Algadipe, a software engineer building reliable web "
-                "apps and APIs. Explore selected projects, technical skills, experience, "
-                "and contact details."
+                "Joshua Algadipe Portfolio — the professional profile and resume of "
+                "Joshua Algadipe, a software engineer. Browse selected projects, "
+                "technical skills, experience, and ways to get in touch."
             ),
             "keywords": (
-                "Joshua Algadipe, software engineer, full stack developer, backend "
-                "developer, Python developer, web developer portfolio, hire software engineer"
+                "Joshua Algadipe, Joshua Algadipe Portfolio, Joshua Algadipe Resume, "
+                "Joshua Algadipe Professional, software engineer portfolio, "
+                "full stack developer, hire software engineer"
             ),
         },
         SOCIAL: {
-            "title": "Joshua Algadipe | Personal Portfolio",
+            "title": "Joshua Algadipe Portfolio | Personal Projects & Stories",
             "description": (
                 "Explore the personal portfolio of Joshua Algadipe — stories, photos, "
                 "vlogs, favorite music, and the projects he is building along the way."
             ),
             "keywords": (
-                "Joshua Algadipe, personal portfolio, blog, vlog, gallery, music, projects"
+                "Joshua Algadipe, Joshua Algadipe Portfolio, personal portfolio, blog, "
+                "vlog, gallery, music, projects"
             ),
         },
     },
@@ -292,14 +324,25 @@ def site_structured_data(meta):
         return {}
     site_id = f"{base}/#website"
     person_id = f"{base}/#person"
+    page_url = (meta.get("canonical") or f"{base}/").rstrip("/") or f"{base}/"
+    image = meta.get("image")
+    resume_url = _absolute(meta.get("site"), RESUME_PDF)
     person = {
         "@type": "Person",
         "@id": person_id,
         "name": AUTHOR,
+        "alternateName": ["Joshua Algadipe", "Joshua P. Algadipe"],
         "url": f"{base}/",
         "jobTitle": SITE_JOB_TITLE,
+        "description": SITE_DESCRIPTION,
+        "knowsAbout": list(SITE_KNOWS_ABOUT),
+        "sameAs": list(SITE_PROFILES),
+        "hasOccupation": {
+            "@type": "Occupation",
+            "name": SITE_JOB_TITLE,
+            "occupationalCategory": "Software Developers",
+        },
     }
-    image = meta.get("image")
     if image:
         person["image"] = image
     website = {
@@ -308,10 +351,53 @@ def site_structured_data(meta):
         "url": f"{base}/",
         "name": SITE_NAME,
         "alternateName": list(SITE_ALTERNATE_NAMES),
+        "description": SITE_DESCRIPTION,
         "inLanguage": "en",
         "publisher": {"@id": person_id},
     }
-    return {"@context": "https://schema.org", "@graph": [website, person]}
+    page = {
+        "@type": "ProfilePage" if meta.get("page") == "portfolio" else "WebPage",
+        "@id": f"{page_url}#page",
+        "url": page_url,
+        "name": meta.get("title") or f"{AUTHOR} Portfolio",
+        "description": meta.get("description") or SITE_DESCRIPTION,
+        "inLanguage": "en",
+        "isPartOf": {"@id": site_id},
+        "about": {"@id": person_id},
+    }
+    if meta.get("page") == "portfolio":
+        page["mainEntity"] = {"@id": person_id}
+    graph = [website, person, page]
+    if resume_url:
+        graph.append(
+            {
+                "@type": "DigitalDocument",
+                "@id": f"{base}/#resume",
+                "name": RESUME_DOCUMENT_NAME,
+                "description": f"Resume of {AUTHOR}, software engineer.",
+                "url": resume_url,
+                "encodingFormat": "application/pdf",
+                "about": {"@id": person_id},
+            }
+        )
+    return {"@context": "https://schema.org", "@graph": graph}
+
+
+def robots_txt(base_url=""):
+    base = str(base_url or "").strip().rstrip("/")
+    if base:
+        scheme, separator, host = base.partition("://")
+        if separator and host.lower().startswith("www."):
+            base = f"{scheme}://{host[4:]}"
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /admin",
+        "Disallow: /api/",
+    ]
+    if base:
+        lines.append(f"Sitemap: {base}/sitemap.xml")
+    return "\n".join(lines) + "\n"
 
 
 def page_seo_context(endpoint=None, site=None, overrides=None):

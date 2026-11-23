@@ -209,8 +209,9 @@ class SeoSiteNameTests(unittest.TestCase):
             "/gallery", headers={"Host": "social.jpastack.com"}
         ):
             meta = page_seo_context()
-        website, person = meta["structured_data"]["@graph"]
-        self.assertEqual(website["@type"], "WebSite")
+        graph = meta["structured_data"]["@graph"]
+        website = next(node for node in graph if node["@type"] == "WebSite")
+        person = next(node for node in graph if node["@type"] == "Person")
         self.assertEqual(website["name"], "JPAStack")
         self.assertEqual(website["url"], "https://social.jpastack.com/")
         self.assertIn("Joshua Algadipe", website["alternateName"])
@@ -398,6 +399,138 @@ class SitemapTests(unittest.TestCase):
             side_effect=RuntimeError("mongo unavailable"),
         ):
             self.assertEqual(_active_built_app_slugs(), [])
+
+class SearchKeywordTests(unittest.TestCase):
+    def test_professional_defaults_target_name_queries(self):
+        meta = resolve_page_seo(None, PROFESSIONAL)
+        self.assertIn("Joshua Algadipe", meta["title"])
+        self.assertIn("Portfolio", meta["title"])
+        self.assertIn("Resume", meta["title"])
+        for phrase in (
+            "Joshua Algadipe",
+            "Joshua Algadipe Portfolio",
+            "Joshua Algadipe Resume",
+            "Joshua Algadipe Professional",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, meta["keywords"])
+        self.assertIn("Joshua Algadipe", meta["description"])
+
+    def test_professional_portfolio_metadata_targets_name_queries(self):
+        meta = resolve_page_seo("pages.portfolio", PROFESSIONAL)
+        self.assertIn("Joshua Algadipe Portfolio", meta["title"])
+        self.assertIn("Resume", meta["title"])
+        self.assertIn("Joshua Algadipe Portfolio", meta["description"])
+        self.assertIn("resume", meta["description"].lower())
+        self.assertIn("professional", meta["description"].lower())
+        for phrase in (
+            "Joshua Algadipe",
+            "Joshua Algadipe Portfolio",
+            "Joshua Algadipe Resume",
+            "Joshua Algadipe Professional",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, meta["keywords"])
+
+    def test_alternate_name_lists_name_queries(self):
+        app = _make_app()
+        with app.test_request_context(
+            "/portfolio", headers={"Host": "professional.jpastack.com"}
+        ):
+            graph = page_seo_context("pages.portfolio")["structured_data"]["@graph"]
+        website = next(node for node in graph if node["@type"] == "WebSite")
+        for phrase in (
+            "Joshua Algadipe",
+            "Joshua Algadipe Portfolio",
+            "Joshua Algadipe Resume",
+            "Joshua Algadipe Professional",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, website["alternateName"])
+
+class SeoStructuredDataTests(unittest.TestCase):
+    def _graph(self, path="/portfolio", host="professional.jpastack.com", endpoint="pages.portfolio"):
+        app = _make_app()
+        with app.test_request_context(path, headers={"Host": host}):
+            meta = page_seo_context(endpoint)
+        return meta, meta["structured_data"]["@graph"]
+
+    def test_person_declares_profiles_skills_and_occupation(self):
+        _, graph = self._graph()
+        person = next(node for node in graph if node["@type"] == "Person")
+        self.assertEqual(person["jobTitle"], "Software Engineer")
+        self.assertIn("https://github.com/JPA-Elite", person["sameAs"])
+        self.assertIn("https://www.linkedin.com/in/joshua-algadipe-53933924b/", person["sameAs"])
+        self.assertIn("Python", person["knowsAbout"])
+        self.assertEqual(person["hasOccupation"]["name"], "Software Engineer")
+        self.assertIn("Joshua P. Algadipe", person["alternateName"])
+
+    def test_portfolio_page_is_profile_page_linked_to_person(self):
+        _, graph = self._graph()
+        person = next(node for node in graph if node["@type"] == "Person")
+        page = next(node for node in graph if node["@type"] == "ProfilePage")
+        self.assertEqual(page["url"], "https://professional.jpastack.com/portfolio")
+        self.assertEqual(page["mainEntity"], {"@id": person["@id"]})
+        self.assertEqual(page["about"], {"@id": person["@id"]})
+
+    def test_resume_document_is_published_with_pdf(self):
+        _, graph = self._graph()
+        resume = next(node for node in graph if node["@type"] == "DigitalDocument")
+        self.assertEqual(resume["name"], "Joshua Algadipe Resume")
+        self.assertEqual(resume["encodingFormat"], "application/pdf")
+        self.assertEqual(
+            resume["url"],
+            "https://professional.jpastack.com/static/documents/joshua_algadipe.pdf",
+        )
+
+    def test_non_portfolio_page_uses_plain_webpage_node(self):
+        _, graph = self._graph(
+            path="/gallery", host="professional.jpastack.com", endpoint="pages.gallery"
+        )
+        types = [node["@type"] for node in graph]
+        self.assertIn("WebPage", types)
+        self.assertNotIn("ProfilePage", types)
+
+class RobotsTests(unittest.TestCase):
+    def test_robots_disallows_admin_and_api_and_points_to_sitemap(self):
+        from app.site.seo import robots_txt
+
+        content = robots_txt("https://professional.jpastack.com")
+        self.assertIn("User-agent: *", content)
+        self.assertIn("Allow: /", content)
+        self.assertIn("Disallow: /admin", content)
+        self.assertIn("Disallow: /api/", content)
+        self.assertIn("Sitemap: https://professional.jpastack.com/sitemap.xml", content)
+
+    def test_robots_strips_www_from_sitemap_host(self):
+        from app.site.seo import robots_txt
+
+        content = robots_txt("https://www.jpastack.com")
+        self.assertIn("Sitemap: https://jpastack.com/sitemap.xml", content)
+
+    def test_robots_without_host_skips_sitemap_line(self):
+        from app.site.seo import robots_txt
+
+        content = robots_txt("")
+        self.assertNotIn("Sitemap:", content)
+
+class ResumeRouteTests(unittest.TestCase):
+    def test_resume_redirects_to_portfolio_resume_anchor(self):
+        from unittest import mock
+
+        def _fake_mongo_client(self, collection_name):
+            return object(), {"name": "test_db"}, object()
+
+        with mock.patch(
+            "app.Repositories.BaseRepository.BaseRepository.get_mongo_client",
+            _fake_mongo_client,
+        ):
+            from app.routes.pages import pages_bp
+        app = Flask(__name__)
+        app.register_blueprint(pages_bp)
+        response = app.test_client().get("/resume")
+        self.assertEqual(response.status_code, 301)
+        self.assertTrue(response.headers["Location"].endswith("/portfolio#resume"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,7 +24,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.extensions import cache
 from app.site.domains import current_site, get_domain_config, resolve_domain_redirect, resolve_professional_redirect, should_track_visit
 from app.security import init_ddos_guard
-from app.site.seo import NOINDEX_ROBOTS, inject_page_seo, page_seo_context
+from app.site.seo import NOINDEX_ROBOTS, inject_page_seo, page_seo_context, robots_txt
 from app.Services.PortfolioService import PortfolioService
 from app.Repositories.PortfolioRepository import PortfolioRepository
 from dotenv import load_dotenv
@@ -587,7 +587,11 @@ def not_found(error):
 
 @app.route('/robots.txt')
 def robots():
-    return send_from_directory(app.static_folder, 'robots.txt')
+    try:
+        base = request.url_root.rstrip('/')
+    except Exception:
+        base = ""
+    return Response(robots_txt(base), mimetype="text/plain")
 
 
 @app.template_filter()

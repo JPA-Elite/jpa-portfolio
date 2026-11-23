@@ -1,5 +1,9 @@
 services:
   flask:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
     command:
       - sh
       - -c

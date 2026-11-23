@@ -12,6 +12,7 @@ make start-build          # build frontend + run with dist assets
 npm run dev               # Vite dev server + Flask concurrently
 make start-local          # bare Flask (no Vite, no dist)
 make test                 # backend unit tests + Playwright frontend specs
+make docker-scan          # Docker Scout CVE gate for the built image (critical/high)
 make compile-translations # pybabel compile -d translations
 ```
 
@@ -90,4 +91,5 @@ app/utils/      pagination/filtering, cache helpers, Cloudinary/media, filenames
 - **Always keep mobile responsive when changing desktop code**: every desktop-view change (CSS, templates, JS) must also verify the mobile breakpoints (`1024px`, `900px`, `768px`, `480px`) still render without overflow or overlap. Never leave a desktop-only layout unhandled on small screens.
 - **Never modify the cache key_prefix names in `app/routes/pages.py`** (e.g. `portfolio_ui_v10_{get_locale()}...`, `vlog_ui_v37_...`, `gallery_ui_v34_...`). Keep the version numbers/names exactly as they are.
 - **Never build the frontend** (`npm run build:frontend` / `make start-build`) to save time — edit source files only.
+- **Docker dependencies**: the runtime image uses `opencv-python-headless` (never `opencv-python`, which pulls Mesa/libGL and their CVEs) and a multi-stage build (Node only builds assets). Accepted CVE exceptions live in `scripts/scan_image.py`; run `make docker-scan` after `make build`.
 - **Clean up temp files**: whenever you create temporary files (scratch files, scripts, etc.), delete them once all the changes are done and verified.

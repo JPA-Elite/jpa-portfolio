@@ -1,10 +1,10 @@
-from werkzeug.urls import url_encode
+from urllib.parse import urlencode
 
 from app.extensions import cache
 
 
 def get_cache_data(func_name, args=None, timeout=None, default=None):
-    cache_key = f"{func_name}:{url_encode(args)}" if args else f"{func_name}:all"
+    cache_key = f"{func_name}:{urlencode(args)}" if args else f"{func_name}:all"
     cached_data = cache.get(cache_key)
 
     if cached_data is None and default is not None:

@@ -8,6 +8,14 @@ PORT := 5000
 build:
 	docker build -t $(DOCKER_IMAGE) $(DOCKERFILE_DIR)
 
+# Scan the built image for critical and high vulnerabilities
+docker-scan:
+	python scripts/scan_image.py $(DOCKER_IMAGE)
+
+# Scan the pinned base image for critical and high vulnerabilities
+docker-scan-base:
+	docker scout cves python:3.11-slim --only-severity critical,high
+
 # Install Package
 package-install:
 	cd app && if exist ..\.venv\Scripts\python.exe (..\.venv\Scripts\python.exe -m pip install -r requirements.txt) else (py -3.11 -m pip install -r requirements.txt)

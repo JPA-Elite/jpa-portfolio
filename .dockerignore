@@ -3,7 +3,27 @@ __pycache__
 *.pyo
 *.pyd
 .Python
-# env/
-# venv/
-app/dist/frontend
+.git
+.gitignore
+.dockerignore
+.env
+app/.env
+app/.env.*
+.venv
+venv
+env
 node_modules
+app/dist
+app/logs
+logs
+tests
+test-results
+playwright-report
+playwright.config.js
+*.md
+Makefile
+compose.yaml
+compose.dev.yaml
+.kilo
+.freebuff
+.continue

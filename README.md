@@ -117,7 +117,9 @@ Compose publishes both host ports `80` and `5000` to the container, so the bare 
 
 ### Option B: Makefile shortcuts
 
-- `make build` — `docker build -t flask_image .` (repo root is the build context)
+- `make build` — `docker build -t flask_image .` (repo root is the build context, multi-stage: assets are built in a throwaway Node stage, the runtime image keeps no Node/npm or compilers)
+- `make docker-scan` — scan the built image for critical/high CVEs with Docker Scout; fails on anything not covered by a documented exception
+- `make docker-scan-base` — scan the pinned base image directly
 - `make run` — run detached as `flask_app`: `-e PORT=5000 -p 5000:5000 --env-file app/.env` (override the port with `make run PORT=8080`)
 - `make start-build-docker` — build + run
 - `make stop` / `make remove` / `make restart` — stop / delete / recreate the `flask_app` container

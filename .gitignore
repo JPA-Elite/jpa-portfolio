@@ -52,6 +52,9 @@ app/static/css/pages/
 app/static/css/spinners/
 app/static/css/.scss-manifest.json
 
+#Log files
+app/routes/logs
+
 # Playwright
 test-results/
 playwright-report/

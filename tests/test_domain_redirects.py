@@ -203,5 +203,107 @@ class LandingRedirectTests(unittest.TestCase):
         with app.app_context():
             self.assertIsNone(resolve_domain_redirect("jpastack.local", "/portfolio"))
 
+class WwwRedirectTests(unittest.TestCase):
+    def test_www_landing_redirects_to_professional_host(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.jpastack.local", "/"),
+                "http://professional.jpastack.local/",
+            )
+
+    def test_www_landing_pages_redirect_to_professional_host(self):
+        app = _make_app()
+        with app.app_context():
+            for path in ("/portfolio", "/gallery", "/build"):
+                with self.subTest(path=path):
+                    self.assertEqual(
+                        resolve_domain_redirect("www.jpastack.local", path),
+                        f"http://professional.jpastack.local{path}",
+                    )
+
+    def test_www_landing_personal_pages_redirect_to_social_host(self):
+        app = _make_app()
+        with app.app_context():
+            for path in PROFESSIONAL_PERSONAL_PATHS:
+                with self.subTest(path=path):
+                    self.assertEqual(
+                        resolve_domain_redirect("www.jpastack.local", path),
+                        f"http://social.jpastack.local{path}",
+                    )
+
+    def test_www_landing_admin_pages_redirect_to_admin_host(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.jpastack.local", "/admin/login"),
+                "http://config.jpastack.local/admin/login",
+            )
+
+    def test_www_landing_shared_paths_are_not_redirected(self):
+        app = _make_app()
+        with app.app_context():
+            for path in ("/sitemap.xml", "/robots.txt", "/api/portfolio"):
+                with self.subTest(path=path):
+                    self.assertIsNone(resolve_domain_redirect("www.jpastack.local", path))
+
+    def test_www_redirect_preserves_query_string(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.jpastack.local", "/gallery", "page=2"),
+                "http://professional.jpastack.local/gallery?page=2",
+            )
+
+    def test_www_professional_redirects_to_professional_host(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.professional.jpastack.local", "/portfolio"),
+                "http://professional.jpastack.local/portfolio",
+            )
+
+    def test_www_professional_personal_pages_redirect_to_professional_root(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.professional.jpastack.local", "/vlog"),
+                "http://professional.jpastack.local/",
+            )
+
+    def test_www_professional_admin_pages_redirect_to_professional_root(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.professional.jpastack.local", "/admin/login"),
+                "http://professional.jpastack.local/",
+            )
+
+    def test_www_social_redirects_to_social_host(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.social.jpastack.local", "/vlog"),
+                "http://social.jpastack.local/vlog",
+            )
+
+    def test_www_redirect_preserves_non_standard_port(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertEqual(
+                resolve_domain_redirect("www.jpastack.local:4173", "/portfolio"),
+                "http://professional.jpastack.local:4173/portfolio",
+            )
+
+    def test_unknown_www_host_is_not_redirected(self):
+        app = _make_app()
+        with app.app_context():
+            self.assertIsNone(resolve_domain_redirect("www.unknown.local", "/portfolio"))
+
+    def test_www_routing_disabled_returns_none(self):
+        app = _make_app(routing_enabled=False)
+        with app.app_context():
+            self.assertIsNone(resolve_domain_redirect("www.jpastack.local", "/portfolio"))
+
 if __name__ == "__main__":
     unittest.main()

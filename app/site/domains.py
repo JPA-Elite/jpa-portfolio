@@ -319,25 +319,36 @@ def resolve_domain_redirect(host, path, query_string="", scheme="http", method="
     professional = cfg.get("professional_domain") or ""
     social = cfg.get("social_domain") or ""
     admin = cfg.get("admin_domain") or ""
-    is_known = normalized in landings or (admin and normalized == admin)
+    is_www = normalized.startswith("www.")
+    canonical_host = normalized.removeprefix("www.") if is_www else normalized
+    is_known = canonical_host in landings or (admin and canonical_host == admin)
     if not is_known:
         return None
     if is_shared_path(path):
         return None
-    if normalized in landings and is_admin_path(path):
-        if admin and admin != normalized:
+    if is_www:
+        professional_host = f"{canonical_host}:{port}" if port else canonical_host
+        professional_redirect = resolve_professional_redirect(
+            professional_host, path, scheme, method
+        )
+        if professional_redirect:
+            return professional_redirect
+    if canonical_host in landings and is_admin_path(path):
+        if admin and admin != canonical_host:
             return build_cross_host_url(admin, path, query_string, scheme, port)
         return None
-    if landing and normalized == landing and landing != social and professional:
+    if landing and canonical_host == landing and landing != social and professional:
         target = social if clean_path in PROFESSIONAL_PERSONAL_PATHS else professional
-        if target and target != normalized:
+        if target and target != canonical_host:
             return build_cross_host_url(target, path, query_string, scheme, port)
         return None
-    if admin and normalized == admin and is_public_page(path):
+    if admin and canonical_host == admin and is_public_page(path):
         canonical = content_host(cfg, path)
-        if canonical and canonical != normalized:
+        if canonical and canonical != canonical_host:
             return build_cross_host_url(canonical, path, query_string, scheme, port)
         return None
+    if is_www:
+        return build_cross_host_url(canonical_host, path, query_string, scheme, port)
     return None
 
 

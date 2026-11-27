@@ -1,0 +1,33 @@
+import { SitePage } from "@/components/site/SitePage";
+import { get_page_context } from "@/lib/page-context";
+import { record_page_visit } from "@/lib/visit-tracking";
+
+export default async function ConcernPage() {
+  record_page_visit("/concern");
+  const ctx = await get_page_context("/concern", "pages.concern");
+  const form_url =
+    ctx.site === "professional"
+      ? "https://forms.gle/5UqVgzzxgkJS11Qj9"
+      : "https://forms.gle/QV5kHc3STEFDFUYf9";
+
+  return (
+    <SitePage
+      page_key="concern"
+      pathname="/concern"
+      site={ctx.site}
+      locale={ctx.locale}
+      t={ctx.t}
+      seo={ctx.seo}
+    >
+      <section id="concern">
+        <h2>{ctx.t("concern_header")}</h2>
+        <p>{ctx.t("concern_feedback_message")}</p>
+        <div className="concern-button">
+          <a href={form_url} target="_blank" rel="noopener noreferrer">
+            <button className="concern-btn">{ctx.t("concern_button")}</button>
+          </a>
+        </div>
+      </section>
+    </SitePage>
+  );
+}

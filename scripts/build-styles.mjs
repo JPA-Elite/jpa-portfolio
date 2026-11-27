@@ -3,8 +3,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import * as sass from "sass";
 
-const repoRoot = process.cwd();
-const staticRoot = path.resolve(repoRoot, "app", "static");
+const staticRoot = path.resolve(process.cwd(), "public", "static");
 const sourceRoot = path.resolve(staticRoot, "scss");
 const outputRoot = path.resolve(staticRoot, "css");
 const manifestPath = path.resolve(outputRoot, ".scss-manifest.json");

@@ -51,7 +51,7 @@ Routes (src/app/**/page.tsx, route.ts)
 - `themes.scss` is the runtime theme API (`:root[data-theme]` custom properties); SCSS variables are authoring-only.
 - Vendor CSS stays plain CSS and is never converted: `css/bootstrap/`, `css/plyr/`, `css/pages/admin/adminlte*.css`.
 - Use `@use`/`@forward`, never `@import`. Keep `calc()` inside `min()`/`max()`/`clamp()` wrapped as `#{calc(...)}`.
-- Never hand-edit files in `public/static/css/` — edit the SCSS source and run `npm run css:build`.
+- Never hand-edit files in `public/static/css/` — edit the SCSS source and run `npm run css:build`. Compiled CSS is generated at build time (`predev`/`prebuild`) and is gitignored; only vendor CSS stays tracked.
 
 ## i18n
 

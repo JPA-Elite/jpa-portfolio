@@ -13,6 +13,7 @@ export const ALLOWED_BEFORE_FACE_VERIFIED_PATHS = new Set([
   "/admin/api/otp/send",
   "/admin/api/otp/verify",
   "/admin/api/otp/email",
+  "/admin/api/otp/reset",
 ]);
 
 export const ADMIN_LOGIN_PATH = "/admin/login";

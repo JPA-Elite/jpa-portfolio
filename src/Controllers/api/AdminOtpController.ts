@@ -79,6 +79,7 @@ export async function admin_otp_verify_route(request: Request): Promise<Response
     }
 
     session.set(FACE_VERIFIED_SESSION_KEY, true);
+    session.pop("_admin_otp_pending", null);
     await session.save();
     return ok_response("OTP verified");
   } catch (error) {
@@ -97,6 +98,7 @@ export async function admin_otp_reset_route(request: Request): Promise<Response>
   try {
     const session = await SessionStore.load();
     session.pop(FACE_VERIFIED_SESSION_KEY, null);
+    session.pop("_admin_otp_pending", null);
     await session.save();
     return ok_response("OTP verification gate cleared");
   } catch (error) {

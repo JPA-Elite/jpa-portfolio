@@ -1,3 +1,9 @@
+"use client";
+
+import { useEffect } from "react";
+
+export const ADMIN_OTP_GATE_EVENT = "admin-otp-gate";
+
 export function OtpVerifyModal({
   show,
   otp_length,
@@ -5,6 +11,13 @@ export function OtpVerifyModal({
   show: boolean;
   otp_length: number;
 }) {
+  useEffect(() => {
+    if (!show) {
+      return;
+    }
+    document.dispatchEvent(new Event(ADMIN_OTP_GATE_EVENT));
+  }, [show]);
+
   return (
     <div
       className="modal fade otp-verify-modal"

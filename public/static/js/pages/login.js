@@ -1,23 +1,30 @@
 import { AdminOtpService } from "../services/AdminOtpService.js";
 
 const adminOtpService = new AdminOtpService();
+const OTP_GATE_EVENT = "admin-otp-gate";
 
-function initAdminOtpGate() {
-    const modalEl = document.getElementById("otpVerifyModal");
-    const showOtpModal = modalEl?.dataset?.showFaceModal === "1";
+function openOtpModal(modalEl, attempt) {
+    const jquery = window.jQuery;
 
-    if (!modalEl) return;
+    if (jquery) {
+        jquery(modalEl).modal({ backdrop: "static", keyboard: false });
+        return;
+    }
 
+    const tries = attempt || 0;
+    if (tries >= 40) return;
+
+    setTimeout(() => openOtpModal(modalEl, tries + 1), 100);
+}
+
+function setupOtpGate(modalEl) {
     const statusEl = document.getElementById("otpModalStatus");
     const savedEmailEl = document.getElementById("otpSavedEmail");
     const otpCodeInput = document.getElementById("otpCodeInput");
     const sendOtpBtn = document.getElementById("sendOtpBtn");
     const verifyOtpBtn = document.getElementById("verifyOtpBtn");
 
-    if (!statusEl || !savedEmailEl || !otpCodeInput || !sendOtpBtn || !verifyOtpBtn) return;
-    if (!showOtpModal) return;
-
-    const jquery = window.jQuery;
+    if (!statusEl || !savedEmailEl || !otpCodeInput || !sendOtpBtn || !verifyOtpBtn) return false;
 
     let verificationCompleted = false;
     let cooldownUntilMs = 0;
@@ -188,20 +195,37 @@ function initAdminOtpGate() {
         }
     }
 
-    modalEl.addEventListener("hidden.bs.modal", function () {
-        if (showOtpModal && !verificationCompleted) {
-            resetOtpGate().finally(() => {
-                if (jquery) {
-                    jquery("#otpVerifyModal").modal({ backdrop: "static", keyboard: false });
-                }
-            });
-        }
+    function dismissOtpGate() {
+        if (verificationCompleted) return;
+        resetOtpGate().finally(() => window.location.assign("/admin/login"));
+    }
+
+    modalEl.addEventListener("click", function (event) {
+        const target = event.target;
+
+        if (!target || typeof target.closest !== "function") return;
+        if (!modalEl.contains(target.closest("[data-dismiss='modal']"))) return;
+
+        dismissOtpGate();
     });
 
-    if (jquery) {
-        jquery("#otpVerifyModal").modal({ backdrop: "static", keyboard: false });
-    }
+    return true;
 }
+
+function initAdminOtpGate() {
+    const modalEl = document.getElementById("otpVerifyModal");
+
+    if (!modalEl) return;
+    if (modalEl.dataset.showFaceModal !== "1") return;
+
+    if (!modalEl.__otpGateReady) {
+        modalEl.__otpGateReady = setupOtpGate(modalEl);
+    }
+
+    openOtpModal(modalEl);
+}
+
+document.addEventListener(OTP_GATE_EVENT, initAdminOtpGate);
 
 document.addEventListener("DOMContentLoaded", () => {
     const form = document.querySelector("form");

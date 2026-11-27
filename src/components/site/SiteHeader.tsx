@@ -43,7 +43,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
           </span>
         </a>
       ) : (
-        <h1 id="animated-heading">My Portfolio</h1>
+        <h1 id="animated-heading" />
       )}
       <nav>
         <Clickable as="div" className="nav-toggle" id="toggleButton" code="toggleNav()">

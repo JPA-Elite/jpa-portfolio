@@ -40,6 +40,12 @@ function setupOtpGate(modalEl) {
         statusEl.textContent = message;
     }
 
+    function notify(message, type) {
+        if (typeof window.notify === "function") {
+            window.notify(message, type || "info");
+        }
+    }
+
     function applyCooldown(seconds, message) {
         const safeSeconds = Math.max(0, Number(seconds) || 0);
         if (safeSeconds <= 0) return;
@@ -138,13 +144,17 @@ function setupOtpGate(modalEl) {
         try {
             setStatus("Sending OTP...", "info");
             const payload = await adminOtpService.sendOtp();
-            setStatus(payload.message || "OTP sent. Check your email.", "success");
+            const message = payload.message || "OTP sent. Check your email.";
+            setStatus(message, "success");
+            notify(message, "success");
             otpCodeInput.disabled = false;
             otpCodeInput.value = "";
             verifyOtpBtn.disabled = true;
             setTimeout(() => otpCodeInput.focus(), 0);
         } catch (error) {
-            setStatus(error && error.message ? error.message : "Failed to send OTP.", "danger");
+            const message = error && error.message ? error.message : "Failed to send OTP.";
+            setStatus(message, "danger");
+            notify(message, "error");
             sendOtpBtn.disabled = false;
         } finally {
             if (!verificationCompleted) {
@@ -171,12 +181,16 @@ function setupOtpGate(modalEl) {
             window.location.href = "/admin/dashboard";
         } catch (error) {
             const retryAfter = error && error.retry_after_seconds ? Number(error.retry_after_seconds) : 0;
+            const message = error && error.message ? error.message : "Failed to verify OTP.";
+
             if (retryAfter > 0) {
-                applyCooldown(retryAfter, error && error.message ? error.message : "Too many invalid attempts.");
+                applyCooldown(retryAfter, message);
+                notify(message, "error");
                 return;
             }
 
-            setStatus(error && error.message ? error.message : "Failed to verify OTP.", "danger");
+            setStatus(message, "danger");
+            notify(message, "error");
             verifyOtpBtn.disabled = false;
         } finally {
             if (!verificationCompleted) {

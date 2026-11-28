@@ -182,9 +182,11 @@
       "standalone": true,
       "css": [
         "css/pages/admin/login.css",
-        "css/components/otp_verification_modal.css"
+        "css/components/otp_verification_modal.css",
+        "css/components/toast.css"
       ],
       "js": [
+        "js/components/toast.js",
         {
           "src": "js/pages/login.js",
           "module": true

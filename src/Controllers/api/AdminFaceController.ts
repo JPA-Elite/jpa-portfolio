@@ -5,6 +5,7 @@ import { buildRequestContext } from "@/Requests/api/BaseRequest";
 import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { auth_service } from "@/Controllers/api/services";
 import { SessionStore } from "@/security/session";
+import { append_flash } from "@/security/flash";
 import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
 import { FACE_THRESHOLD_L1, face_backend } from "@/utils/faceRecognition";
 
@@ -63,7 +64,9 @@ export async function admin_face_register_route(request: Request): Promise<Respo
 
     await auth_service().save_face_reference(String(user_id), face_crop_b64, _utc_now_iso());
 
-    return ok_response("Face reference registered");
+    const response = ok_response("Face reference registered");
+    append_flash(response, request, "Face reference registered successfully.", "success");
+    return response;
   } catch (error) {
     return ok_error_response(String(error));
   }
@@ -150,8 +153,12 @@ export async function admin_face_verify_route(request: Request): Promise<Respons
     await auth_service().mark_face_verified(String(user_id), _utc_now_iso(), dist);
 
     session.set(FACE_VERIFIED_SESSION_KEY, true);
+    session.pop("_admin_otp_pending", null);
     await session.save();
-    return ok_response("Face verified", HTTPStatus.OK, { distance: dist });
+
+    const response = ok_response("Face verified", HTTPStatus.OK, { distance: dist });
+    append_flash(response, request, "Face verified. Welcome to the admin panel.", "success");
+    return response;
   } catch (error) {
     return ok_error_response(String(error));
   }

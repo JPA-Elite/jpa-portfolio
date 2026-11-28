@@ -5,6 +5,7 @@ import { buildRequestContext } from "@/Requests/api/BaseRequest";
 import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { OtpService } from "@/Services/OtpService";
 import { SessionStore } from "@/security/session";
+import { append_flash } from "@/security/flash";
 import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
 
 export async function admin_otp_send_route(request: Request): Promise<Response> {
@@ -81,7 +82,10 @@ export async function admin_otp_verify_route(request: Request): Promise<Response
     session.set(FACE_VERIFIED_SESSION_KEY, true);
     session.pop("_admin_otp_pending", null);
     await session.save();
-    return ok_response("OTP verified");
+
+    const response = ok_response("OTP verified");
+    append_flash(response, request, "Email OTP verified successfully.", "success");
+    return response;
   } catch (error) {
     return ok_error_response(String(error));
   }
@@ -100,7 +104,10 @@ export async function admin_otp_reset_route(request: Request): Promise<Response>
     session.pop(FACE_VERIFIED_SESSION_KEY, null);
     session.pop("_admin_otp_pending", null);
     await session.save();
-    return ok_response("OTP verification gate cleared");
+
+    const response = ok_response("OTP verification gate cleared");
+    append_flash(response, request, "Email OTP verification skipped.", "info");
+    return response;
   } catch (error) {
     return ok_error_response(String(error));
   }

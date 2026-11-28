@@ -271,21 +271,10 @@
         obs.observe(body, { attributes: true, attributeFilter: ["class"] });
     };
 
-    const initFlashToasts = () => {
-        const toasts = document.querySelectorAll(".flash-toast");
-        toasts.forEach((toast) => {
-            setTimeout(() => {
-                toast.classList.add("fade-out");
-                toast.addEventListener("animationend", () => toast.remove(), { once: true });
-            }, 4000);
-        });
-    };
-
     const init = () => {
         initThemeToggle();
         initSidebarBehavior();
         initMiniCollapseSidebarTooltips();
-        initFlashToasts();
     };
 
     if (document.readyState === "loading") {

@@ -16,6 +16,12 @@ const adminFaceService = new AdminFaceService();
         statusEl.textContent = message;
     }
 
+    function notify(message, type) {
+        if (typeof window.notify === "function") {
+            window.notify(message, type || "info");
+        }
+    }
+
     function captureFrameAsB64() {
         const w = videoEl.videoWidth;
         const h = videoEl.videoHeight;
@@ -79,10 +85,14 @@ const adminFaceService = new AdminFaceService();
         try {
             setStatus("Registering face... Please stay still.", "info");
             const payload = await postFace("register");
-            setStatus(payload.message || "Face registered successfully.", "success");
+            const message = payload.message || "Face registered successfully.";
+            setStatus(message, "success");
+            notify(message, "success");
             verifyBtn.disabled = false;
         } catch (error) {
-            setStatus(error && error.message ? error.message : "Failed to register face.", "danger");
+            const message = error && error.message ? error.message : "Failed to register face.";
+            setStatus(message, "danger");
+            notify(message, "error");
         } finally {
             registerBtn.disabled = false;
             verifyBtn.disabled = false;
@@ -98,7 +108,9 @@ const adminFaceService = new AdminFaceService();
             setStatus(payload.message || "Face verified. Unlocking...", "success");
             window.location.href = "/admin/dashboard";
         } catch (error) {
-            setStatus(error && error.message ? error.message : "Failed to verify face.", "danger");
+            const message = error && error.message ? error.message : "Failed to verify face.";
+            setStatus(message, "danger");
+            notify(message, "error");
             registerBtn.disabled = false;
             verifyBtn.disabled = false;
         }

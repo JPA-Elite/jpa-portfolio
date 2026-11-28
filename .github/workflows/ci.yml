@@ -4,13 +4,9 @@ on:
   push:
     branches:
       - feature-migrate-to-nextjs
-      - main
-      - develop
   pull_request:
     branches:
       - feature-migrate-to-nextjs
-      - main
-      - develop
   workflow_dispatch:
 
 permissions:

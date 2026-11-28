@@ -112,9 +112,7 @@ test.describe("Admin login", () => {
 
     await submit_credentials(page);
 
-    await expect(page.locator(".toast-item.toast-success .toast-message")).toContainText(
-      "Welcome back, Admin!",
-    );
+    await expect(page.locator(".toast-item.toast-success")).toHaveCount(0);
     await expect(page.locator("#otpVerifyModal")).toHaveClass(/show/);
     await expect(page.locator("#otpVerifyModal")).toHaveAttribute(
       "data-show-face-modal",

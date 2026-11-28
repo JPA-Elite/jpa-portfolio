@@ -7,6 +7,7 @@ import { OtpService } from "@/Services/OtpService";
 import { SessionStore } from "@/security/session";
 import { append_flash } from "@/security/flash";
 import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
+import { WELCOME_ADMIN_MSG } from "@/constants/messages";
 
 export async function admin_otp_send_route(request: Request): Promise<Response> {
   const ctx = await buildRequestContext(request, { endpoint: "api.admin_otp_send" });
@@ -84,7 +85,7 @@ export async function admin_otp_verify_route(request: Request): Promise<Response
     await session.save();
 
     const response = ok_response("OTP verified");
-    append_flash(response, request, "Email OTP verified successfully.", "success");
+    append_flash(response, request, WELCOME_ADMIN_MSG, "success");
     return response;
   } catch (error) {
     return ok_error_response(String(error));

@@ -3,10 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
-import {
-  CAPTCHA_VERIFICATION_ERROR,
-  WELCOME_ADMIN_MSG,
-} from "@/constants/messages";
+import { CAPTCHA_VERIFICATION_ERROR } from "@/constants/messages";
 import { auth_service } from "@/Controllers/api/services";
 import { AdminLoginSecurity } from "@/security/admin_login";
 import { get_request_ip } from "@/security/ddos_guard";
@@ -119,6 +116,5 @@ export async function loginAction(formData: FormData): Promise<void> {
   await session.save();
 
   security.record_success(username);
-  await set_flash(WELCOME_ADMIN_MSG, "success");
   redirect("/admin/login");
 }

@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { SitePage } from "@/components/site/SitePage";
 import { get_page_context } from "@/lib/page-context";
 
@@ -72,7 +73,7 @@ export default async function BuildPage() {
       seo={ctx.seo}
       extra_globals={{ hcaptchaEnabled: hcaptcha_enabled }}
     >
-      {hcaptcha_enabled ? <script src="https://hcaptcha.com/1/api.js" async defer /> : null}
+      {hcaptcha_enabled ? <Script src="https://hcaptcha.com/1/api.js" strategy="afterInteractive" /> : null}
       <section id="booking">
         <div className="booking-header">
           <div className="booking-icon">
@@ -168,7 +169,7 @@ export default async function BuildPage() {
             {hcaptcha_enabled ? (
               <div className="form-group">
                 <div className="captcha-wrapper">
-                  <div className="h-captcha" data-sitekey={hcaptcha_site_key} />
+                  <div className="h-captcha" data-sitekey={hcaptcha_site_key} suppressHydrationWarning />
                 </div>
               </div>
             ) : null}

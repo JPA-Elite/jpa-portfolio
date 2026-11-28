@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import Script from "next/script";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { FlashToasts } from "@/components/admin/FlashToasts";
@@ -60,7 +61,7 @@ export default async function AdminLoginPage({
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css"
       />
-      {hcaptcha_enabled ? <script src="https://hcaptcha.com/1/api.js" async defer /> : null}
+      {hcaptcha_enabled ? (<Script src="https://hcaptcha.com/1/api.js" strategy="afterInteractive" />) : null}
       <PageStyles page_key="admin_login" />
 
       <div className="login-box">
@@ -139,7 +140,7 @@ export default async function AdminLoginPage({
               {hcaptcha_enabled ? (
                 <div className="form-group">
                   <div className="captcha-wrapper">
-                    <div className="h-captcha" data-sitekey={hcaptcha_site_key} />
+                    <div className="h-captcha" data-sitekey={hcaptcha_site_key} suppressHydrationWarning />
                   </div>
                 </div>
               ) : null}
@@ -172,9 +173,9 @@ export default async function AdminLoginPage({
 
       <OtpVerifyModal show={show_face_modal} otp_length={otp_length()} />
 
-      <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js" />
-      <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" />
-      <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js" />
+      <Script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js" strategy="afterInteractive" />
+      <Script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" strategy="afterInteractive" />
+      <Script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js" strategy="afterInteractive" />
       <PageScripts page_key="admin_login" />
     </>
   );

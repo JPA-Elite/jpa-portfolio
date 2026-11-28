@@ -1,0 +1,25 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const page_source = fs.readFileSync(
+  path.join(process.cwd(), "src", "app", "admin", "login", "page.tsx"),
+  "utf-8"
+);
+
+describe("admin login hydration safety", () => {
+  it("loads hCaptcha through next/script after hydration", () => {
+    expect(page_source).toContain('strategy="afterInteractive"');
+    expect(page_source).toContain("https://hcaptcha.com/1/api.js");
+    expect(page_source).not.toMatch(/<script[^>]*hcaptcha\.com/);
+  });
+
+  it("loads third party CDN scripts after hydration", () => {
+    expect(page_source).not.toMatch(/<script[^>]*cdn\.jsdelivr\.net/);
+  });
+
+  it("suppresses hydration warnings inside the hcaptcha widget", () => {
+    expect(page_source).toContain('className="h-captcha"');
+    expect(page_source).toMatch(/className="h-captcha"[^>]*suppressHydrationWarning/);
+  });
+});

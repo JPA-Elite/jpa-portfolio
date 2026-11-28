@@ -2,6 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
+import {
+  hashed_rel_path,
+  hash_contents,
+  write_asset_entries,
+} from "./asset-manifest";
 
 const clientRoot = path.resolve(process.cwd(), "src", "client");
 const outputRoot = path.resolve(process.cwd(), "public", "static", "js");
@@ -69,7 +74,35 @@ const removeStaleOutputs = (generated: string[]): string[] => {
   return removed;
 };
 
-export const compileClient = async ({ log = true }: { log?: boolean } = {}): Promise<{
+const import_pattern = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(["'])(\.{1,2}\/[^"']+)\2/g;
+
+const rewrite_imports = (
+  source: string,
+  rel_path: string,
+  hashed: Map<string, string>
+): string => {
+  const dir = path.posix.dirname(rel_path);
+  return source.replace(
+    import_pattern,
+    (match: string, prefix: string, quote: string, specifier: string) => {
+      const logical = path.posix.normalize(path.posix.join(dir, specifier));
+      const target = hashed.get(logical);
+      if (!target) {
+        return match;
+      }
+      let rewritten = path.posix.relative(dir, target);
+      if (!rewritten.startsWith(".")) {
+        rewritten = `./${rewritten}`;
+      }
+      return `${prefix}${quote}${rewritten}${quote}`;
+    }
+  );
+};
+
+export const compileClient = async ({
+  minify = false,
+  log = true,
+}: { minify?: boolean; log?: boolean } = {}): Promise<{
   outputs: string[];
   removed: string[];
 }> => {
@@ -77,7 +110,7 @@ export const compileClient = async ({ log = true }: { log?: boolean } = {}): Pro
   if (!entries.length) {
     throw new Error(`No TypeScript entries found in ${clientRoot}`);
   }
-  await esbuild.build({
+  const result = await esbuild.build({
     entryPoints: entries.map((relPath) => path.resolve(clientRoot, relPath)),
     outbase: clientRoot,
     outdir: outputRoot,
@@ -86,15 +119,37 @@ export const compileClient = async ({ log = true }: { log?: boolean } = {}): Pro
     platform: "browser",
     target: "es2022",
     charset: "utf8",
+    minify,
+    write: false,
     logLevel: "silent",
   });
-  const outputs = entries.map((relPath) => relPath.replace(/\.ts$/i, ".js"));
+  const built = result.outputFiles.map((file) => {
+    const rel = toPosix(path.relative(outputRoot, file.path));
+    return { rel, contents: Buffer.from(file.contents) };
+  });
+  const hashed = new Map<string, string>();
+  for (const file of built) {
+    hashed.set(file.rel, hashed_rel_path(file.rel, hash_contents(file.contents)));
+  }
+  const outputs: string[] = [];
+  const asset_entries: Record<string, string> = {};
+  for (const file of built) {
+    const target = hashed.get(file.rel) ?? file.rel;
+    const rewritten = rewrite_imports(file.contents.toString("utf-8"), file.rel, hashed);
+    const output_path = path.resolve(outputRoot, target);
+    fs.mkdirSync(path.dirname(output_path), { recursive: true });
+    fs.writeFileSync(output_path, rewritten, "utf-8");
+    outputs.push(target);
+    asset_entries[`js/${file.rel}`] = `js/${target}`;
+  }
   const removed = removeStaleOutputs(outputs);
   fs.mkdirSync(outputRoot, { recursive: true });
   fs.writeFileSync(manifestPath, JSON.stringify(outputs, null, 2) + "\n", "utf-8");
+  write_asset_entries("js/", asset_entries);
   if (log) {
     console.log(
       `Compiled ${outputs.length} client entries to ${outputRoot}` +
+        (minify ? " (minified)" : "") +
         (removed.length ? ` (removed=${removed.length})` : "")
     );
   }
@@ -113,7 +168,7 @@ const snapshotMtimes = (): Map<string, number> => {
   return mtimes;
 };
 
-const watchClient = (): void => {
+const watchClient = (minify: boolean): void => {
   let previous = snapshotMtimes();
   let building = false;
   let queued = false;
@@ -124,7 +179,7 @@ const watchClient = (): void => {
       return;
     }
     building = true;
-    compileClient()
+    compileClient({ minify })
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         console.error(`Client build failed: ${message}`);
@@ -166,10 +221,11 @@ const isMainModule = (): boolean => {
 };
 
 if (isMainModule()) {
+  const minify = process.argv.includes("--minify");
   if (process.argv.includes("--watch")) {
-    watchClient();
+    watchClient(minify);
   } else {
-    compileClient().catch((error: unknown) => {
+    compileClient({ minify }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`Client build failed: ${message}`);
       process.exit(1);

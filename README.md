@@ -30,8 +30,8 @@ Run from the repo root (or use the matching `make` targets):
 | `npm start` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest unit tests |
-| `npm run css:build` / `css:watch` | Compile SCSS once / on change |
-| `npm run js:build` / `js:watch` | Compile `src/client/**/*.ts` to `public/static/js/` once / on change |
+| `npm run css:build` / `css:watch` | Compile SCSS once / on change (`--minify` for production output) |
+| `npm run js:build` / `js:watch` | Compile `src/client/**/*.ts` to `public/static/js/` once / on change (`--minify` for production output) |
 | `npm run catalogs` | Regenerate `src/constants/catalogs.ts` from `translations/*/messages.po` |
 | `npm run migrate -- <name>` | Migrate JSON data (`gallery.json`, `music.json`, `vlog.json`, `project.json`), `users`, or `all`; add `--reset` to clear first |
 
@@ -51,7 +51,7 @@ public/static/    CSS/JS/images/documents served at /static/*
 translations/     gettext catalogs used to generate src/constants/catalogs.ts
 ```
 
-Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/` and all first-party browser scripts are TypeScript in `src/client/`; the compiled CSS and JS in `public/static/` are generated, so hand-editing them is not allowed — edit the sources and rebuild.
+Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/` and all first-party browser scripts are TypeScript in `src/client/`; the compiled CSS and JS in `public/static/` are generated with content-hashed filenames (minified in production builds) and resolved through `src/data/asset-manifest.json`, so hand-editing them is not allowed — edit the sources and rebuild.
 
 ## LOCAL DOMAINS
 

@@ -1,4 +1,5 @@
 import bundles from "@/data/page-bundles.json";
+import asset_manifest from "@/data/asset-manifest.json";
 
 type BundleEntry = string | { src: string; module?: boolean };
 
@@ -18,8 +19,11 @@ type BundleConfig = {
 };
 
 const config = bundles as unknown as BundleConfig;
+const assets = asset_manifest as Record<string, string>;
 
 export type ScriptSource = { src: string; module: boolean };
+
+const resolve_asset = (src: string): string => assets[src] ?? src;
 
 export function bundle_key_for_page(page_key: string): string {
   const page = config.pages[page_key];
@@ -30,14 +34,14 @@ export function bundle_styles(page_key: string): string[] {
   const key = bundle_key_for_page(page_key);
   const page = config.pages[key] ?? {};
   if (page.standalone) {
-    return [...(page.css ?? [])];
+    return [...(page.css ?? [])].map(resolve_asset);
   }
   const common = page.admin ? config.admin_common : config.common;
   return [
     ...(common.head_css ?? []),
     ...(page.css ?? []),
     ...(common.tail_css ?? []),
-  ];
+  ].map(resolve_asset);
 }
 
 export function bundle_scripts(page_key: string): ScriptSource[] {
@@ -48,9 +52,9 @@ export function bundle_scripts(page_key: string): ScriptSource[] {
   return sources
     .map((entry) => {
       if (typeof entry === "string") {
-        return { src: entry, module: false };
+        return { src: resolve_asset(entry), module: false };
       }
-      return { src: entry.src ?? "", module: Boolean(entry.module) };
+      return { src: resolve_asset(entry.src ?? ""), module: Boolean(entry.module) };
     })
     .filter((entry) => Boolean(entry.src));
 }

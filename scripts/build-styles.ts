@@ -2,6 +2,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import * as sass from "sass";
+import {
+  hashed_rel_path,
+  hash_contents,
+  write_asset_entries,
+} from "./asset-manifest";
 
 const staticRoot = path.resolve(process.cwd(), "public", "static");
 const sourceRoot = path.resolve(staticRoot, "scss");
@@ -76,29 +81,39 @@ const removeStaleOutputs = (generated: string[]): string[] => {
   return removed;
 };
 
-type StyleOutput = { relPath: string; outputRel: string; outputPath: string };
+type StyleOutput = {
+  relPath: string;
+  logicalRel: string;
+  outputRel: string;
+  outputPath: string;
+};
 
-const compileEntry = (relPath: string, style: "expanded" | "compressed"): StyleOutput => {
+const compileEntry = (
+  relPath: string,
+  style: "expanded" | "compressed"
+): StyleOutput => {
   const sourcePath = path.resolve(sourceRoot, relPath);
-  const outputRel = relPath.replace(/\.scss$/i, ".css");
-  const outputPath = path.resolve(outputRoot, outputRel);
+  const logicalRel = relPath.replace(/\.scss$/i, ".css");
   const result = sass.compile(sourcePath, {
     style,
     loadPaths: [sourceRoot],
     silenceDeprecations: ["import"],
   });
+  const outputRel = hashed_rel_path(logicalRel, hash_contents(result.css));
+  const outputPath = path.resolve(outputRoot, outputRel);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, result.css, "utf-8");
-  return { relPath, outputRel, outputPath };
+  return { relPath, logicalRel, outputRel, outputPath };
 };
 
 export const compileStyles = ({
-  style = "expanded",
+  minify = false,
   log = true,
-}: { style?: "expanded" | "compressed"; log?: boolean } = {}): {
+}: { minify?: boolean; log?: boolean } = {}): {
   outputs: StyleOutput[];
   removed: string[];
 } => {
+  const style = minify ? "compressed" : "expanded";
   const entries = collectStyleEntries();
   if (!entries.length) {
     throw new Error(`No SCSS entries found in ${sourceRoot}`);
@@ -107,9 +122,15 @@ export const compileStyles = ({
   const generated = outputs.map((item) => item.outputRel);
   const removed = removeStaleOutputs(generated);
   fs.writeFileSync(manifestPath, JSON.stringify(generated, null, 2) + "\n", "utf-8");
+  const asset_entries: Record<string, string> = {};
+  for (const item of outputs) {
+    asset_entries[`css/${item.logicalRel}`] = `css/${item.outputRel}`;
+  }
+  write_asset_entries("css/", asset_entries);
   if (log) {
     console.log(
       `Compiled ${outputs.length} SCSS entries to ${outputRoot}` +
+        (minify ? " (minified)" : "") +
         (removed.length ? ` (removed=${removed.length})` : "")
     );
   }
@@ -128,7 +149,7 @@ const snapshotMtimes = (): Map<string, number> => {
   return mtimes;
 };
 
-const watchStyles = () => {
+const watchStyles = (minify: boolean) => {
   let previous = snapshotMtimes();
   let building = false;
   let queued = false;
@@ -140,7 +161,7 @@ const watchStyles = () => {
     }
     building = true;
     try {
-      compileStyles();
+      compileStyles({ minify });
     } catch (error) {
       console.error(`SCSS build failed: ${error_message(error)}`);
     } finally {
@@ -180,11 +201,12 @@ const isMainModule = () => {
 };
 
 if (isMainModule()) {
+  const minify = process.argv.includes("--minify");
   try {
     if (process.argv.includes("--watch")) {
-      watchStyles();
+      watchStyles(minify);
     } else {
-      compileStyles({ style: "expanded" });
+      compileStyles({ minify });
     }
   } catch (error) {
     console.error(`SCSS build failed: ${error_message(error)}`);

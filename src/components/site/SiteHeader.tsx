@@ -75,7 +75,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
               <li className={is_active(pathname, "/portfolio") ? "active" : ""}>
                 <a href="/portfolio">
                   <ion-icon name="person-outline" />
-                  Portfolio
+                  Portfolio1
                 </a>
               </li>
               <li className={`media-dropdown ${media_active ? "active" : ""}`}>

@@ -3,6 +3,21 @@
     if (window.__confirm_delete_modal_loaded__) return;
     window.__confirm_delete_modal_loaded__ = true;
 
+    function hide_modal(modalEl, modal) {
+        if (!modalEl.classList.contains("show")) return;
+        modal.hide();
+        if (!modalEl.classList.contains("show")) return;
+
+        /* bootstrap ignores hide() while the open transition runs */
+        modalEl.addEventListener(
+            "shown.bs.modal",
+            function () {
+                modal.hide();
+            },
+            { once: true }
+        );
+    }
+
     /**
      * Show the shared delete confirmation modal.
      * @param {string} title - Modal title
@@ -31,9 +46,7 @@
             } finally {
                 newConfirmBtn.disabled = false;
                 newConfirmBtn.textContent = "Delete";
-                if (modalEl.classList.contains("show")) {
-                    modal.hide();
-                }
+                hide_modal(modalEl, modal);
             }
         });
 

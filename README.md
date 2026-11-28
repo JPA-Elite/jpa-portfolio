@@ -51,7 +51,7 @@ public/static/    CSS/JS/images/documents served at /static/*
 translations/     gettext catalogs used to generate src/constants/catalogs.ts
 ```
 
-Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/` and all first-party browser scripts are TypeScript in `src/client/`; the compiled CSS and JS in `public/static/` are generated with content-hashed filenames (minified in production builds) and resolved through `src/data/asset-manifest.json`, so hand-editing them is not allowed — edit the sources and rebuild.
+Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/` and all first-party browser scripts are TypeScript in `src/client/`; the compiled CSS and JS in `public/static/` are generated with content-hashed filenames (minified in production builds) and resolved through `src/data/asset-manifest.json`, so hand-editing them is not allowed — edit the sources and rebuild. Every page key is additionally compiled into a single hashed `css/bundles/<page>.<hash>.css` and `js/bundles/<page>.<hash>.js`, so each page loads one first-party stylesheet and one first-party script (vendor files stay separate).
 
 ## LOCAL DOMAINS
 

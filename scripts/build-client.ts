@@ -7,6 +7,12 @@ import {
   hash_contents,
   write_asset_entries,
 } from "./asset-manifest";
+import {
+  module_entry_source,
+  page_keys,
+  read_bundle_config,
+  scripts_for_page,
+} from "./page-bundles";
 
 const clientRoot = path.resolve(process.cwd(), "src", "client");
 const outputRoot = path.resolve(process.cwd(), "public", "static", "js");
@@ -99,6 +105,37 @@ const rewrite_imports = (
   );
 };
 
+const bundle_modules = async (sources: string[], minify: boolean): Promise<string> => {
+  if (!sources.length) {
+    return "";
+  }
+  const result = await esbuild.build({
+    stdin: {
+      contents: module_entry_source(sources),
+      resolveDir: clientRoot,
+      sourcefile: "bundle-entry.ts",
+      loader: "ts",
+    },
+    bundle: true,
+    format: "iife",
+    platform: "browser",
+    target: "es2022",
+    charset: "utf8",
+    ...minify_options(minify),
+    write: false,
+    logLevel: "silent",
+  });
+  const output = result.outputFiles[0];
+  return output ? Buffer.from(output.contents).toString("utf-8") : "";
+};
+
+export const combine_script_parts = (classic_parts: string[], module_code: string): string => {
+  return [...classic_parts, module_code]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join("\n;\n");
+};
+
 export const minify_options = (minify: boolean): esbuild.BuildOptions => {
   return {
     minifyWhitespace: minify,
@@ -150,6 +187,45 @@ export const compileClient = async ({
     outputs.push(target);
     asset_entries[`js/${file.rel}`] = `js/${target}`;
   }
+  const emitted = new Map<string, string>();
+  for (const file of built) {
+    emitted.set(`js/${file.rel}`, file.contents.toString("utf-8"));
+  }
+  const bundle_config = read_bundle_config();
+  const bundle_jobs: Promise<void>[] = [];
+  for (const key of page_keys(bundle_config)) {
+    const sources = scripts_for_page(bundle_config, key);
+    const classic_parts: string[] = [];
+    const module_sources: string[] = [];
+    for (const source of sources) {
+      const text = emitted.get(source.src);
+      if (text === undefined) {
+        continue;
+      }
+      if (source.module) {
+        module_sources.push(source.src.replace(/^js\//, ""));
+      } else {
+        classic_parts.push(text);
+      }
+    }
+    if (!classic_parts.length && !module_sources.length) {
+      continue;
+    }
+    bundle_jobs.push(
+      (async () => {
+        const module_code = await bundle_modules(module_sources, minify);
+        const combined = combine_script_parts(classic_parts, module_code);
+        const logical_rel = `bundles/${key}.js`;
+        const output_rel = hashed_rel_path(logical_rel, hash_contents(combined));
+        const output_path = path.resolve(outputRoot, output_rel);
+        fs.mkdirSync(path.dirname(output_path), { recursive: true });
+        fs.writeFileSync(output_path, combined, "utf-8");
+        outputs.push(output_rel);
+        asset_entries[`js/${logical_rel}`] = `js/${output_rel}`;
+      })()
+    );
+  }
+  await Promise.all(bundle_jobs);
   const removed = removeStaleOutputs(outputs);
   fs.mkdirSync(outputRoot, { recursive: true });
   fs.writeFileSync(manifestPath, JSON.stringify(outputs, null, 2) + "\n", "utf-8");

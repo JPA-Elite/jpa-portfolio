@@ -16,6 +16,7 @@ next-env.d.ts
 /public/static/css/pages/admin/*
 !/public/static/css/pages/admin/adminlte*.css
 /public/static/css/spinners/*
+/public/static/css/bundles/*
 /public/static/css/themes.css
 /public/static/css/themes.*.css
 
@@ -34,6 +35,7 @@ next-env.d.ts
 /public/static/js/repositories/*
 /public/static/js/services/*
 /public/static/js/spinners/*
+/public/static/js/bundles/*
 /public/static/js/utils.js
 /public/static/js/utils.*.js
 

@@ -71,7 +71,10 @@ export async function vlog_delete_comment_route(
   request: Request,
   comment_id: string | null = null,
 ): Promise<Response> {
-  const ctx = await buildRequestContext(request, { endpoint: "api.vlog_comment_delete" });
+  const ctx = await buildRequestContext(request, {
+    endpoint: "api.vlog_comment_delete",
+    view_args: comment_id ? { comment_id } : {},
+  });
   const result = new VlogCommentRequest(ctx).validated();
   const invalid = validation_error(result);
   if (invalid) {

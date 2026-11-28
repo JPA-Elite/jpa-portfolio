@@ -122,8 +122,9 @@ const lyricsCloseBtn = document.getElementById("lyricsCloseBtn");
 const canvas = document.getElementById("beatVisualizer");
 const ctx = canvas.getContext("2d");
 let audioContext, analyser, source, dataArray, bufferLength, visualizerRunning;
-const prevPageBtn = document.querySelector(".page-btn[onclick='prevPage()']");
-const nextPageBtn = document.querySelector(".page-btn[onclick='nextPage()']");
+const pageButtons = document.querySelectorAll(".page-btn");
+const prevPageBtn = pageButtons[0] as HTMLButtonElement | undefined;
+const nextPageBtn = pageButtons[1] as HTMLButtonElement | undefined;
 
 const ACTIVE_SONG_STORAGE_KEY = "musicPageActiveSongId";
 
@@ -570,16 +571,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         categoryToggleBtn.addEventListener("click", toggleCategories);
     }
 
-    const musicMain = document.getElementById("musicMain");
-    const musicListTab = document.getElementById("musicListTab");
-    if (musicMain && musicListTab) {
-        musicListTab.addEventListener("click", () => {
-            musicMain.classList.toggle("music-list-hidden");
-            const hidden = musicMain.classList.contains("music-list-hidden");
-            musicListTab.title = hidden ? "Maximize sidebar" : "Minimize sidebar";
-            musicListTab.setAttribute("aria-expanded", String(!hidden));
-        });
-    }
+    document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const tab = target.closest("#musicListTab");
+        const musicMain = document.getElementById("musicMain");
+        if (!tab || !musicMain) return;
+        if ((event as unknown as { __musicListTabHandled?: boolean }).__musicListTabHandled) return;
+        (event as unknown as { __musicListTabHandled?: boolean }).__musicListTabHandled = true;
+        musicMain.classList.toggle("music-list-hidden");
+        const hidden = musicMain.classList.contains("music-list-hidden");
+        tab.setAttribute("title", hidden ? "Maximize sidebar" : "Minimize sidebar");
+        tab.setAttribute("aria-expanded", String(!hidden));
+    });
 
     showTripleLoading?.();
     try {

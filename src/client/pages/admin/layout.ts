@@ -13,7 +13,7 @@
     const sidebarCollapseButton = document.getElementById("sidebarCollapseButton");
     const sidebarCollapseIcon = document.getElementById("sidebarCollapseIcon");
     const sidebarCollapseLabel = document.getElementById("sidebarCollapseLabel");
-    const sidebarNavLinks = document.querySelectorAll("#navigation .nav-link");
+    const sidebarNavLinks = document.querySelectorAll("#adminSidebar .sidebar-menu .nav-link");
 
     const readStorage = (key) => {
         try {
@@ -172,7 +172,7 @@
     };
 
     const initMiniCollapseSidebarTooltips = () => {
-        const links = document.querySelectorAll('#navigation .nav-link[data-sidebar-tooltip]');
+        const links = document.querySelectorAll('#adminSidebar .sidebar-menu .nav-link[data-sidebar-tooltip]');
         if (!links.length) return;
 
         const styleId = "adminMiniSidebarTooltipStyle";

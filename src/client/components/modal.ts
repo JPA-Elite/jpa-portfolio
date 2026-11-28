@@ -1582,9 +1582,6 @@ if (!window.__modal_js_loaded__) {
         });
 
         emojiToggle?.addEventListener("click", toggleCommentEmojiPicker);
-        emojiPicker?.addEventListener("click", (event) => {
-            event.stopPropagation();
-        });
 
         const commenterAvatar = document.getElementById("commenterAvatar");
         commenterAvatar?.addEventListener("click", () => {

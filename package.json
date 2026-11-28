@@ -19,8 +19,12 @@
     "js:watch": "tsx scripts/build-client.ts --watch",
     "catalogs": "tsx scripts/build-catalogs.ts",
     "migrate": "tsx scripts/migrate.ts",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run && playwright test",
+    "test:watch": "vitest",
+    "pretest": "playwright install chromium",
+    "test:unit": "vitest run",
+    "test:playwright": "playwright test",
+    "test:playwright:install": "playwright install chromium"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.1.1",
@@ -32,11 +36,13 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.0",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.28.2",
+    "mongodb-memory-server": "^9.5.0",
     "sass": "^1.83.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",

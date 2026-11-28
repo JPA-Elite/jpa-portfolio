@@ -9,6 +9,48 @@ let searchQuery = "";
 let sortOrder = "desc";
 let searchDebounceTimer = null;
 
+
+function initDropZone(dropZoneId, inputId) {
+    const dropZone = document.getElementById(dropZoneId);
+    const inputEl = document.getElementById(inputId);
+
+    if (!dropZone || !inputEl) return;
+
+    dropZone.addEventListener("click", () => inputEl.click());
+
+    ["dragenter", "dragover"].forEach((eventName) => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add("dragover");
+        });
+    });
+
+    dropZone.addEventListener("dragleave", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove("dragover");
+
+        if (e.dataTransfer.files.length > 0) {
+            inputEl.files = e.dataTransfer.files;
+            dropZone.querySelector("p").textContent = e.dataTransfer.files[0].name;
+        }
+    });
+
+    inputEl.addEventListener("change", () => {
+        if (inputEl.files.length > 0) {
+            dropZone.querySelector("p").textContent = inputEl.files[0].name;
+        }
+    });
+}
+
+
 function escapeHtml(value = "") {
     return String(value)
         .replace(/&/g, "&amp;")

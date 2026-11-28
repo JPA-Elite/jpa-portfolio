@@ -160,7 +160,7 @@ export default async function VlogPage({
                       </Clickable>
                       <Clickable
                         className="action-btn comment-btn"
-                        code={`openModal(${JSON.stringify(vlog.video_url ?? null)}, ${JSON.stringify(vlog_title)}, ${JSON.stringify(vlog_description)}, "imageModal", true, ${JSON.stringify(vlog._id)})`}
+                        code={`openModal(${JSON.stringify(video_src)}, ${JSON.stringify(vlog_title)}, ${JSON.stringify(vlog_description)}, "imageModal", true, ${JSON.stringify(vlog._id)})`}
                       >
                         <ion-icon name="chatbubbles-outline" /> {ctx.t("Action_Comment")}
                       </Clickable>

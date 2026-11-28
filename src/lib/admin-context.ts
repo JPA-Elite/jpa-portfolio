@@ -1,7 +1,7 @@
 import { SessionStore } from "@/security/session";
 import { read_flashes, type FlashMessage } from "@/security/flash";
 
-const DEFAULT_AVATAR = "/static/admin/assets/img/admin.png";
+const DEFAULT_AVATAR = "/static/images/user.webp";
 
 export type AdminShellContext = {
   username: string;

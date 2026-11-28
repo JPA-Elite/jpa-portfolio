@@ -1,5 +1,6 @@
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { Clickable } from "@/components/site/Clickable";
+import { IonIconsLoader } from "@/components/site/IonIconsLoader";
 import { ConfirmModal } from "@/components/site/Overlays";
 import { SeoHead } from "@/components/site/SeoHead";
 import { get_page_context } from "@/lib/page-context";
@@ -24,14 +25,7 @@ export default async function MusicPage() {
     <>
       <SeoHead seo={ctx.seo} />
       <PageStyles page_key="music" />
-      <script
-        type="module"
-        src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"
-      />
-      <script
-        noModule
-        src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"
-      />
+      <IonIconsLoader />
 
       <nav className="navbar">
         <div className="navbar-toggle nav-toggle" id="navbarToggle">

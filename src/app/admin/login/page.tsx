@@ -173,9 +173,9 @@ export default async function AdminLoginPage({
 
       <OtpVerifyModal show={show_face_modal} otp_length={otp_length()} />
 
-      <Script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js" strategy="afterInteractive" />
-      <Script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" strategy="afterInteractive" />
-      <Script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js" strategy="afterInteractive" />
+      <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js" />
+      <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" />
+      <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js" />
       <PageScripts page_key="admin_login" />
     </>
   );

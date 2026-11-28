@@ -29,7 +29,7 @@ Run from the repo root (or use the matching `make` targets):
 | `npm run build` | Production build (compiles SCSS + client TS first) |
 | `npm start` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest unit tests |
+| `npm test` | Vitest unit tests + Playwright frontend tests (installs Chromium via `pretest`) |
 | `npm run css:build` / `css:watch` | Compile SCSS once / on change (`--minify` for production output) |
 | `npm run js:build` / `js:watch` | Compile `src/client/**/*.ts` to `public/static/js/` once / on change (`--minify` for production output) |
 | `npm run catalogs` | Regenerate `src/constants/catalogs.ts` from `translations/*/messages.po` |
@@ -83,7 +83,10 @@ Page metadata lives in `src/site/seo.ts` (`SITE_DEFAULTS`, `PAGE_SEO`, host-awar
 ## TESTS
 
 ```bash
-npm test          # Vitest
+npm test          # Vitest + Playwright
+npm run test:unit # Vitest only
+npm run test:playwright
+npm run test:playwright:install
 npm run typecheck
 ```
 

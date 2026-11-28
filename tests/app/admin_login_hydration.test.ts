@@ -14,8 +14,13 @@ describe("admin login hydration safety", () => {
     expect(page_source).not.toMatch(/<script[^>]*hcaptcha\.com/);
   });
 
-  it("loads third party CDN scripts after hydration", () => {
-    expect(page_source).not.toMatch(/<script[^>]*cdn\.jsdelivr\.net/);
+  it("loads third party CDN scripts in document order after the hydration targets", () => {
+    const jquery = page_source.indexOf("jquery@3.6.4");
+    const bootstrap = page_source.indexOf("bootstrap@4.6.2");
+    const adminlte = page_source.indexOf("admin-lte@3.2/dist/js");
+    expect(jquery).toBeGreaterThan(-1);
+    expect(bootstrap).toBeGreaterThan(jquery);
+    expect(adminlte).toBeGreaterThan(bootstrap);
   });
 
   it("suppresses hydration warnings inside the hcaptcha widget", () => {

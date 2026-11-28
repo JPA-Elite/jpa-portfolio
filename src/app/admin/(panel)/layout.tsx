@@ -11,7 +11,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   const user_id = session.get("user_id");
 
   if (!user_id || session.get("role") !== ROLE_ADMIN) {
-    redirect("/admin/login");
+    redirect("/admin/login-required");
   }
 
   const pathname = (await headers()).get("x-pathname") ?? "";

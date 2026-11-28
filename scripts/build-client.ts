@@ -99,6 +99,14 @@ const rewrite_imports = (
   );
 };
 
+export const minify_options = (minify: boolean): esbuild.BuildOptions => {
+  return {
+    minifyWhitespace: minify,
+    minifySyntax: minify,
+    minifyIdentifiers: false,
+  };
+};
+
 export const compileClient = async ({
   minify = false,
   log = true,
@@ -119,7 +127,7 @@ export const compileClient = async ({
     platform: "browser",
     target: "es2022",
     charset: "utf8",
-    minify,
+    ...minify_options(minify),
     write: false,
     logLevel: "silent",
   });

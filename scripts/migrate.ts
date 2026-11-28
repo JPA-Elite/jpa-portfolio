@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { MongoClient } from "mongodb";
+import { MongoClient, type Db, type Document } from "mongodb";
 
-function load_env(file_name) {
+function load_env(file_name: string): void {
   if (!fs.existsSync(file_name)) {
     return;
   }
@@ -33,7 +33,7 @@ function load_env(file_name) {
 load_env(".env.local");
 load_env(".env");
 
-const COLLECTIONS = {
+const COLLECTIONS: Record<string, string> = {
   "gallery.json": "gallery",
   "music.json": "music",
   "vlog.json": "video",
@@ -42,27 +42,34 @@ const COLLECTIONS = {
 
 const USERS_COLLECTION = "users";
 
-function password_hash(password) {
+function password_hash(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.pbkdf2Sync(password, salt, 600000, 32, "sha256").toString("hex");
   return `pbkdf2:sha256:600000$${salt}$${derived}`;
 }
 
-function parse_args(argv) {
+function parse_args(argv: string[]): { name: string | undefined; reset: boolean } {
   const args = argv.slice(2);
   const reset = args.includes("--reset");
-  const name = args.find((arg) => !arg.startsWith("-"));
+  const name = args.find((arg: string) => !arg.startsWith("-"));
   return { name, reset };
 }
 
-async function migrate_json_data(db, file_name, collection_name, reset) {
+async function migrate_json_data(
+  db: Db,
+  file_name: string,
+  collection_name: string,
+  reset: boolean,
+): Promise<void> {
   const file_path = path.resolve("public", "static", "json", file_name);
-  const payload = JSON.parse(fs.readFileSync(file_path, "utf-8"));
+  const payload: unknown = JSON.parse(fs.readFileSync(file_path, "utf-8"));
   if (!Array.isArray(payload)) {
     throw new Error(`${file_name} must contain a list of objects`);
   }
 
-  const documents = [...payload].sort((a, b) => Number(a.id ?? 0) - Number(b.id ?? 0));
+  const documents = (payload as Document[]).sort(
+    (a, b) => Number(a.id ?? 0) - Number(b.id ?? 0),
+  );
   const collection = db.collection(collection_name);
 
   if (reset) {
@@ -76,7 +83,12 @@ async function migrate_json_data(db, file_name, collection_name, reset) {
   );
 }
 
-async function migrate_admin_creds(db, username, password, reset) {
+async function migrate_admin_creds(
+  db: Db,
+  username: string,
+  password: string,
+  reset: boolean,
+): Promise<void> {
   const collection = db.collection(USERS_COLLECTION);
 
   if (reset) {

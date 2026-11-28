@@ -5,7 +5,7 @@ const translations_root = path.join(process.cwd(), "translations");
 const output_path = path.join(process.cwd(), "src", "constants", "catalogs.ts");
 const locales = ["en", "ceb", "fr", "fil_PH"];
 
-function unquote(value) {
+function unquote(value: string): string {
   const text = value.trim();
   if (!text.startsWith('"') || !text.endsWith('"')) {
     return text;
@@ -18,15 +18,17 @@ function unquote(value) {
     .replace(/\\\\/g, "\\");
 }
 
-function parse_po(file_path) {
+type Catalog = Record<string, string>;
+
+function parse_po(file_path: string): Catalog {
   if (!fs.existsSync(file_path)) {
     return {};
   }
   const lines = fs.readFileSync(file_path, "utf-8").split(/\r?\n/);
-  const catalog = {};
-  let msgid = null;
-  let msgstr = null;
-  let field = null;
+  const catalog: Catalog = {};
+  let msgid: string | null = null;
+  let msgstr: string | null = null;
+  let field: "msgid" | "msgstr" | null = null;
 
   const commit = () => {
     if (msgid && msgstr) {
@@ -69,7 +71,7 @@ function parse_po(file_path) {
   return catalog;
 }
 
-const catalogs = {};
+const catalogs: Record<string, Catalog> = {};
 for (const locale of locales) {
   catalogs[locale] = parse_po(
     path.join(translations_root, locale, "LC_MESSAGES", "messages.po"),

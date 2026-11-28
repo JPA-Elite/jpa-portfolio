@@ -17,7 +17,7 @@ npm run migrate -- all       # first run only: seeds JSON content + the admin us
 npm run dev                  # http://localhost:3000
 ```
 
-`npm run dev` and `npm run build` recompile the SCSS sources in `public/static/scss/` first.
+`npm run dev` and `npm run build` recompile the SCSS sources in `public/static/scss/` and the client TypeScript in `src/client/` first.
 
 ## SCRIPTS
 
@@ -26,11 +26,12 @@ Run from the repo root (or use the matching `make` targets):
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Next dev server with hot reload on `:3000` |
-| `npm run build` | Production build (compiles SCSS first) |
+| `npm run build` | Production build (compiles SCSS + client TS first) |
 | `npm start` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest unit tests |
 | `npm run css:build` / `css:watch` | Compile SCSS once / on change |
+| `npm run js:build` / `js:watch` | Compile `src/client/**/*.ts` to `public/static/js/` once / on change |
 | `npm run catalogs` | Regenerate `src/constants/catalogs.ts` from `translations/*/messages.po` |
 | `npm run migrate -- <name>` | Migrate JSON data (`gallery.json`, `music.json`, `vlog.json`, `project.json`), `users`, or `all`; add `--reset` to clear first |
 
@@ -45,11 +46,12 @@ src/Requests/     validation
 src/security/     session, admin auth, DDoS guard, hCaptcha
 src/site/         domain routing, SEO metadata, sitemap helpers
 src/lib/          env/Mongo client, cache, page context, visit tracking
+src/client/       browser TypeScript (compiled by esbuild to public/static/js)
 public/static/    CSS/JS/images/documents served at /static/*
 translations/     gettext catalogs used to generate src/constants/catalogs.ts
 ```
 
-Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/`; compiled CSS lives in `public/static/css/` and is committed, so hand-editing the CSS is not allowed — edit the SCSS and rebuild.
+Pages resolve host-aware context (`get_page_context`) and render the shared `SitePage` shell, which wires SEO tags, page CSS/JS bundles, overlays and deferred scripts. All first-party styles are SCSS in `public/static/scss/` and all first-party browser scripts are TypeScript in `src/client/`; the compiled CSS and JS in `public/static/` are generated, so hand-editing them is not allowed — edit the sources and rebuild.
 
 ## LOCAL DOMAINS
 
@@ -87,7 +89,7 @@ npm run typecheck
 
 ## DEPLOY (VERCEL)
 
-Import the repository at vercel.com → New Project (framework preset: Next.js); the app is the repo root, so no Root Directory override is needed. `vercel.json` pins `npm ci` and `npm run build`, which compiles the SCSS before `next build`.
+Import the repository at vercel.com → New Project (framework preset: Next.js); the app is the repo root, so no Root Directory override is needed. `vercel.json` pins `npm ci` and `npm run build`, which compiles the SCSS and client TypeScript before `next build`.
 
 1. Import the repo at vercel.com → New Project.
 2. Copy every key from `.env.example` into the project's Environment Variables (Production and Preview). `MONGO_URI`, `MONGO_DB`, `SECRET_KEY`, `SITE_URL`, Cloudinary, SMTP, hCaptcha and Gemini keys are needed for full functionality.

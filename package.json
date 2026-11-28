@@ -6,16 +6,18 @@
     "node": "22.x"
   },
   "scripts": {
-    "predev": "npm run css:build",
+    "predev": "npm run css:build && npm run js:build",
     "dev": "next dev",
-    "prebuild": "npm run css:build",
+    "prebuild": "npm run css:build && npm run js:build",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "css:build": "node scripts/build-styles.mjs",
-    "css:watch": "node scripts/build-styles.mjs --watch",
-    "catalogs": "node scripts/build-catalogs.mjs",
-    "migrate": "node scripts/migrate.mjs",
+    "css:build": "tsx scripts/build-styles.ts",
+    "css:watch": "tsx scripts/build-styles.ts --watch",
+    "js:build": "tsx scripts/build-client.ts",
+    "js:watch": "tsx scripts/build-client.ts --watch",
+    "catalogs": "tsx scripts/build-catalogs.ts",
+    "migrate": "tsx scripts/migrate.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -33,7 +35,9 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.28.2",
     "sass": "^1.83.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vitest": "^2.1.0"
   }

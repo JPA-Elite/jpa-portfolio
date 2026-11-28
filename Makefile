@@ -21,6 +21,12 @@ css-build:
 css-watch:
 	npm run css:watch
 
+js-build:
+	npm run js:build
+
+js-watch:
+	npm run js:watch
+
 catalogs:
 	npm run catalogs
 

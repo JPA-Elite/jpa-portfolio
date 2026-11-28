@@ -8,9 +8,12 @@ const sourceRoot = path.resolve(staticRoot, "scss");
 const outputRoot = path.resolve(staticRoot, "css");
 const manifestPath = path.resolve(outputRoot, ".scss-manifest.json");
 
-const toPosix = (value) => value.split(path.sep).join("/");
+const toPosix = (value: string): string => value.split(path.sep).join("/");
 
-const walkScss = (dir, callback) => {
+const error_message = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const walkScss = (dir: string, callback: (filePath: string) => void): void => {
   if (!fs.existsSync(dir)) {
     return;
   }
@@ -25,15 +28,15 @@ const walkScss = (dir, callback) => {
   }
 };
 
-const isEntry = (filePath) => {
+const isEntry = (filePath: string): boolean => {
   return (
     path.extname(filePath).toLowerCase() === ".scss" &&
     !path.basename(filePath).startsWith("_")
   );
 };
 
-export const collectStyleEntries = () => {
-  const entries = [];
+export const collectStyleEntries = (): string[] => {
+  const entries: string[] = [];
   walkScss(sourceRoot, (filePath) => {
     if (!isEntry(filePath)) {
       return;
@@ -43,22 +46,22 @@ export const collectStyleEntries = () => {
   return entries.sort();
 };
 
-const readManifest = () => {
+const readManifest = (): string[] => {
   if (!fs.existsSync(manifestPath)) {
     return [];
   }
   try {
-    const data = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
-    return Array.isArray(data) ? data : [];
+    const data: unknown = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+    return Array.isArray(data) ? (data as string[]) : [];
   } catch {
     return [];
   }
 };
 
-const removeStaleOutputs = (generated) => {
+const removeStaleOutputs = (generated: string[]): string[] => {
   const previous = readManifest();
   const current = new Set(generated);
-  const removed = [];
+  const removed: string[] = [];
   for (const relPath of previous) {
     if (current.has(relPath)) {
       continue;
@@ -73,7 +76,9 @@ const removeStaleOutputs = (generated) => {
   return removed;
 };
 
-const compileEntry = (relPath, style) => {
+type StyleOutput = { relPath: string; outputRel: string; outputPath: string };
+
+const compileEntry = (relPath: string, style: "expanded" | "compressed"): StyleOutput => {
   const sourcePath = path.resolve(sourceRoot, relPath);
   const outputRel = relPath.replace(/\.scss$/i, ".css");
   const outputPath = path.resolve(outputRoot, outputRel);
@@ -87,7 +92,13 @@ const compileEntry = (relPath, style) => {
   return { relPath, outputRel, outputPath };
 };
 
-export const compileStyles = ({ style = "expanded", log = true } = {}) => {
+export const compileStyles = ({
+  style = "expanded",
+  log = true,
+}: { style?: "expanded" | "compressed"; log?: boolean } = {}): {
+  outputs: StyleOutput[];
+  removed: string[];
+} => {
   const entries = collectStyleEntries();
   if (!entries.length) {
     throw new Error(`No SCSS entries found in ${sourceRoot}`);
@@ -105,8 +116,8 @@ export const compileStyles = ({ style = "expanded", log = true } = {}) => {
   return { outputs, removed };
 };
 
-const snapshotMtimes = () => {
-  const mtimes = new Map();
+const snapshotMtimes = (): Map<string, number> => {
+  const mtimes = new Map<string, number>();
   walkScss(sourceRoot, (filePath) => {
     try {
       mtimes.set(filePath, fs.statSync(filePath).mtimeMs);
@@ -131,7 +142,7 @@ const watchStyles = () => {
     try {
       compileStyles();
     } catch (error) {
-      console.error(`SCSS build failed: ${error.message}`);
+      console.error(`SCSS build failed: ${error_message(error)}`);
     } finally {
       building = false;
       if (queued) {
@@ -176,7 +187,7 @@ if (isMainModule()) {
       compileStyles({ style: "expanded" });
     }
   } catch (error) {
-    console.error(`SCSS build failed: ${error.message}`);
+    console.error(`SCSS build failed: ${error_message(error)}`);
     process.exit(1);
   }
 }

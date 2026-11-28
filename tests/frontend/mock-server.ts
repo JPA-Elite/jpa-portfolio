@@ -32,6 +32,8 @@ export const start_mock_server = async (): Promise<void> => {
     SECRET_KEY: session_secret,
     FLASK_SECRET_KEY: session_secret,
     HCAPTCHA_ENABLED: process.env.PLAYWRIGHT_HCAPTCHA === "0" ? "false" : "true",
+    HCAPTCHA_SITE_KEY:
+      process.env.HCAPTCHA_SITE_KEY ?? "10000000-ffff-ffff-ffff-000000000001",
   };
   await run_command("npx", ["tsx", "scripts/migrate.ts", "all"], env);
   const next = spawn("npx", ["next", "start", "-p", String(port)], { env, stdio: "inherit", shell: true });

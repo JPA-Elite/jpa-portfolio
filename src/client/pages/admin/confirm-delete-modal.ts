@@ -17,6 +17,7 @@
         document.getElementById("deleteConfirmModalBody").innerHTML = body || "Are you sure you want to delete this record?";
 
         const confirmBtn = document.getElementById("confirmDeleteBtn");
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         /* replace the confirm handler */
         const newConfirmBtn = confirmBtn.cloneNode(true);
@@ -30,10 +31,12 @@
             } finally {
                 newConfirmBtn.disabled = false;
                 newConfirmBtn.textContent = "Delete";
+                if (modalEl.classList.contains("show")) {
+                    modal.hide();
+                }
             }
         });
 
-        const modal = new bootstrap.Modal(modalEl);
         modal.show();
     };
 

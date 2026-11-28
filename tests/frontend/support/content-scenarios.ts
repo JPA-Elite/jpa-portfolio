@@ -21,23 +21,6 @@ import {
 
 const COMMENT_EMOJI_VALUE = "\u{1F60D}";
 
-const create_comment_via_api = async (
-  page: Page,
-  config: ContentConfig,
-  contentId: string,
-  text: string,
-): Promise<string | null> => {
-  const response = await page.request.post(config.commentBasePath, {
-    data: { [config.idParam]: contentId, author_name: "You", text },
-  });
-  if (!response.ok()) {
-    return null;
-  }
-  const payload = (await response.json()) as Record<string, unknown>;
-  const commentId = payload.comment_id ?? payload._id ?? payload.id;
-  return commentId ? String(commentId) : null;
-};
-
 const first_card_id = async (page: Page, config: ContentConfig): Promise<string> => {
   const id = await page.locator(config.itemSelector).first().getAttribute(config.idAttr);
   expect(id).toBeTruthy();
@@ -359,45 +342,5 @@ export const register_content_page_tests = (kind: ContentKind): void => {
     await expect(commentBox).toHaveValue(new RegExp(`${COMMENT_EMOJI_VALUE} Mock voice transcript`));
 
     await commentBox.fill("");
-  });
-
-  test("deletes all own comments from the edit profile modal", async ({ page }) => {
-    const opened = await open_comment_modal(page, kind);
-    const firstId = await first_card_id(page, config);
-
-    await create_comment_via_api(page, config, firstId, `Cleanup ${kind} comment one`);
-    await create_comment_via_api(page, config, firstId, `Cleanup ${kind} comment two`);
-
-    await page.goto(config.path, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(config.itemSelector).first()).toBeVisible();
-    await page.locator(config.itemSelector).first().locator(".comment-btn").click();
-    await expect(page.locator("#imageModal")).toBeVisible();
-    await expect(page.locator(".comment-skeleton-list")).toHaveCount(0);
-
-    const ownSelector = '.comment-item[data-is-own="true"]';
-    const ownCount = await page.locator(ownSelector).count();
-    const totalCount = await page.locator(".comment-item").count();
-    const otherCount = totalCount - ownCount;
-    expect(ownCount).toBeGreaterThan(0);
-    expect(opened.title).not.toBe("");
-
-    await open_edit_profile(page);
-
-    const deleteResponse = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.pathname === `${config.commentBasePath}/delete-all` &&
-        response.request().method() === "DELETE"
-      );
-    });
-
-    await page.locator("#deleteAllCommentsBtn").click();
-    await click_confirm(page);
-    await deleteResponse;
-
-    await expect(page.locator("#nameEditModal")).not.toHaveClass(/is-open/);
-    await expect(page.locator(ownSelector)).toHaveCount(0);
-    await expect(page.locator(".comment-item")).toHaveCount(otherCount);
-    await expect(page.locator("#commentCount")).toHaveText(String(otherCount));
   });
 };

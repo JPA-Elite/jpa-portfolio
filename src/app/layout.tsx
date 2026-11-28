@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { get_locale } from "@/core/locale";
 import { current_site } from "@/site/domains";
 
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <script dangerouslySetInnerHTML={{ __html: ADMIN_THEME_SCRIPT }} />
         ) : null}
         {children}
+        <SpeedInsights />
         {pathname.startsWith("/admin") && pathname !== "/admin/login" ? (
           <script dangerouslySetInnerHTML={{ __html: ADMIN_SIDEBAR_SCRIPT }} />
         ) : null}

@@ -730,7 +730,9 @@ function toggleMusicModalMaximize(btn) {
     btn.setAttribute("aria-label", isFull ? "Restore" : "Maximize");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", () => {
     // Add Music maximize handler
     const addMaxBtn = document.getElementById("addMusicMaximizeBtn");
     if (addMaxBtn) {
@@ -741,7 +743,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Delegated handler for edit maximize buttons (dynamically created)
-    document.addEventListener("click", function (e) {
+    pageRoot.addEventListener("click", function (e) {
         const btn = e.target.closest(".edit-maximize-btn");
         if (btn) {
             const modalId = btn.dataset.targetModal;
@@ -766,7 +768,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.addEventListener("show.bs.modal", (e) => {
+    pageRoot.addEventListener("show.bs.modal", (e) => {
         const modal = e.target;
         if (!modal.id || !modal.id.startsWith("editModal")) return;
 
@@ -796,7 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.addEventListener("hide.bs.modal", (e) => {
+    pageRoot.addEventListener("hide.bs.modal", (e) => {
         const modal = e.target;
         if (!modal.id || !modal.id.startsWith("editModal")) return;
 

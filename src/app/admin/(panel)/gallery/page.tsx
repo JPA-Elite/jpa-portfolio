@@ -1,4 +1,5 @@
 import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { Clickable } from "@/components/site/Clickable";
 import { get_admin_context } from "@/lib/admin-context";
 
@@ -25,7 +26,7 @@ export default async function AdminGalleryPage() {
             <div className="col-sm-6">
               <ol className="breadcrumb float-sm-end">
                 <li className="breadcrumb-item">
-                  <a href="/admin/dashboard">Home</a>
+                  <AdminNavLink href="/admin/dashboard">Home</AdminNavLink>
                 </li>
                 <li className="breadcrumb-item active" aria-current="page">
                   Maintenance

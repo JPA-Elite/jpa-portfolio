@@ -128,7 +128,9 @@ async function loadBookingRequests(page = 1) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", function () {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", function () {
     loadBookingRequests(currentPage);
 
     document.getElementById("prevPage").addEventListener("click", function () {

@@ -103,7 +103,9 @@ async function loadLoginAttempt(page = 1) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", async () => {
     await getCurrentIP();
     loadLoginAttempt(currentPage);
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { Clickable } from "@/components/site/Clickable";
 import { FlashToasts } from "@/components/admin/FlashToasts";
@@ -79,9 +80,9 @@ export function AdminPage({
                 </a>
               </li>
               <li className="nav-item d-none d-md-block">
-                <a href="/admin/dashboard" className="nav-link">
+                <AdminNavLink href="/admin/dashboard" className="nav-link">
                   Home
-                </a>
+                </AdminNavLink>
               </li>
             </ul>
             <ul className="navbar-nav ms-auto">
@@ -108,9 +109,9 @@ export function AdminPage({
                     </p>
                   </li>
                   <li className="user-footer">
-                    <a href="/admin/settings" className="btn btn-default btn-flat">
+                    <AdminNavLink href="/admin/settings" className="btn btn-default btn-flat">
                       Settings
-                    </a>
+                    </AdminNavLink>
                     <a href="/admin/logout" className="btn btn-default btn-flat float-end">
                       Sign out
                     </a>
@@ -123,14 +124,14 @@ export function AdminPage({
 
         <aside id="adminSidebar" className="app-sidebar bg-body-secondary">
           <div className="sidebar-brand">
-            <a href="/admin/dashboard" className="brand-link">
+            <AdminNavLink href="/admin/dashboard" className="brand-link">
               <img
                 src="/static/admin/assets/img/AdminLTELogo.png"
                 alt="AdminLTE Logo"
                 className="brand-image opacity-75"
               />
               <span className="brand-text fw-light">JPA ADMIN</span>
-            </a>
+            </AdminNavLink>
           </div>
           <div className="sidebar-wrapper">
             <nav className="mt-2">
@@ -144,40 +145,40 @@ export function AdminPage({
               >
                 {PRIMARY_ITEMS.map(([href, label, icon]) => (
                   <li key={href} className="nav-item">
-                    <a
+                    <AdminNavLink
                       href={href}
                       className={`nav-link ${pathname === href ? "active" : ""}`}
-                      data-sidebar-tooltip={label}
+                      tooltip={label}
                     >
                       <i className={`nav-icon bi ${icon}`} />
                       <p>{label}</p>
-                    </a>
+                    </AdminNavLink>
                   </li>
                 ))}
                 <li className="nav-header">MAINTENANCE</li>
                 {MAINTENANCE_ITEMS.map(([href, label, icon]) => (
                   <li key={href} className="nav-item">
-                    <a
+                    <AdminNavLink
                       href={href}
                       className={`nav-link ${pathname === href ? "active" : ""}`}
-                      data-sidebar-tooltip={label}
+                      tooltip={label}
                     >
                       <i className={`nav-icon bi ${icon}`} />
                       <p>{label}</p>
-                    </a>
+                    </AdminNavLink>
                   </li>
                 ))}
                 <li className="nav-header">SETTINGS</li>
                 {SETTINGS_ITEMS.map(([href, label, icon]) => (
                   <li key={href} className="nav-item">
-                    <a
+                    <AdminNavLink
                       href={href}
                       className={`nav-link ${pathname === href ? "active" : ""}`}
-                      data-sidebar-tooltip={label}
+                      tooltip={label}
                     >
                       <i className={`nav-icon bi ${icon}`} />
                       <p>{label}</p>
-                    </a>
+                    </AdminNavLink>
                   </li>
                 ))}
               </ul>
@@ -197,14 +198,18 @@ export function AdminPage({
           </div>
         </aside>
 
-        <main className="app-main">{children}</main>
+        <main className="app-main">
+          <div id="adminPageRoot" key={pathname}>
+            {children}
+          </div>
+        </main>
 
         <footer className="app-footer">
           <strong>
             Copyright &copy; 2025&nbsp;
-            <a href="/admin/dashboard" className="text-decoration-none">
+            <AdminNavLink href="/admin/dashboard" className="text-decoration-none">
               JPA-Admin
-            </a>
+            </AdminNavLink>
             .
           </strong>
           All rights reserved.

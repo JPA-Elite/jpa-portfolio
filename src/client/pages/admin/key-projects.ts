@@ -499,7 +499,9 @@ async function deleteKeyProject(projectId) {
     loadKeyProjects(currentPage);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", () => {
     // Add Key Project maximize handler
     const addMaxBtn = document.getElementById("addKeyProjectMaximizeBtn");
     if (addMaxBtn) {
@@ -510,7 +512,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Delegated handler for edit maximize buttons (dynamically created)
-    document.addEventListener("click", function (e) {
+    pageRoot.addEventListener("click", function (e) {
         const btn = e.target.closest(".edit-maximize-btn");
         if (btn) {
             const modalId = btn.dataset.targetModal;
@@ -571,7 +573,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadKeyProjects(currentPage);
     });
 
-    document.addEventListener("click", (event) => {
+    pageRoot.addEventListener("click", (event) => {
         const addBtn = event.target.closest("[data-add-slide-row]");
         if (addBtn) {
             const targetSelector = addBtn.getAttribute("data-target");

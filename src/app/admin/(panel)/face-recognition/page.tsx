@@ -1,4 +1,5 @@
 import { AdminPage } from "@/components/admin/AdminPage";
+import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { get_admin_context } from "@/lib/admin-context";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function AdminFaceRecognitionPage() {
             <div className="col-sm-6">
               <ol className="breadcrumb float-sm-end">
                 <li className="breadcrumb-item">
-                  <a href="/admin/dashboard">Home</a>
+                  <AdminNavLink href="/admin/dashboard">Home</AdminNavLink>
                 </li>
                 <li className="breadcrumb-item active" aria-current="page">
                   Face Recognition

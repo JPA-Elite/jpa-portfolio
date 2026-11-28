@@ -7,6 +7,8 @@ export type PageScriptSource = {
   module?: boolean;
 };
 
+const loaded_targets = new WeakSet<Element>();
+
 export function DeferredScripts({
   page_key,
   sources,
@@ -15,12 +17,12 @@ export function DeferredScripts({
   sources: PageScriptSource[];
 }) {
   useEffect(() => {
-    const flag = `__page_scripts_loaded_${page_key}`;
-    const scope = window as unknown as Record<string, unknown>;
-    if (scope[flag]) {
+    const page_root = document.getElementById("adminPageRoot");
+    const target: Element = page_root ?? document.body;
+    if (loaded_targets.has(target)) {
       return;
     }
-    scope[flag] = true;
+    loaded_targets.add(target);
 
     const pending: Promise<void>[] = [];
     for (const entry of sources) {
@@ -41,7 +43,7 @@ export function DeferredScripts({
     }
 
     void Promise.all(pending).then(() => {
-      document.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true }));
+      target.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true }));
       window.dispatchEvent(new Event("load"));
     });
   }, [page_key, sources]);

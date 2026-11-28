@@ -644,7 +644,9 @@ async function updateBuiltApp(appId, suffix) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", () => {
     initFileDropzones(document);
     const addTechContainer = document.getElementById("addTechnologiesContainer");
     if (addTechContainer && !addTechContainer.children.length) {
@@ -658,7 +660,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    document.addEventListener("click", function (e) {
+    pageRoot.addEventListener("click", function (e) {
         const maxBtn = e.target.closest(".edit-maximize-btn");
         if (maxBtn) {
             const modalId = maxBtn.dataset.targetModal;
@@ -696,7 +698,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.addEventListener("change", function (e) {
+    pageRoot.addEventListener("change", function (e) {
         const techKey = e.target.closest("[data-tech-key]");
         if (!techKey) return;
 

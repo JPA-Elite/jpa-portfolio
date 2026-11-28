@@ -517,7 +517,9 @@ async function deleteVideo(videoId) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", () => {
     // Add Video maximize handler
     const addMaxBtn = document.getElementById("addVideoMaximizeBtn");
     if (addMaxBtn) {
@@ -528,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Delegated handler for edit maximize buttons (dynamically created)
-    document.addEventListener("click", function (e) {
+    pageRoot.addEventListener("click", function (e) {
         const btn = e.target.closest(".edit-maximize-btn");
         if (btn) {
             const modalId = btn.dataset.targetModal;

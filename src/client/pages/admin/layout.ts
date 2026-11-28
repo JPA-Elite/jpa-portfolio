@@ -7,6 +7,20 @@
 
     const body = document.body;
     const root = document.documentElement;
+
+    const previousController = window.__admin_layout_controller;
+    if (previousController) {
+        previousController.abort();
+    }
+    const listenerController = new AbortController();
+    window.__admin_layout_controller = listenerController;
+    const listenerOptions = { signal: listenerController.signal };
+
+    const previousObservers = window.__admin_layout_observers || [];
+    previousObservers.forEach((observer) => observer.disconnect());
+    const layoutObservers = [];
+    window.__admin_layout_observers = layoutObservers;
+
     const sidebar = document.getElementById("adminSidebar");
     const themeToggle = document.getElementById("adminThemeToggle");
     const sidebarToggleButtons = document.querySelectorAll('[data-lte-toggle="sidebar"]');
@@ -135,7 +149,7 @@
             const nextTheme = themeToggle.checked ? "dark" : "light";
             applyTheme(nextTheme);
             writeStorage(THEME_STORAGE_KEY, nextTheme);
-        });
+        }, listenerOptions);
     };
 
     const initSidebarBehavior = () => {
@@ -148,17 +162,18 @@
                     persistSidebarState();
                     updateSidebarCollapseControl();
                 }, 20);
-            });
+            }, listenerOptions);
         });
 
         sidebarNavLinks.forEach((link) => {
-            link.addEventListener("click", closeSidebarOnMobileNavClick);
+            link.addEventListener("click", closeSidebarOnMobileNavClick, listenerOptions);
         });
 
         const classObserver = new MutationObserver(() => {
             updateSidebarCollapseControl();
         });
         classObserver.observe(body, { attributes: true, attributeFilter: ["class"] });
+        layoutObservers.push(classObserver);
 
         let wasMobile = isMobileView();
         window.addEventListener("resize", () => {
@@ -168,7 +183,7 @@
                 wasMobile = isMobile;
             }
             updateSidebarCollapseControl();
-        });
+        }, listenerOptions);
     };
 
     const initMiniCollapseSidebarTooltips = () => {
@@ -216,6 +231,11 @@
             document.head.appendChild(styleEl);
         }
 
+        const existingTooltip = document.getElementById("adminMiniSidebarTooltip");
+        if (existingTooltip) {
+            existingTooltip.remove();
+        }
+
         const tooltipEl = document.createElement("div");
         tooltipEl.id = "adminMiniSidebarTooltip";
         tooltipEl.setAttribute("role", "tooltip");
@@ -254,21 +274,22 @@
         };
 
         links.forEach((linkEl) => {
-            linkEl.addEventListener("mouseenter", () => showTooltip(linkEl));
-            linkEl.addEventListener("mouseleave", hideTooltip);
+            linkEl.addEventListener("mouseenter", () => showTooltip(linkEl), listenerOptions);
+            linkEl.addEventListener("mouseleave", hideTooltip, listenerOptions);
 
-            linkEl.addEventListener("focus", () => showTooltip(linkEl));
-            linkEl.addEventListener("blur", hideTooltip);
+            linkEl.addEventListener("focus", () => showTooltip(linkEl), listenerOptions);
+            linkEl.addEventListener("blur", hideTooltip, listenerOptions);
         });
 
-        window.addEventListener("scroll", hideTooltip, { passive: true });
-        window.addEventListener("resize", hideTooltip);
+        window.addEventListener("scroll", hideTooltip, { passive: true, signal: listenerController.signal });
+        window.addEventListener("resize", hideTooltip, listenerOptions);
 
         // Hide tooltip when the sidebar state changes
         const obs = new MutationObserver(() => {
             if (!isMiniCollapsedDesktop()) hideTooltip();
         });
         obs.observe(body, { attributes: true, attributeFilter: ["class"] });
+        layoutObservers.push(obs);
     };
 
     const init = () => {
@@ -278,7 +299,7 @@
     };
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", init, { once: true });
+        document.addEventListener("DOMContentLoaded", init, { once: true, signal: listenerController.signal });
         return;
     }
 

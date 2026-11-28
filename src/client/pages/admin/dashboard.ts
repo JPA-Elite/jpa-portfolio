@@ -185,7 +185,9 @@ function renderDeviceBreakdown(items) {
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-document.addEventListener("DOMContentLoaded", async () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", async () => {
     const dashboardService = new AdminDashboardService();
     const visitorCount = document.getElementById("visitorCount");
     const botCount = document.getElementById("botCount");

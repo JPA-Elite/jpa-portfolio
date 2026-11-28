@@ -553,7 +553,9 @@ async function deleteCompanyRoadmap(roadmapId) {
     loadCompanyRoadmaps(currentPage);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+const pageRoot = document.getElementById("adminPageRoot") ?? document;
+
+pageRoot.addEventListener("DOMContentLoaded", () => {
     // Add Company Roadmap maximize handler
     const addMaxBtn = document.getElementById("addCompanyRoadmapMaximizeBtn");
     if (addMaxBtn) {
@@ -564,7 +566,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Delegated handler for edit maximize buttons (dynamically created)
-    document.addEventListener("click", function (e) {
+    pageRoot.addEventListener("click", function (e) {
         const btn = e.target.closest(".edit-maximize-btn");
         if (btn) {
             const modalId = btn.dataset.targetModal;
@@ -625,7 +627,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadCompanyRoadmaps(currentPage);
     });
 
-    document.addEventListener("click", (event) => {
+    pageRoot.addEventListener("click", (event) => {
         const addBtn = event.target.closest("[data-add-activity-row]");
         if (addBtn) {
             const targetSelector = addBtn.getAttribute("data-target");

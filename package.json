@@ -6,7 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "predev": "npm run css:build && npm run js:build",
+    "predev": "tsx scripts/free-port.ts && npm run css:build && npm run js:build",
     "dev": "next dev",
     "prebuild": "npm run css:build -- --minify && npm run js:build -- --minify",
     "build": "next build",

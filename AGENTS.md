@@ -8,7 +8,7 @@ Next.js 15 (App Router) + TypeScript portfolio app with MongoDB, server-rendered
 
 ```bash
 npm ci                    # install
-npm run dev               # next dev on :3000 (compiles SCSS + client TS first)
+npm run dev               # frees :3000, compiles SCSS + client TS, then next dev
 npm run build             # production build (compiles SCSS + client TS first)
 npm start                 # serve the build
 npm run typecheck         # tsc --noEmit
@@ -22,6 +22,8 @@ npm run migrate -- all    # seed JSON content + admin user (--reset to clear)
 ```
 
 From the repo root, `make dev`, `make test`, `make typecheck`, `make build`, `make migrate`, `make css-build`, `make css-watch`, `make js-build`, `make js-watch`, `make catalogs` wrap the same commands. All `scripts/*.ts` run through `tsx`.
+
+`predev` runs `scripts/free-port.ts` first: it stops whatever process is listening on port 3000 (so the dev server always binds `:3000` instead of falling back to 3001) and waits for the port to be released.
 
 ## Architecture
 

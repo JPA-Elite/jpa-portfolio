@@ -25,7 +25,7 @@ Run from the repo root (or use the matching `make` targets):
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Next dev server with hot reload on `:3000` |
+| `npm run dev` | Stops any process on port 3000, then starts the Next dev server with hot reload |
 | `npm run build` | Production build (compiles SCSS + client TS first) |
 | `npm start` | Serve the production build |
 | `npm run typecheck` | `tsc --noEmit` |

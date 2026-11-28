@@ -58,7 +58,7 @@ describe("record_page_visit", () => {
 
     expect(state.current_site).toHaveBeenCalledWith("example.com");
     expect(state.record_visit).toHaveBeenCalledWith({
-      page: "/gallery",
+      page: "/gallery2",
       user_ip: "1.1.1.1",
       user_agent_string: "Mozilla/5.0",
       site: "professional",

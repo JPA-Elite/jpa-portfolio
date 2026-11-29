@@ -71,6 +71,7 @@ export default async function AdminSettingsPage() {
       <SettingsPanel
         initialUsername={String(admin.session.get("username") || "")}
         initialAvatar={admin.avatar}
+        initialUserId={String(admin.session.get("user_id") || "")}
       />
     </AdminPage>
   );

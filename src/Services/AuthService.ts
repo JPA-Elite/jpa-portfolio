@@ -127,7 +127,9 @@ export class AuthService {
           folder: CloudinaryFolders.AVATARS,
           filename: params.profile_image_file.name,
         });
-        update_data.profile_image = new_profile_image;
+        if (new_profile_image) {
+          update_data.profile_image = new_profile_image;
+        }
       }
 
       await this.repository.update_user(params.user_id, update_data);
@@ -155,6 +157,7 @@ export class AuthService {
       status_code: 200,
       message: PROFILE_UPDATE_MSG,
       username: update_data.username ?? null,
+      profile_image: new_profile_image ?? existing_profile_image ?? null,
     };
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useAdminAvatar } from "@/components/admin/AdminAvatarContext";
 
 interface FormErrors {
   username?: string;
@@ -36,10 +37,13 @@ function isValidEmail(value: string): boolean {
 export function SettingsPanel({
   initialUsername,
   initialAvatar,
+  initialUserId,
 }: {
   initialUsername: string;
   initialAvatar: string;
+  initialUserId: string;
 }) {
+  const { setAvatar } = useAdminAvatar();
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
@@ -50,6 +54,8 @@ export function SettingsPanel({
   const [previewSrc, setPreviewSrc] = useState(initialAvatar);
   const [saving, setSaving] = useState(false);
 
+  const userId = initialUserId || "";
+
   const [otpLoading, setOtpLoading] = useState(true);
   const [otpSaving, setOtpSaving] = useState(false);
   const [otpError, setOtpError] = useState("");
@@ -59,7 +65,9 @@ export function SettingsPanel({
     let cancelled = false;
     const startedAt = Date.now();
 
-    fetch("/admin/api/otp/email")
+    fetch("/admin/api/otp/email", {
+      credentials: "include",
+    })
       .then((response) => {
         if (!response.ok) throw new Error("Failed to load OTP email.");
         return response.json() as Promise<OtpEmailResponse>;
@@ -134,26 +142,31 @@ export function SettingsPanel({
     data.append("username", username);
     if (password) data.append("password", password);
     if (profileImageFile) data.append("profile_image_file", profileImageFile);
+    if (userId) data.append("user_id", userId);
 
     let keepLoading = false;
     try {
       const response = await fetch("/admin/api/update-profile", {
         method: "POST",
+        credentials: "include",
         body: data,
       });
       const payload = (await response.json().catch(() => null)) as ProfileUpdateResponse | null;
 
       if (response.ok) {
         window.notify(payload?.message || "Updated.", "success");
-        if (payload?.profile_image) setPreviewSrc(payload.profile_image);
-        keepLoading = true;
-        if (password) {
-          setTimeout(() => {
-            window.location.href = "/admin/logout";
-          }, 1500);
-        } else {
-          setTimeout(() => window.location.reload(), 900);
+        if (payload?.profile_image) {
+          setPreviewSrc(payload.profile_image);
+          setAvatar(payload.profile_image);
+          window.dispatchEvent(new CustomEvent("admin:profile-image-updated", {
+            detail: { profile_image: payload.profile_image },
+          }));
         }
+        if (profileImageRef.current) profileImageRef.current.value = "";
+        keepLoading = false;
+        // Reload after save so navbar avatar + session reflect updated image
+        setSaving(false);
+        window.location.reload();
       } else {
         window.notify(payload?.message || "Update failed.", "error");
       }
@@ -180,6 +193,7 @@ export function SettingsPanel({
     try {
       const response = await fetch("/admin/api/otp/email", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });

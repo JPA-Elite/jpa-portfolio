@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
+import { useAdminAvatar } from "@/components/admin/AdminAvatarContext";
 
 const PRIMARY_ITEMS: Array<[string, string, string]> = [
   ["/admin/dashboard", "Dashboard", "bi-speedometer"],
@@ -67,12 +68,24 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const { avatar: avatarSrc, setAvatar: setAvatarSrc } = useAdminAvatar();
 
   const sync_from_body = useCallback(() => {
     const body = document.body;
     setCollapsed(body.classList.contains("sidebar-collapse"));
     setMobileOpen(body.classList.contains("sidebar-open") && !body.classList.contains("sidebar-collapse"));
     setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
+  }, []);
+
+  
+
+  useEffect(() => {
+    const handleProfileUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.profile_image) setAvatarSrc(detail.profile_image);
+    };
+    window.addEventListener("admin:profile-image-updated", handleProfileUpdate);
+    return () => window.removeEventListener("admin:profile-image-updated", handleProfileUpdate);
   }, []);
 
   useEffect(() => {
@@ -224,11 +237,11 @@ export function AdminShell({
             </li>
             <li className="nav-item dropdown user-menu">
               <a href="#" className="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-                <img src={avatar} className="user-image rounded-circle" alt="User Image" />
+                <img src={avatarSrc} className="user-image rounded-circle" alt="User Image" />
               </a>
               <ul className="dropdown-menu dropdown-menu-lg dropdown-menu-end">
                 <li className="user-header text-bg-primary">
-                  <img src={avatar} className="rounded-circle" alt="User Image" />
+                  <img src={avatarSrc} className="rounded-circle" alt="User Image" />
                   <p>
                     {username}
                     <small>Administrator</small>

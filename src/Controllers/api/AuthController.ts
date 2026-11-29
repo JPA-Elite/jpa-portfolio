@@ -17,9 +17,22 @@ export async function update_profile_route(request: Request): Promise<Response> 
     user_id: ctx.form.user_id ?? ctx.json?.user_id ?? null,
     username: ctx.form.username ?? ctx.json?.username ?? null,
     password: ctx.form.password ?? ctx.json?.password ?? null,
-    profile_image_file: ctx.files.profile_image?.[0] ?? null,
+    profile_image_file: ctx.files.profile_image_file?.[0] ?? ctx.files.profile_image?.[0] ?? null,
     existing_profile_image: ctx.form.existing_profile_image ?? null,
   });
+
+  // Sync session with updated profile data
+  if (outcome.status === "ok") {
+    try {
+      const { SessionStore } = await import("@/security/session");
+      const session = await SessionStore.load();
+      if (outcome.username) session.set("username", outcome.username);
+      if (outcome.profile_image) session.set("profile_image", outcome.profile_image);
+      await session.save();
+    } catch {
+      // Session sync is best-effort
+    }
+  }
 
   return json_response(
     {

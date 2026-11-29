@@ -6,6 +6,7 @@ import { AdminConfirmDeleteModal } from "@/components/admin/AdminConfirmDeleteMo
 import { AdminImagePreviewModal } from "@/components/admin/AdminImagePreviewModal";
 import { AdminVideoPreviewModal } from "@/components/admin/AdminVideoPreviewModal";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminAvatarProvider } from "@/components/admin/AdminAvatarContext";
 import { ToastHost } from "@/components/site/ToastHost";
 import type { FlashMessage } from "@/security/flash";
 
@@ -56,9 +57,9 @@ export function AdminPage({
       {head}
 
       <div className="app-wrapper">
-        <AdminShell username={username} avatar={avatar} pathname={pathname}>
+        <AdminAvatarProvider initialAvatar={avatar}><AdminShell username={username} avatar={avatar} pathname={pathname}>
           {children}
-        </AdminShell>
+        </AdminShell></AdminAvatarProvider>
         <AdminConfirmDeleteModal />
         <AdminImagePreviewModal />
         <AdminVideoPreviewModal />

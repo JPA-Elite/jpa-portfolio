@@ -27,6 +27,7 @@ export default defineConfig({
     timeout: 7000,
   },
   reporter: [["list"]],
+  globalSetup: "./tests/frontend/global-setup.ts",
   globalTeardown: "./tests/frontend/global-teardown.ts",
   use: {
     baseURL,

@@ -19,12 +19,13 @@
     "js:watch": "tsx scripts/build-client.ts --watch",
     "catalogs": "tsx scripts/build-catalogs.ts",
     "migrate": "tsx scripts/migrate.ts",
-    "test": "vitest run && playwright test",
+    "test": "vitest run && npm run test:playwright",
     "test:watch": "vitest",
     "pretest": "playwright install chromium",
     "test:unit": "vitest run",
     "test:playwright": "playwright test",
-    "test:playwright:install": "playwright install chromium"
+    "test:playwright:install": "playwright install chromium",
+    "pretest:playwright": "tsx scripts/free-port.ts 4173"
   },
   "dependencies": {
     "@vercel/speed-insights": "^2.1.1",

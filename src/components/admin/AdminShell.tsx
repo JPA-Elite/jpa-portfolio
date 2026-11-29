@@ -155,8 +155,7 @@ export function AdminShell({
   const show_tooltip = useCallback(
     (element: HTMLElement, text?: string) => {
       if (!text) return;
-      if (window.innerWidth < MOBILE_BREAKPOINT) return;
-      if (!document.body.classList.contains("sidebar-collapse")) return;
+      if (window.innerWidth >= MOBILE_BREAKPOINT) return;
       const rect = element.getBoundingClientRect();
       setTooltip({
         text,

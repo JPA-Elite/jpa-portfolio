@@ -1,4 +1,9 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { IonIconsLoader } from "@/components/site/IonIconsLoader";
+import { SiteModeToggle } from "@/components/site/SiteModeToggle";
+import { get_server_theme, get_theme, subscribe_theme, toggle_theme } from "@/components/site/site-theme";
 
 type Translate = (msgid: string) => string;
 
@@ -16,6 +21,7 @@ export function SiteFooter({
   landing_domain: string;
 }) {
   const is_professional = site === "professional";
+  const theme = useSyncExternalStore(subscribe_theme, get_theme, get_server_theme);
 
   return (
     <>
@@ -28,7 +34,14 @@ export function SiteFooter({
           </div>
           <div className="theme-switch social-footer__theme-switch">
             <span className="social-footer__theme-label">{t("Footer_Theme_Label")}</span>
-            <button id="themeToggle" className="theme-toggle" type="button" aria-label="Toggle theme">
+            <button
+              id="themeToggle"
+              className="theme-toggle"
+              type="button"
+              aria-label="Toggle theme"
+              aria-pressed={theme === "dark"}
+              onClick={toggle_theme}
+            >
               <ion-icon name="sunny-outline" className="light-icon" />
               <ion-icon name="moon-outline" className="dark-icon" />
             </button>
@@ -126,45 +139,15 @@ export function SiteFooter({
         </div>
 
         {!is_professional ? (
-          <div className="social-footer__mode-toggle" id="modeToggleContainer" suppressHydrationWarning>
-            <span className="social-footer__mode-label" id="modeToggleLabel">
-              Switch to Professional Mode
-            </span>
-            <button
-              id="modeToggleBtn"
-              className="social-footer__mode-btn"
-              type="button"
-              aria-label="Toggle mode"
-            >
-              <ion-icon name="swap-horizontal-outline" />
-            </button>
-          </div>
+          <SiteModeToggle
+            professional_domain={professional_domain}
+            social_domain={social_domain}
+            landing_domain={landing_domain}
+          />
         ) : null}
       </div>
 
-      {!is_professional ? (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(){
-  var container=document.getElementById("modeToggleContainer");
-  var label=document.getElementById("modeToggleLabel");
-  var btn=document.getElementById("modeToggleBtn");
-  function hostPort(){return window.location.port?":"+window.location.port:"";}
-  var professionalDomain=${JSON.stringify(professional_domain)};
-  var socialDomain=${JSON.stringify(social_domain || landing_domain)};
-  if(!container||!label||!btn)return;
-  if(!professionalDomain||!socialDomain){container.style.display="none";return;}
-  function isProfessional(){return window.location.hostname===professionalDomain;}
-  function updateToggleUI(){label.textContent=isProfessional()?"Switch to Social Mode":"Switch to Professional Mode";}
-  updateToggleUI();
-  btn.addEventListener("click",function(){
-    var target=isProfessional()?socialDomain:professionalDomain;
-    window.location.href=window.location.protocol+"//"+target+hostPort()+window.location.pathname;
-  });
-})();`,
-          }}
-        />
-      ) : null}
+      
       <IonIconsLoader />
       <footer className="site-legal-footer">
         <p

@@ -1,12 +1,14 @@
 import { CommentRepository } from "../repositories/CommentRepository.js";
+import type { ICommentRepository, CommentFetchParams, CommentCreateParams, CommentDeleteAllParams } from "../interfaces/ICommentRepository.js";
 
 export class CommentService {
+    private repository: ICommentRepository;
+
     constructor() {
-        /** @type {import("../interfaces/ICommentRepository.js").ICommentRepository} */
         this.repository = new CommentRepository();
     }
 
-    async fetchComments(params) {
+    async fetchComments(params: CommentFetchParams): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchComments(params);
         } catch (error) {
@@ -15,7 +17,7 @@ export class CommentService {
         }
     }
 
-    async createComment(params) {
+    async createComment(params: CommentCreateParams): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.createComment(params);
         } catch (error) {
@@ -24,7 +26,7 @@ export class CommentService {
         }
     }
 
-    async deleteComment(basePath, commentId) {
+    async deleteComment(basePath: string, commentId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.deleteComment(basePath, commentId);
         } catch (error) {
@@ -33,7 +35,7 @@ export class CommentService {
         }
     }
 
-    async deleteAllComments(params) {
+    async deleteAllComments(params: CommentDeleteAllParams): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.deleteAllComments(params);
         } catch (error) {
@@ -42,7 +44,7 @@ export class CommentService {
         }
     }
 
-    async toggleCommentLike(basePath, commentId) {
+    async toggleCommentLike(basePath: string, commentId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.toggleCommentLike(basePath, commentId);
         } catch (error) {
@@ -51,7 +53,7 @@ export class CommentService {
         }
     }
 
-    async fetchAvatar() {
+    async fetchAvatar(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchAvatar();
         } catch (error) {
@@ -60,7 +62,7 @@ export class CommentService {
         }
     }
 
-    async saveAvatar(avatarUrl) {
+    async saveAvatar(avatarUrl: string): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.saveAvatar(avatarUrl);
         } catch (error) {
@@ -69,7 +71,7 @@ export class CommentService {
         }
     }
 
-    async uploadAvatar(formData) {
+    async uploadAvatar(formData: FormData): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.uploadAvatar(formData);
         } catch (error) {
@@ -78,7 +80,7 @@ export class CommentService {
         }
     }
 
-    async removeAvatar() {
+    async removeAvatar(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.removeAvatar();
         } catch (error) {
@@ -87,7 +89,7 @@ export class CommentService {
         }
     }
 
-    async fetchUsername() {
+    async fetchUsername(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchUsername();
         } catch (error) {
@@ -96,7 +98,7 @@ export class CommentService {
         }
     }
 
-    async saveUsername(displayName) {
+    async saveUsername(displayName: string): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.saveUsername(displayName);
         } catch (error) {

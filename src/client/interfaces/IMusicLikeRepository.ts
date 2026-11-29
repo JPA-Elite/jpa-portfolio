@@ -1,13 +1,5 @@
-export class IMusicLikeRepository {
-    async fetchCountsBatch(musicIds) {
-        throw new Error("Method 'fetchCountsBatch()' must be implemented.");
-    }
-
-    async toggleVote(musicId, isLike) {
-        throw new Error("Method 'toggleVote()' must be implemented.");
-    }
-
-    async fetchCounts(musicId) {
-        throw new Error("Method 'fetchCounts()' must be implemented.");
-    }
+export interface IMusicLikeRepository {
+    fetchCountsBatch(musicIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }>;
+    toggleVote(musicId: string | number, isLike: boolean): Promise<{ ok?: boolean; data?: unknown }>;
+    fetchCounts(musicId: string | number): Promise<{ ok?: boolean; data?: unknown }>;
 }

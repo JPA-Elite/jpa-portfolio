@@ -1,13 +1,16 @@
-// services/AdminCrudService.js
+// services/AdminCrudService.ts
 import { AdminCrudRepository } from "../repositories/AdminCrudRepository.js";
+import type { IAdminCrudRepository } from "../interfaces/IAdminCrudRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
 export class AdminCrudService {
-    constructor(resource) {
-        /** @type {import("../interfaces/IAdminCrudRepository.js").IAdminCrudRepository} */
+    private repository: IAdminCrudRepository;
+
+    constructor(resource: string) {
         this.repository = new AdminCrudRepository(resource);
     }
 
-    async fetchList(options) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
         try {
             return await this.repository.fetchList(options);
         } catch (error) {
@@ -16,27 +19,23 @@ export class AdminCrudService {
         }
     }
 
-    async add(formData) {
-        return this.#toResult(this.repository.add(formData));
+    async add(formData: FormData): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.add(formData));
     }
 
-    async update(id, formData) {
-        return this.#toResult(this.repository.update(id, formData));
+    async update(id: string | number, formData: FormData): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.update(id, formData));
     }
 
-    async remove(id) {
-        return this.#toResult(this.repository.remove(id));
+    async remove(id: string | number): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.remove(id));
     }
 
-    async #toResult(responsePromise) {
+    private async toResult(responsePromise: Promise<Response>): Promise<{ ok: boolean; data: unknown }> {
         try {
             const response = await responsePromise;
-            let data = null;
-            try {
-                data = await response.json();
-            } catch (parseError) {
-                data = null;
-            }
+            let data: unknown = null;
+            try { data = await response.json(); } catch (parseError) { data = null; }
             return { ok: response.ok, data };
         } catch (error) {
             console.error("AdminCrudService Error:", error);

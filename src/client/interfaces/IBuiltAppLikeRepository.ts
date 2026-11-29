@@ -1,9 +1,4 @@
-export class IBuiltAppLikeRepository {
-    async fetchCounts(appId) {
-        throw new Error("Method 'fetchCounts()' must be implemented.");
-    }
-
-    async vote(appId, isLike) {
-        throw new Error("Method 'vote()' must be implemented.");
-    }
+export interface IBuiltAppLikeRepository {
+    fetchCounts(appId: string | number): Promise<{ ok?: boolean; data?: unknown }>;
+    vote(appId: string | number, isLike: boolean): Promise<{ ok?: boolean; data?: unknown }>;
 }

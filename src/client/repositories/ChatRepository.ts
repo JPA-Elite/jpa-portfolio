@@ -1,12 +1,13 @@
 import { IChatRepository } from "../interfaces/IChatRepository.js";
 
-export class ChatRepository extends IChatRepository {
+export class ChatRepository implements IChatRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchProfileConfig() {
+    async fetchProfileConfig(): Promise<{ qaData?: Array<{ question: string; display_question?: string }> }> {
         const response = await fetch(`${this.baseUrl}/profile-config`, {
             cache: "no-store",
         });
@@ -18,7 +19,7 @@ export class ChatRepository extends IChatRepository {
         return response.json();
     }
 
-    async sendMessage(message, sessionId) {
+    async sendMessage(message: string, sessionId: string): Promise<{ answer?: string } | null> {
         const response = await fetch(`${this.baseUrl}/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -32,7 +33,12 @@ export class ChatRepository extends IChatRepository {
         return response.json();
     }
 
-    async streamMessage(message, sessionId, onToken, signal) {
+    async streamMessage(
+        message: string,
+        sessionId: string,
+        onToken: (text: string) => void,
+        signal?: AbortSignal
+    ): Promise<{ answer?: string } | null> {
         const response = await fetch(`${this.baseUrl}/chat/stream`, {
             method: "POST",
             headers: {
@@ -50,9 +56,9 @@ export class ChatRepository extends IChatRepository {
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        let result = null;
+        let result: { answer?: string } | null = null;
 
-        const consume = (block) => {
+        const consume = (block: string): void => {
             for (const line of block.split("\n")) {
                 if (!line.startsWith("data:")) continue;
                 const payload = line.slice(5).trim();

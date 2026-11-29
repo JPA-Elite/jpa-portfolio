@@ -1,13 +1,14 @@
-// services/MusicService.js
 import { MusicRepository } from "../repositories/MusicRepository.js";
+import type { IMusicRepository } from "../interfaces/IMusicRepository.js";
 
 export class MusicService {
+    private repository: IMusicRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IMusicRepository.js").IMusicRepository} */
         this.repository = new MusicRepository();
     }
 
-    async fetchMusicList(params) {
+    async fetchMusicList(params?: URLSearchParams | Record<string, string>): Promise<unknown[]> {
         try {
             return await this.repository.fetchMusicList(params);
         } catch (error) {
@@ -16,7 +17,7 @@ export class MusicService {
         }
     }
 
-    async fetchCategories() {
+    async fetchCategories(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCategories();
         } catch (error) {

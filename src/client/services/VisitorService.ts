@@ -1,13 +1,14 @@
-// services/VisitorService.js
 import { VisitorRepository } from "../repositories/VisitorRepository.js";
+import type { IVisitorRepository } from "../interfaces/IVisitorRepository.js";
 
 export class VisitorService {
+    private repository: IVisitorRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IVisitorRepository.js").IVisitorRepository} */
         this.repository = new VisitorRepository();
     }
 
-    async deletePageSystemInfo(records) {
+    async deletePageSystemInfo(records: unknown[]): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.deletePageSystemInfo(records);
         } catch (error) {

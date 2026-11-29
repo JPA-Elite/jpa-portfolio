@@ -7,6 +7,11 @@ const page_source = fs.readFileSync(
   "utf-8"
 );
 
+const form_source = fs.readFileSync(
+  path.join(process.cwd(), "src", "components", "admin", "AdminLoginForm.tsx"),
+  "utf-8"
+);
+
 describe("admin login hydration safety", () => {
   it("loads hCaptcha through next/script after hydration", () => {
     expect(page_source).toContain('strategy="afterInteractive"');
@@ -24,7 +29,7 @@ describe("admin login hydration safety", () => {
   });
 
   it("suppresses hydration warnings inside the hcaptcha widget", () => {
-    expect(page_source).toContain('className="h-captcha"');
-    expect(page_source).toMatch(/className="h-captcha"[^>]*suppressHydrationWarning/);
+    expect(form_source).toContain('className="h-captcha"');
+    expect(form_source).toMatch(/className="h-captcha"[^>]*suppressHydrationWarning/);
   });
 });

@@ -1,12 +1,15 @@
 import { IAdminBookingRequestsRepository } from "../interfaces/IAdminBookingRequestsRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
-export class AdminBookingRequestsRepository extends IAdminBookingRequestsRepository {
+export class AdminBookingRequestsRepository implements IAdminBookingRequestsRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/admin/api") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchList({ page = 1, perPage = 10, order = "desc", search = "" } = {}) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
+        const { page = 1, perPage = 10, order = "desc", search = "" } = options;
         const params = new URLSearchParams();
         params.set("page", String(page));
         params.set("per_page", String(perPage));
@@ -19,11 +22,11 @@ export class AdminBookingRequestsRepository extends IAdminBookingRequestsReposit
         return response.json();
     }
 
-    async remove(id) {
+    async remove(id: string | number): Promise<Response> {
         return fetch(`${this.baseUrl}/delete-booking-request/${id}`, { method: "DELETE" });
     }
 
-    async clearAll() {
+    async clearAll(): Promise<Response> {
         return fetch(`${this.baseUrl}/clear-all-booking-requests`, { method: "DELETE" });
     }
 }

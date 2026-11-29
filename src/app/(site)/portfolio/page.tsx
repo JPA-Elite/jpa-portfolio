@@ -1,5 +1,13 @@
 import { SitePage } from "@/components/site/SitePage";
 import { Clickable } from "@/components/site/Clickable";
+import {
+  BuiltAppsHashScroll,
+  BuiltAppsMore,
+  ContactCopyButton,
+  MobileImageSlider,
+  ProfileCollapsible,
+  SkillsTabs,
+} from "@/components/site/ProfileSections";
 import { get_page_context } from "@/lib/page-context";
 import { get_profile_data } from "@/lib/profile-data";
 import { PROFILE_IMAGE, PROFILE_IMAGE_GIF, RESUME_PDF } from "@/core/configurations";
@@ -289,17 +297,25 @@ export default async function ProfilePage() {
     sliderDefaultLabel: t("Slider_Default_Label"),
   };
 
+  const slider_labels = {
+    prev: profile_i18n.sliderPrev,
+    next: profile_i18n.sliderNext,
+    previousAria: profile_i18n.sliderPreviousImageAria,
+    nextAria: profile_i18n.sliderNextImageAria,
+    navigationLabel: profile_i18n.sliderNavigationLabel,
+    goToImage: profile_i18n.sliderGoToImage,
+    defaultLabel: profile_i18n.sliderDefaultLabel,
+  };
+
   return (
     <SitePage
       page_key="portfolio"
       pathname="/portfolio"
       site={ctx.site}
       locale={ctx.locale}
-      t={t}
       seo={ctx.seo}
       extra_globals={{
         profileCertificationsGallery: certification_gallery,
-        profileI18n: profile_i18n,
       }}
     >
       <section id="portfolio" className="project-intro">
@@ -354,13 +370,10 @@ export default async function ProfilePage() {
                 <span className="summary-stat__label">{t("Certifications")}</span>
               </div>
             </div>
-            <div className="collapsible-content" id="collapsibleContent">
+            <ProfileCollapsible>
               <p>{t("Technology_Adaptability_Description")}</p>
               <p>{t("Experience_Share_Description")}</p>
-            </div>
-            <Clickable className="mobile-toggle" code="toggleContent()">
-              <ion-icon name="chevron-down" />
-            </Clickable>
+            </ProfileCollapsible>
           </div>
         </div>
       </section>
@@ -528,11 +541,11 @@ export default async function ProfilePage() {
                       <div className="career-roadmap__activities-title">
                         {t("Career_Roadmap_Activity_Snapshots")}
                       </div>
-                      <div
-                        className="career-roadmap__activity-grid"
-                        data-mobile-slider
-                        data-mobile-slider-label={t("Career_Roadmap_Activity_Snapshots")}
-                        data-slider-desktop-per-view="4"
+                      <MobileImageSlider
+                        track_class_name="career-roadmap__activity-grid"
+                        label={t("Career_Roadmap_Activity_Snapshots")}
+                        desktop_per_view={4}
+                        labels={slider_labels}
                       >
                         {entry.activities_display.map((activity: Record<string, any>, activity_index: number) => (
                           <Clickable
@@ -554,7 +567,7 @@ export default async function ProfilePage() {
                             </span>
                           </Clickable>
                         ))}
-                      </div>
+                      </MobileImageSlider>
                     </div>
                   ) : null}
                 </div>
@@ -587,10 +600,10 @@ export default async function ProfilePage() {
                         </div>
                         <span className="kanban-column__count">{projects.length}</span>
                       </div>
-                      <div
-                        className="kanban-column__cards"
-                        data-mobile-slider
-                        data-mobile-slider-label={t(column_title)}
+                      <MobileImageSlider
+                        track_class_name="kanban-column__cards"
+                        label={t(column_title)}
+                        labels={slider_labels}
                       >
                         {projects.length ? (
                           projects.map((project) => {
@@ -674,7 +687,7 @@ export default async function ProfilePage() {
                             </div>
                           </div>
                         )}
-                      </div>
+                      </MobileImageSlider>
                     </section>
                   );
                 })}
@@ -696,46 +709,35 @@ export default async function ProfilePage() {
                 ))}
               </div>
               {data.built_apps.length > 10 ? (
-                <>
-                  <div className="built-apps__extra" id="builtAppsExtra" hidden>
-                    <div className="built-apps__grid">
-                      {data.built_apps.slice(10).map((app, index) => (
-                        <BuiltAppCard key={String(app.slug ?? index)} app={app} index={index} t={t} />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="built-apps__more">
-                    <button type="button" className="built-apps__show-more" id="builtAppsShowMore">
-                      <ion-icon name="chevron-down-outline" aria-hidden="true" />
-                      {t("Built_Apps_Show_More")}
-                    </button>
-                  </div>
-                </>
+                <BuiltAppsMore label={t("Built_Apps_Show_More")}>
+                  {data.built_apps.slice(10).map((app, index) => (
+                    <BuiltAppCard key={String(app.slug ?? index)} app={app} index={index} t={t} />
+                  ))}
+                </BuiltAppsMore>
               ) : null}
+              <BuiltAppsHashScroll />
             </section>
 
             <section id="skills">
-              <div className="skills-tabs">
-                <button className="tab" data-target="technical">
-                  {t("Technical Skills")}
-                </button>
-                <button className="tab active" data-target="frameworks">
-                  {t("Frameworks")}
-                </button>
-                <button className="tab" data-target="tools">
-                  {t("Tools & Others")}
-                </button>
-              </div>
-
-              <div className="skills-container hidden" id="technical">
-                <SkillCards cards={TECHNICAL_CARDS} />
-              </div>
-              <div className="skills-container active" id="frameworks">
-                <SkillCards cards={FRAMEWORK_CARDS} />
-              </div>
-              <div className="skills-container hidden" id="tools">
-                <SkillCards cards={TOOL_CARDS} />
-              </div>
+              <SkillsTabs
+                tabs={[
+                  {
+                    key: "technical",
+                    label: t("Technical Skills"),
+                    content: <SkillCards cards={TECHNICAL_CARDS} />,
+                  },
+                  {
+                    key: "frameworks",
+                    label: t("Frameworks"),
+                    content: <SkillCards cards={FRAMEWORK_CARDS} />,
+                  },
+                  {
+                    key: "tools",
+                    label: t("Tools & Others"),
+                    content: <SkillCards cards={TOOL_CARDS} />,
+                  },
+                ]}
+              />
             </section>
           </div>
         </div>
@@ -752,10 +754,10 @@ export default async function ProfilePage() {
             </span>
             <span className="cert-headline__label">{t("Certifications")}</span>
           </div>
-          <div
-            className="cert-polaroid"
-            data-mobile-slider
-            data-mobile-slider-label={t("Certifications")}
+          <MobileImageSlider
+            track_class_name="cert-polaroid"
+            label={t("Certifications")}
+            labels={slider_labels}
           >
             {certification_gallery.map((cert, index) => (
               <Clickable
@@ -770,7 +772,7 @@ export default async function ProfilePage() {
                 <span className="cert-polaroid__caption">{cert.title}</span>
               </Clickable>
             ))}
-          </div>
+          </MobileImageSlider>
         </div>
       </section>
 
@@ -845,17 +847,12 @@ export default async function ProfilePage() {
                   <span className="contact-card__label">{t("Email")}</span>
                   <span className="contact-card__value">algadipej962@gmail.com</span>
                 </span>
-                <button
-                  type="button"
-                  className="contact-card__copy"
-                  id="contactCopyEmailBtn"
-                  data-email="algadipej962@gmail.com"
-                  data-copied-message={t("Contact_Email_Copied")}
-                  data-copied-label={t("Contact_Copied_Label")}
-                  aria-label={t("Contact_Copy_Email")}
-                >
-                  <ion-icon name="copy-outline" aria-hidden="true" />
-                </button>
+                <ContactCopyButton
+                  email="algadipej962@gmail.com"
+                  copied_message={t("Contact_Email_Copied")}
+                  copied_label={t("Contact_Copied_Label")}
+                  copy_label={t("Contact_Copy_Email")}
+                />
               </div>
 
               <a

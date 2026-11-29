@@ -1,7 +1,4 @@
-// interfaces/IMusicRepository.js
-
-export class IMusicRepository {
-    async fetchMusicList(params) {
-        throw new Error("Method 'fetchMusicList()' must be implemented.");
-    }
+export interface IMusicRepository {
+    fetchMusicList(params?: URLSearchParams | Record<string, string>): Promise<unknown[]>;
+    fetchCategories(): Promise<{ ok?: boolean; data?: unknown }>;
 }

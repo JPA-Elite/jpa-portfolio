@@ -1,13 +1,7 @@
-export class IAdminBookingRequestsRepository {
-    async fetchList(options) {
-        throw new Error("Method 'fetchList()' must be implemented.");
-    }
+import { AdminListOptions } from "./common.js";
 
-    async remove(id) {
-        throw new Error("Method 'remove()' must be implemented.");
-    }
-
-    async clearAll() {
-        throw new Error("Method 'clearAll()' must be implemented.");
-    }
+export interface IAdminBookingRequestsRepository {
+    fetchList(options?: AdminListOptions): Promise<{ data?: unknown[]; total?: number }>;
+    remove(id: string | number): Promise<Response>;
+    clearAll(): Promise<Response>;
 }

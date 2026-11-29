@@ -1,19 +1,8 @@
-// interfaces/IAdminCrudRepository.js
+import { AdminListOptions } from "./common.js";
 
-export class IAdminCrudRepository {
-    async fetchList(options) {
-        throw new Error("Method 'fetchList()' must be implemented.");
-    }
-
-    async add(formData) {
-        throw new Error("Method 'add()' must be implemented.");
-    }
-
-    async update(id, formData) {
-        throw new Error("Method 'update()' must be implemented.");
-    }
-
-    async remove(id) {
-        throw new Error("Method 'remove()' must be implemented.");
-    }
+export interface IAdminCrudRepository {
+    fetchList(options?: AdminListOptions): Promise<{ data?: unknown[]; total?: number }>;
+    add(formData: FormData): Promise<Response>;
+    update(id: string | number, formData: FormData): Promise<Response>;
+    remove(id: string | number): Promise<Response>;
 }

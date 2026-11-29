@@ -1,15 +1,7 @@
-// interfaces/IAdminLoginAttemptsRepository.js
+import { AdminListOptions } from "./common.js";
 
-export class IAdminLoginAttemptsRepository {
-    async fetchClientIp() {
-        throw new Error("Method 'fetchClientIp()' must be implemented.");
-    }
-
-    async fetchList(options) {
-        throw new Error("Method 'fetchList()' must be implemented.");
-    }
-
-    async remove(id) {
-        throw new Error("Method 'remove()' must be implemented.");
-    }
+export interface IAdminLoginAttemptsRepository {
+    fetchClientIp(): Promise<{ ip?: string }>;
+    fetchList(options?: AdminListOptions): Promise<{ data?: unknown[]; total?: number }>;
+    remove(id: string | number): Promise<Response>;
 }

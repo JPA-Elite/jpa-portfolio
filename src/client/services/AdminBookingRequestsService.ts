@@ -1,12 +1,15 @@
 import { AdminBookingRequestsRepository } from "../repositories/AdminBookingRequestsRepository.js";
+import type { IAdminBookingRequestsRepository } from "../interfaces/IAdminBookingRequestsRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
 export class AdminBookingRequestsService {
+    private repository: IAdminBookingRequestsRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IAdminBookingRequestsRepository.js").IAdminBookingRequestsRepository} */
         this.repository = new AdminBookingRequestsRepository();
     }
 
-    async fetchList(options) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
         try {
             return await this.repository.fetchList(options);
         } catch (error) {
@@ -15,18 +18,18 @@ export class AdminBookingRequestsService {
         }
     }
 
-    async remove(id) {
-        return this.#toResult(this.repository.remove(id));
+    async remove(id: string | number): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.remove(id));
     }
 
-    async clearAll() {
-        return this.#toResult(this.repository.clearAll());
+    async clearAll(): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.clearAll());
     }
 
-    async #toResult(responsePromise) {
+    private async toResult(responsePromise: Promise<Response>): Promise<{ ok: boolean; data: unknown }> {
         try {
             const response = await responsePromise;
-            let data = null;
+            let data: unknown = null;
             try { data = await response.json(); } catch (e) { data = null; }
             return { ok: response.ok, data };
         } catch (error) {

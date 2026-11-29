@@ -1,13 +1,13 @@
-// repositories/VlogLikeRepository.js
 import { IVlogLikeRepository } from "../interfaces/IVlogLikeRepository.js";
 
-export class VlogLikeRepository extends IVlogLikeRepository {
+export class VlogLikeRepository implements IVlogLikeRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/vlog-like") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async toggleLike(vlogId) {
+    async toggleLike(vlogId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         const formData = new FormData();
         formData.append("vlog_id", JSON.stringify(vlogId));
 
@@ -23,7 +23,7 @@ export class VlogLikeRepository extends IVlogLikeRepository {
         return response.json();
     }
 
-    async fetchCountsBatch(vlogIds) {
+    async fetchCountsBatch(vlogIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }> {
         const params = new URLSearchParams();
         params.set("vlog_ids", vlogIds.join(","));
 
@@ -38,9 +38,9 @@ export class VlogLikeRepository extends IVlogLikeRepository {
         return response.json();
     }
 
-    async fetchCounts(vlogId) {
+    async fetchCounts(vlogId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         const response = await fetch(
-            `${this.baseUrl}/counts?vlog_id=${encodeURIComponent(vlogId)}`
+            `${this.baseUrl}/counts?vlog_id=${encodeURIComponent(String(vlogId))}`
         );
 
         if (!response.ok) {

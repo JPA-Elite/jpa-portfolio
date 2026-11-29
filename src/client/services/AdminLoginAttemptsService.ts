@@ -1,13 +1,16 @@
-// services/AdminLoginAttemptsService.js
+// services/AdminLoginAttemptsService.ts
 import { AdminLoginAttemptsRepository } from "../repositories/AdminLoginAttemptsRepository.js";
+import type { IAdminLoginAttemptsRepository } from "../interfaces/IAdminLoginAttemptsRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
 export class AdminLoginAttemptsService {
+    private repository: IAdminLoginAttemptsRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IAdminLoginAttemptsRepository.js").IAdminLoginAttemptsRepository} */
         this.repository = new AdminLoginAttemptsRepository();
     }
 
-    async fetchClientIp() {
+    async fetchClientIp(): Promise<{ ip?: string }> {
         try {
             return await this.repository.fetchClientIp();
         } catch (error) {
@@ -16,7 +19,7 @@ export class AdminLoginAttemptsService {
         }
     }
 
-    async fetchList(options) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
         try {
             return await this.repository.fetchList(options);
         } catch (error) {
@@ -25,19 +28,15 @@ export class AdminLoginAttemptsService {
         }
     }
 
-    async remove(id) {
-        return this.#toResult(this.repository.remove(id));
+    async remove(id: string | number): Promise<{ ok: boolean; data: unknown }> {
+        return this.toResult(this.repository.remove(id));
     }
 
-    async #toResult(responsePromise) {
+    private async toResult(responsePromise: Promise<Response>): Promise<{ ok: boolean; data: unknown }> {
         try {
             const response = await responsePromise;
-            let data = null;
-            try {
-                data = await response.json();
-            } catch (parseError) {
-                data = null;
-            }
+            let data: unknown = null;
+            try { data = await response.json(); } catch (parseError) { data = null; }
             return { ok: response.ok, data };
         } catch (error) {
             console.error("AdminLoginAttemptsService Error:", error);

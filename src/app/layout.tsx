@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 
 const SITE_THEME_SCRIPT = `(function(){try{var saved=localStorage.getItem('theme');var forceLight=false;var theme=forceLight?'light':(saved||'light');document.documentElement.setAttribute('data-theme',theme);}catch(e){}})();`;
 
-const ADMIN_THEME_SCRIPT = `(function(){try{var stored=localStorage.getItem("admin.theme");var theme=stored==="dark"?"dark":"light";if(theme!=="light"&&theme!=="dark"){theme=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-bs-theme",theme);}catch(e){}document.addEventListener("change",function(event){var target=event.target;if(!target||target.id!=="adminThemeToggle"){return;}var next=target.checked?"dark":"light";document.documentElement.setAttribute("data-bs-theme",next);var sidebar=document.getElementById("adminSidebar");if(sidebar){sidebar.setAttribute("data-bs-theme",next);}try{localStorage.setItem("admin.theme",next);}catch(e){}});})();`;
+const ADMIN_THEME_SCRIPT = `(function(){try{var stored=localStorage.getItem("admin.theme");var theme=stored==="dark"?"dark":"light";if(theme!=="light"&&theme!=="dark"){theme=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}document.documentElement.setAttribute("data-bs-theme",theme);}catch(e){}})();`;
 
 const ADMIN_SIDEBAR_SCRIPT = `(function(){try{var stored=localStorage.getItem("admin.sidebar.collapsed");var collapsed=stored==="true";document.body.classList.toggle("sidebar-collapse",collapsed);document.body.classList.toggle("sidebar-open",!collapsed);}catch(e){}})();`;
 

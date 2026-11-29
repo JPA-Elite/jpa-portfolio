@@ -1,13 +1,14 @@
-// services/GalleryLikeService.js
 import { GalleryLikeRepository } from "../repositories/GalleryLikeRepository.js";
+import type { IGalleryLikeRepository } from "../interfaces/IGalleryLikeRepository.js";
 
 export class GalleryLikeService {
+    private repository: IGalleryLikeRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IGalleryLikeRepository.js").IGalleryLikeRepository} */
         this.repository = new GalleryLikeRepository();
     }
 
-    async toggleLike(galleryId) {
+    async toggleLike(galleryId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.toggleLike(galleryId);
         } catch (error) {
@@ -16,7 +17,7 @@ export class GalleryLikeService {
         }
     }
 
-    async fetchCountsBatch(galleryIds) {
+    async fetchCountsBatch(galleryIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCountsBatch(galleryIds);
         } catch (error) {
@@ -25,7 +26,7 @@ export class GalleryLikeService {
         }
     }
 
-    async fetchCounts(galleryId) {
+    async fetchCounts(galleryId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCounts(galleryId);
         } catch (error) {

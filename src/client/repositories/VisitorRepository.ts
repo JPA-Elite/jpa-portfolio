@@ -1,13 +1,13 @@
-// repositories/VisitorRepository.js
 import { IVisitorRepository } from "../interfaces/IVisitorRepository.js";
 
-export class VisitorRepository extends IVisitorRepository {
+export class VisitorRepository implements IVisitorRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/delete-page-system-info") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async deletePageSystemInfo(records) {
+    async deletePageSystemInfo(records: unknown[]): Promise<{ ok?: boolean; data?: unknown }> {
         const response = await fetch(this.baseUrl, {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },

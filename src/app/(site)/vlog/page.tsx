@@ -1,7 +1,8 @@
 import { SitePage } from "@/components/site/SitePage";
-import { Clickable } from "@/components/site/Clickable";
 import { Pagination } from "@/components/site/Pagination";
 import { Searchbar } from "@/components/site/Searchbar";
+import { VlogGrid } from "@/components/site/VlogGrid";
+import type { VlogCardData, VlogGridLabels } from "@/components/site/VlogGrid";
 import { get_page_context } from "@/lib/page-context";
 import { VideoRepository } from "@/Repositories/VideoRepository";
 import { VideoService } from "@/Services/VideoService";
@@ -47,14 +48,27 @@ export default async function VlogPage({
   const total_pages = Math.ceil(total / ITEMS_PER_PAGE);
   const random_tags = get_random_tags(await service.get_all_tags(100), 12);
 
-  const vlog_i18n = {
+  const vlog_items: VlogCardData[] = vlogs.map((vlog) => ({
+    id: String(vlog._id),
+    video: video_source(vlog),
+    title: localized_text(vlog.title, ctx.locale),
+    description: localized_text(vlog.description, ctx.locale),
+    tags: Array.isArray(vlog.tags) ? vlog.tags.map(String) : [],
+  }));
+
+  const vlog_labels: VlogGridLabels = {
+    like: ctx.t("Action_Like"),
+    comment: ctx.t("Action_Comment"),
+    share: ctx.t("Action_Share"),
+    shared: ctx.t("Share_State_Shared"),
+    copied: ctx.t("Share_State_Copied"),
+    error: ctx.t("Share_State_Error"),
     shareDefaultTitle: ctx.t("Vlog_Share_Default_Title"),
     shareDefaultText: ctx.t("Vlog_Share_Default_Text"),
-    shareStateShared: ctx.t("Share_State_Shared"),
-    shareStateShare: ctx.t("Action_Share"),
-    shareStateCopied: ctx.t("Share_State_Copied"),
-    shareStateError: ctx.t("Share_State_Error"),
-    sharePromptCopyLink: ctx.t("Share_Copy_Link_Prompt"),
+    sharePrompt: ctx.t("Share_Copy_Link_Prompt"),
+    badge: ctx.t("Vlog_Badge_Label"),
+    tagsLabel: ctx.t("Tags_Label"),
+    engagementAria: ctx.t("Vlog_Engagement_Aria"),
   };
 
   return (
@@ -63,16 +77,14 @@ export default async function VlogPage({
       pathname="/vlog"
       site={ctx.site}
       locale={ctx.locale}
-      t={ctx.t}
       seo={ctx.seo}
       extra_globals={{
         baseUrl: "vlog-comments",
         idType: "vlog_id",
-        vlogPageI18n: vlog_i18n,
       }}
     >
       <div className="vlog-search-shell">
-        <Searchbar base_url="/vlog" random_tags={random_tags} t={ctx.t} />
+        <Searchbar base_url="/vlog" random_tags={random_tags} locale={ctx.locale} />
       </div>
       <section id="vlog" className="lazy-reveal">
         <div className="vlog-shell">
@@ -96,91 +108,7 @@ export default async function VlogPage({
             </div>
           </div>
 
-          <div className="video-container">
-            {vlogs.map((vlog) => {
-              const vlog_title = localized_text(vlog.title, ctx.locale);
-              const vlog_description = localized_text(vlog.description, ctx.locale);
-              const video_src = video_source(vlog);
-              const vlog_tags = Array.isArray(vlog.tags) ? vlog.tags : [];
-              return (
-                <article key={String(vlog._id)} className="video-item" data-vlog-id={vlog._id}>
-                  <div className="video-frame">
-                    <div className="media-skeleton" aria-hidden="true" />
-                    <video className="player" playsInline controls preload="metadata">
-                      <source src={video_src} type="video/mp4" />
-                    </video>
-                    <div className="video-frame__overlay">
-                      <span className="video-pill video-pill--accent">
-                        <ion-icon name="tv-outline" />
-                        {ctx.t("Vlog_Badge_Label")}
-                      </span>
-                      {vlog_tags.length ? (
-                        <span className="video-pill">
-                          <ion-icon name="pricetags-outline" />
-                          {vlog_tags.length} {ctx.t("Tags_Label")}
-                        </span>
-                      ) : null}
-                      <div className="video-count-badges" aria-label={ctx.t("Vlog_Engagement_Aria")}>
-                        <span className="video-count-badge video-count-badge--like">
-                          <ion-icon name="heart-outline" />
-                          <span className="like-count" data-raw="0">
-                            0
-                          </span>
-                        </span>
-                        <span className="video-count-badge">
-                          <ion-icon name="chatbubble-outline" />
-                          <span className="comment-count" data-raw="0">
-                            0
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="video-content">
-                    <h3 className="video-title">{vlog_title}</h3>
-                    <p className="video-description">{vlog_description}</p>
-                    {vlog_tags.length ? (
-                      <div className="tags">
-                        {vlog_tags.map((tag: string) => (
-                          <span key={tag} className="tag">
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="vlog-actions">
-                      <Clickable
-                        className="action-btn like-btn"
-                        data-vlog-id={vlog._id}
-                        code={`toggleLike(this, ${JSON.stringify(vlog._id)})`}
-                      >
-                        <ion-icon name="heart-outline" />
-                        <span className="like-text">{ctx.t("Action_Like")}</span>
-                      </Clickable>
-                      <Clickable
-                        className="action-btn comment-btn"
-                        code={`openModal(${JSON.stringify(video_src)}, ${JSON.stringify(vlog_title)}, ${JSON.stringify(vlog_description)}, "imageModal", true, ${JSON.stringify(vlog._id)})`}
-                      >
-                        <ion-icon name="chatbubbles-outline" /> {ctx.t("Action_Comment")}
-                      </Clickable>
-                      <Clickable
-                        className="action-btn relay-btn"
-                        type="button"
-                        data-share-title={vlog_title}
-                        data-share-text={vlog_description}
-                        data-share-url={video_src}
-                        code="shareVlogItem(this)"
-                      >
-                        <ion-icon name="share-social-outline" />
-                        <span className="action-state-label">{ctx.t("Action_Share")}</span>
-                      </Clickable>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <VlogGrid items={vlog_items} labels={vlog_labels} />
         </div>
         <Pagination
           base_url="/vlog"

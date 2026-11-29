@@ -1,9 +1,5 @@
-export class IChatRepository {
-    async fetchProfileConfig() {
-        throw new Error("Method 'fetchProfileConfig()' must be implemented.");
-    }
-
-    async sendMessage(message, sessionId) {
-        throw new Error("Method 'sendMessage()' must be implemented.");
-    }
+export interface IChatRepository {
+    fetchProfileConfig(): Promise<{ qaData?: Array<{ question: string; display_question?: string }> }>;
+    sendMessage(message: string, sessionId: string): Promise<{ answer?: string } | null>;
+    streamMessage(message: string, sessionId: string, onToken: (text: string) => void, signal?: AbortSignal): Promise<{ answer?: string } | null>;
 }

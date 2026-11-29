@@ -1,19 +1,20 @@
 import { IBookingRepository } from "../interfaces/IBookingRepository.js";
 
-export class BookingRepository extends IBookingRepository {
+export class BookingRepository implements IBookingRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/booking") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async send(payload) {
+    async send(payload: Record<string, unknown>): Promise<{ status?: number; data?: unknown }> {
         const response = await fetch(`${this.baseUrl}/send`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
         });
 
-        let data = null;
+        let data: unknown = null;
         try {
             data = await response.json();
         } catch (error) {

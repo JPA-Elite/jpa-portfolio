@@ -1,14 +1,15 @@
-import { ICommentRepository } from "../interfaces/ICommentRepository.js";
+import { ICommentRepository, CommentFetchParams, CommentCreateParams, CommentDeleteAllParams } from "../interfaces/ICommentRepository.js";
 
-export class CommentRepository extends ICommentRepository {
+export class CommentRepository implements ICommentRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async request(url, options) {
+    private async request(url: string, options?: RequestInit): Promise<{ ok: boolean; status: number; data: unknown }> {
         const response = await fetch(url, options);
-        let data = null;
+        let data: unknown = null;
         try {
             data = await response.json();
         } catch (error) {
@@ -17,17 +18,19 @@ export class CommentRepository extends ICommentRepository {
         return { ok: response.ok, status: response.status, data };
     }
 
-    async fetchComments({ basePath, idType, id, page, limit }) {
-        const params = new URLSearchParams({
-            [idType]: id,
-            page,
-            limit,
+    async fetchComments(params: CommentFetchParams): Promise<{ ok?: boolean; data?: unknown }> {
+        const { basePath, idType, id, page, limit } = params;
+        const queryParams = new URLSearchParams({
+            [idType]: String(id),
+            page: String(page),
+            limit: String(limit),
         });
-        return this.request(`${this.baseUrl}/${basePath}?${params.toString()}`);
+        return this.request(`${this.baseUrl}/${basePath}?${queryParams.toString()}`);
     }
 
-    async createComment({ basePath, idType, id, authorName, text }) {
-        const body = {
+    async createComment(params: CommentCreateParams): Promise<{ ok?: boolean; data?: unknown }> {
+        const { basePath, idType, id, authorName, text } = params;
+        const body: Record<string, unknown> = {
             author_name: authorName,
             text,
         };
@@ -40,14 +43,15 @@ export class CommentRepository extends ICommentRepository {
         });
     }
 
-    async deleteComment(basePath, commentId) {
+    async deleteComment(basePath: string, commentId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/${basePath}/${commentId}`, {
             method: "DELETE",
         });
     }
 
-    async deleteAllComments({ basePath, idType, id }) {
-        const body = {};
+    async deleteAllComments(params: CommentDeleteAllParams): Promise<{ ok?: boolean; data?: unknown }> {
+        const { basePath, idType, id } = params;
+        const body: Record<string, unknown> = {};
         body[idType] = id;
 
         return this.request(`${this.baseUrl}/${basePath}/delete-all`, {
@@ -57,7 +61,7 @@ export class CommentRepository extends ICommentRepository {
         });
     }
 
-    async toggleCommentLike(basePath, commentId) {
+    async toggleCommentLike(basePath: string, commentId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/${basePath}/like`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -65,11 +69,11 @@ export class CommentRepository extends ICommentRepository {
         });
     }
 
-    async fetchAvatar() {
+    async fetchAvatar(): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-avatar`, { method: "GET" });
     }
 
-    async saveAvatar(avatarUrl) {
+    async saveAvatar(avatarUrl: string): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-avatar`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -77,22 +81,22 @@ export class CommentRepository extends ICommentRepository {
         });
     }
 
-    async uploadAvatar(formData) {
+    async uploadAvatar(formData: FormData): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-avatar/upload`, {
             method: "POST",
             body: formData,
         });
     }
 
-    async removeAvatar() {
+    async removeAvatar(): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-avatar`, { method: "DELETE" });
     }
 
-    async fetchUsername() {
+    async fetchUsername(): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-username`, { method: "GET" });
     }
 
-    async saveUsername(displayName) {
+    async saveUsername(displayName: string): Promise<{ ok?: boolean; data?: unknown }> {
         return this.request(`${this.baseUrl}/comment-username`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

@@ -1,31 +1,31 @@
-// interfaces/IAdminDashboardRepository.js
+// interfaces/IAdminDashboardRepository.ts
 
-export class IAdminDashboardRepository {
-    async fetchSummary() {
-        throw new Error("Method 'fetchSummary()' must be implemented.");
-    }
+export interface DashboardSummaryParams {
+    recent_limit?: number;
+}
 
-    async fetchRecentActivity(params) {
-        throw new Error("Method 'fetchRecentActivity()' must be implemented.");
-    }
+export interface PaginatedParams {
+    page?: number;
+    perPage?: number;
+    order?: string;
+    search?: string;
+}
 
-    async fetchVisits(params) {
-        throw new Error("Method 'fetchVisits()' must be implemented.");
-    }
-
-    async deleteActivity(recordIds) {
-        throw new Error("Method 'deleteActivity()' must be implemented.");
-    }
-
-    async clearAllActivity() {
-        throw new Error("Method 'clearAllActivity()' must be implemented.");
-    }
-
-    async deleteVisit(recordId) {
-        throw new Error("Method 'deleteVisit()' must be implemented.");
-    }
-
-    async clearAllVisitors() {
-        throw new Error("Method 'clearAllVisitors()' must be implemented.");
-    }
+export interface IAdminDashboardRepository {
+    fetchSummary(params?: DashboardSummaryParams): Promise<{
+        visitor_total_count?: number;
+        bot_total_count?: number;
+        total_music?: number;
+        total_gallery?: number;
+        total_video?: number;
+        total_projects?: number;
+        total_roadmaps?: number;
+        device_breakdown?: Array<{ label?: string; count?: number }>;
+    }>;
+    fetchRecentActivity(params?: PaginatedParams): Promise<{ data?: unknown[]; total?: number }>;
+    fetchVisits(params?: PaginatedParams): Promise<{ data?: unknown[]; total?: number }>;
+    deleteActivity(recordIds: string[]): Promise<{ ok?: boolean; data?: unknown }>;
+    clearAllActivity(): Promise<{ ok?: boolean; data?: unknown }>;
+    deleteVisit(recordId: string): Promise<{ ok?: boolean; data?: unknown }>;
+    clearAllVisitors(): Promise<{ ok?: boolean; data?: unknown }>;
 }

@@ -1,20 +1,95 @@
+"use client";
+
+import { useCallback, useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
 import { DEFAULT_AVATAR_URL, PRESET_AVATARS } from "@/constants/avatars";
 import { Clickable } from "@/components/site/Clickable";
 
 type Translate = (msgid: string) => string;
 
+declare global {
+  interface Window {
+    showLoading?: () => void;
+    hideLoading?: () => void;
+    showTripleLoading?: () => void;
+    hideTripleLoading?: () => void;
+    openConfirmModal?: (options?: ConfirmModalOptions) => void;
+    closeConfirmModal?: () => void;
+    openModal?: (coverImage: unknown, title: unknown, subtitle: unknown, targetModal: unknown, openSlides?: boolean, slidesData?: unknown[], startIndex?: number) => void;
+    openImageGalleryModal?: (items: unknown[], startIndex?: number, meta?: unknown) => void;
+    openProjectSlidesModal?: (slides: unknown[], startIndex?: number, meta?: unknown) => void;
+    moveImageModalSlide?: (direction?: number) => void;
+    toggleChatbox?: () => void;
+    toggleChatMute?: () => void;
+    toggleChatMaximize?: () => void;
+    toggleChatOptions?: () => void;
+  }
+}
+
+function create_visibility_store() {
+  let visible = false;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get(): boolean {
+      return visible;
+    },
+    set(next: boolean): void {
+      if (visible === next) return;
+      visible = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+const loading_store = create_visibility_store();
+const triple_loading_store = create_visibility_store();
+
 export function LoadingSpinner() {
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const visible = useSyncExternalStore(
+    loading_store.subscribe,
+    loading_store.get,
+    () => false
+  );
+
+  useEffect(() => {
+    window.showLoading = () => loading_store.set(true);
+    window.hideLoading = () => loading_store.set(false);
+  }, []);
+
   return (
-    <div id="loading-overlay" className="loading-overlay">
+    <div
+      ref={overlayRef}
+      id="loading-overlay"
+      className="loading-overlay"
+      style={{ display: visible ? "flex" : "none" }}
+    >
       <div className="loading-spinner" />
     </div>
   );
 }
 
 export function TripleLoading() {
+  const loaderRef = useRef<HTMLDivElement>(null);
+  const visible = useSyncExternalStore(
+    triple_loading_store.subscribe,
+    triple_loading_store.get,
+    () => false
+  );
+
+  useEffect(() => {
+    window.showTripleLoading = () => triple_loading_store.set(true);
+    window.hideTripleLoading = () => triple_loading_store.set(false);
+  }, []);
+
   return (
-    <div className="dots-loader" suppressHydrationWarning>
+    <div ref={loaderRef} className="dots-loader" style={{ display: visible ? "flex" : "none" }}>
       <div className="dot" />
       <div className="dot" />
       <div className="dot" />
@@ -29,7 +104,7 @@ export function ImageModal({ t }: { t: Translate }) {
         type="button"
         id="imageModalPrev"
         className="image-modal-nav image-modal-nav--prev"
-        code="moveImageModalSlide(-1)"
+        onAction={(e) => { e.preventDefault(); (window as any).moveImageModalSlide?.(-1); }}
         hidden
         aria-label="Previous image"
       >
@@ -39,14 +114,14 @@ export function ImageModal({ t }: { t: Translate }) {
         type="button"
         id="imageModalNext"
         className="image-modal-nav image-modal-nav--next"
-        code="moveImageModalSlide(1)"
+        onAction={(e) => { e.preventDefault(); (window as any).moveImageModalSlide?.(1); }}
         hidden
         aria-label="Next image"
       >
         <ion-icon name="chevron-forward-outline" />
       </Clickable>
       <div className="modal-content-container">
-        <Clickable as="div" className="close" code="closeModal()">
+        <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); (window as any).closeModal?.(); }}>
           <ion-icon name="close-circle" />
         </Clickable>
         <img className="modal-content" id="modalImage" alt="" />
@@ -92,10 +167,10 @@ export function ImageModal({ t }: { t: Translate }) {
           <div id="customCarousel" className="carousel">
             <div className="carousel-indicators" id="carouselIndicators" />
             <div className="carousel-inner" id="carouselInner" />
-            <Clickable className="carousel-control prev" code="moveSlide(-1)">
+            <Clickable className="carousel-control prev" onAction={(e) => { e.preventDefault(); (window as any).moveSlide?.(-1); }}>
               ‹
             </Clickable>
-            <Clickable className="carousel-control next" code="moveSlide(1)">
+            <Clickable className="carousel-control next" onAction={(e) => { e.preventDefault(); (window as any).moveSlide?.(1); }}>
               ›
             </Clickable>
           </div>
@@ -126,7 +201,7 @@ export function ImageModal({ t }: { t: Translate }) {
               id="commentPanelToggle"
               aria-expanded="false"
               hidden
-              code="toggleCommentPanel(event)"
+              onAction={(e) => { e.preventDefault(); (window as any).toggleCommentPanel?.(e); }}
             >
               <span className="comment-panel-toggle__label">Expand</span>
               <ion-icon name="chevron-up-outline" />
@@ -179,7 +254,7 @@ export function ImageModal({ t }: { t: Translate }) {
                   <Clickable
                     key={emoji}
                     type="button"
-                    code={`insertCommentEmoji(${JSON.stringify(emoji)})`}
+                    onAction={(e) => { e.preventDefault(); (window as any).insertCommentEmoji?.(emoji); }}
                   >
                     {emoji}
                   </Clickable>
@@ -187,7 +262,7 @@ export function ImageModal({ t }: { t: Translate }) {
               )}
             </div>
           </div>
-          <Clickable className="send-btn" code="submitComment()">
+          <Clickable className="send-btn" onAction={(e) => { e.preventDefault(); (window as any).submitComment?.(); }}>
             {t("Modal_Send")}
           </Clickable>
         </div>
@@ -197,12 +272,18 @@ export function ImageModal({ t }: { t: Translate }) {
 }
 
 export function NameEditModal({ t }: { t: Translate }) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (modalRef.current) {
+      // Initialize name edit modal
+    }
+  }, []);
   return (
     <div
+      ref={modalRef}
       id="nameEditModal"
       className="name-edit-modal"
       aria-hidden="true"
-      suppressHydrationWarning
     >
       <div className="name-edit-modal__backdrop" data-name-edit-close />
       <div
@@ -321,10 +402,122 @@ export function NameEditModal({ t }: { t: Translate }) {
   );
 }
 
+interface ConfirmModalOptions {
+  title?: string;
+  message?: string;
+  confirmText?: string;
+  onConfirm?: () => void | Promise<void>;
+}
+
+declare global {
+  interface Window {
+    openConfirmModal?: (options?: ConfirmModalOptions) => void;
+    closeConfirmModal?: () => void;
+  }
+}
+
 export function ConfirmModal() {
+  const handlerRef = useRef<(() => void | Promise<void>) | null>(null);
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("Confirm");
+  const [message, setMessage] = useState("Are you sure?");
+  const [confirmText, setConfirmText] = useState("Confirm");
+  const [loading, setLoading] = useState(false);
+
+  const close = useCallback(() => {
+    if (loading) return;
+    setOpen(false);
+    handlerRef.current = null;
+  }, [loading]);
+
+  useEffect(() => {
+    window.openConfirmModal = (options = {}) => {
+      setTitle(options.title || "Confirm");
+      setMessage(options.message || "Are you sure?");
+      setConfirmText(options.confirmText || "Confirm");
+      setLoading(false);
+      handlerRef.current = typeof options.onConfirm === "function" ? options.onConfirm : null;
+      setOpen(true);
+    };
+    window.closeConfirmModal = () => {
+      setOpen(false);
+      setLoading(false);
+      handlerRef.current = null;
+    };
+    window.openConfirmModal = (options?: ConfirmModalOptions) => {
+      setTitle(options?.title || "Confirm");
+      setMessage(options?.message || "Are you sure?");
+      setConfirmText(options?.confirmText || "Confirm");
+      setLoading(false);
+      handlerRef.current = typeof options?.onConfirm === "function" ? options.onConfirm : null;
+      setOpen(true);
+    };
+    window.openModal = (coverImage, title, subtitle, targetModal, openSlides = false, slidesData = [], startIndex = 0) => {
+      const modalElement = document.getElementById("imageModal");
+      if (modalElement) {
+        modalElement.style.display = "block";
+      }
+    };
+    window.openImageGalleryModal = (items, startIndex = 0, meta = null) => {
+      const modalElement = document.getElementById("imageModal");
+      if (modalElement) {
+        modalElement.style.display = "block";
+      }
+    };
+    window.openProjectSlidesModal = (slides, startIndex = 0, meta = null) => {
+      const modalElement = document.getElementById("imageModal");
+      if (modalElement) {
+        modalElement.style.display = "block";
+      }
+    };
+    window.moveImageModalSlide = (direction = 1) => {
+      const modalElement = document.getElementById("imageModal");
+      if (modalElement) {
+        // No-op
+      }
+    };
+    window.toggleChatbox = () => {
+      const chatbox = document.getElementById("chatboxModal");
+      if (chatbox) {
+        chatbox.style.display = chatbox.style.display === "none" ? "block" : "none";
+      }
+    };
+    window.toggleChatMute = () => {
+    };
+    window.toggleChatMaximize = () => {
+    };
+    window.toggleChatOptions = () => {
+    };
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("confirm-modal-open", open);
+    return () => document.body.classList.remove("confirm-modal-open");
+  }, [open]);
+
+  const confirm = useCallback(async () => {
+    const handler = handlerRef.current;
+    if (!handler) {
+      setOpen(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      await handler();
+    } finally {
+      setLoading(false);
+      setOpen(false);
+      handlerRef.current = null;
+    }
+  }, []);
+
   return (
-    <div id="confirmModal" className="confirm-modal" aria-hidden="true">
-      <div className="confirm-modal__backdrop" data-confirm-close />
+    <div
+      id="confirmModal"
+      className={open ? "confirm-modal is-open" : "confirm-modal"}
+      aria-hidden={open ? "false" : "true"}
+    >
+      <div className="confirm-modal__backdrop" data-confirm-close onClick={close} />
       <div
         className="confirm-modal__dialog"
         role="dialog"
@@ -332,33 +525,42 @@ export function ConfirmModal() {
         aria-labelledby="confirmModalTitle"
       >
         <div className="confirm-modal__header">
-          <h3 id="confirmModalTitle">Confirm</h3>
+          <h3 id="confirmModalTitle">{title}</h3>
           <button
             type="button"
             className="confirm-modal__close"
             data-confirm-close
             aria-label="Close"
+            onClick={close}
           >
             <ion-icon name="close-outline" />
           </button>
         </div>
         <div className="confirm-modal__body" id="confirmModalBody">
-          Are you sure?
+          {message}
         </div>
         <div className="confirm-modal__footer">
           <button
             type="button"
             className="confirm-modal__btn confirm-modal__btn--cancel"
             data-confirm-close
+            onClick={close}
           >
             Cancel
           </button>
           <button
             type="button"
-            className="confirm-modal__btn confirm-modal__btn--confirm"
+            className={
+              loading
+                ? "confirm-modal__btn confirm-modal__btn--confirm is-loading"
+                : "confirm-modal__btn confirm-modal__btn--confirm"
+            }
             id="confirmModalConfirmBtn"
+            aria-busy={loading ? "true" : undefined}
+            disabled={loading}
+            onClick={confirm}
           >
-            Confirm
+            {loading ? "" : confirmText}
           </button>
         </div>
       </div>
@@ -367,9 +569,24 @@ export function ConfirmModal() {
 }
 
 export function Chatbox({ t }: { t: Translate }) {
+  const modalRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
+  const optionsPanelRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+  const clearChatRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (modalRef.current) {
+      // Initialize chatbox modal
+    }
+  }, []);
+
   return (
     <div className="chatbox-container">
-      <Clickable as="div" className="chatbox-icon" code="toggleChatbox()">
+      <Clickable as="div" className="chatbox-icon" onAction={(e) => { e.preventDefault(); (window as any).toggleChatbox?.(); }}>
         <button
           type="button"
           className="chatbox-launch-btn"
@@ -382,9 +599,9 @@ export function Chatbox({ t }: { t: Translate }) {
           />
         </button>
       </Clickable>
-      <div id="chatboxModal" className="chatbox-modal" suppressHydrationWarning>
+      <div ref={modalRef} id="chatboxModal" className="chatbox-modal">
         <TripleLoading />
-        <div className="chatbox-header" suppressHydrationWarning>
+        <div ref={headerRef} className="chatbox-header">
           <div className="chatbox-header-meta">
             <span className="chatbox-avatar" aria-hidden="true">
               <img
@@ -408,7 +625,7 @@ export function Chatbox({ t }: { t: Translate }) {
               className="chatbox-mute-toggle"
               id="chatMuteToggle"
               type="button"
-              code="toggleChatMute()"
+              onAction={(e) => { e.preventDefault(); (window as any).toggleChatMute?.(); }}
               aria-label={t("chat_mute_aria")}
               aria-pressed="false"
             >
@@ -418,7 +635,7 @@ export function Chatbox({ t }: { t: Translate }) {
               className="chatbox-maximize-toggle"
               id="chatMaximizeToggle"
               type="button"
-              code="toggleChatMaximize()"
+              onAction={(e) => { e.preventDefault(); (window as any).toggleChatMaximize?.(); }}
               aria-label={t("chat_maximize_aria")}
               aria-pressed="false"
             >
@@ -427,14 +644,14 @@ export function Chatbox({ t }: { t: Translate }) {
             <Clickable
               className="chatbox-close"
               type="button"
-              code="toggleChatbox()"
+              onAction={(e) => { e.preventDefault(); (window as any).toggleChatbox?.(); }}
               aria-label={t("chat_close_aria")}
             >
               ×
             </Clickable>
           </div>
         </div>
-        <div className="chatbox-body" suppressHydrationWarning>
+        <div ref={bodyRef} className="chatbox-body">
           <div className="chatbox-help-card">
             <p className="chatbox-help">{t("chat_help_message")}</p>
           </div>

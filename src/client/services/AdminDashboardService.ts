@@ -1,13 +1,24 @@
-// services/AdminDashboardService.js
+// services/AdminDashboardService.ts
 import { AdminDashboardRepository } from "../repositories/AdminDashboardRepository.js";
+import type { IAdminDashboardRepository, DashboardSummaryParams, PaginatedParams } from "../interfaces/IAdminDashboardRepository.js";
 
 export class AdminDashboardService {
+    private repository: IAdminDashboardRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IAdminDashboardRepository.js").IAdminDashboardRepository} */
         this.repository = new AdminDashboardRepository();
     }
 
-    async fetchSummary(params = { recent_limit: 0 }) {
+    async fetchSummary(params: DashboardSummaryParams = { recent_limit: 0 }): Promise<{
+        visitor_total_count?: number;
+        bot_total_count?: number;
+        total_music?: number;
+        total_gallery?: number;
+        total_video?: number;
+        total_projects?: number;
+        total_roadmaps?: number;
+        device_breakdown?: Array<{ label?: string; count?: number }>;
+    }> {
         try {
             return await this.repository.fetchSummary(params);
         } catch (error) {
@@ -16,7 +27,7 @@ export class AdminDashboardService {
         }
     }
 
-    async fetchRecentActivity(params) {
+    async fetchRecentActivity(params: PaginatedParams = {}): Promise<{ data?: unknown[]; total?: number }> {
         try {
             return await this.repository.fetchRecentActivity(params);
         } catch (error) {
@@ -25,7 +36,7 @@ export class AdminDashboardService {
         }
     }
 
-    async fetchVisits(params) {
+    async fetchVisits(params: PaginatedParams = {}): Promise<{ data?: unknown[]; total?: number }> {
         try {
             return await this.repository.fetchVisits(params);
         } catch (error) {
@@ -34,7 +45,7 @@ export class AdminDashboardService {
         }
     }
 
-    async deleteActivity(recordIds) {
+    async deleteActivity(recordIds: string[]): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.deleteActivity(recordIds);
         } catch (error) {
@@ -43,7 +54,7 @@ export class AdminDashboardService {
         }
     }
 
-    async clearAllActivity() {
+    async clearAllActivity(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.clearAllActivity();
         } catch (error) {
@@ -52,7 +63,7 @@ export class AdminDashboardService {
         }
     }
 
-    async deleteVisit(recordId) {
+    async deleteVisit(recordId: string): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.deleteVisit(recordId);
         } catch (error) {
@@ -61,7 +72,7 @@ export class AdminDashboardService {
         }
     }
 
-    async clearAllVisitors() {
+    async clearAllVisitors(): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.clearAllVisitors();
         } catch (error) {

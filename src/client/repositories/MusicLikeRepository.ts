@@ -1,12 +1,13 @@
 import { IMusicLikeRepository } from "../interfaces/IMusicLikeRepository.js";
 
-export class MusicLikeRepository extends IMusicLikeRepository {
+export class MusicLikeRepository implements IMusicLikeRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/music-like") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchCountsBatch(musicIds) {
+    async fetchCountsBatch(musicIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }> {
         const ids = Array.isArray(musicIds) ? musicIds.join(",") : String(musicIds || "");
         const params = new URLSearchParams({ music_ids: ids });
         const response = await fetch(`${this.baseUrl}/counts/batch?${params.toString()}`);
@@ -18,7 +19,7 @@ export class MusicLikeRepository extends IMusicLikeRepository {
         return response.json();
     }
 
-    async toggleVote(musicId, isLike) {
+    async toggleVote(musicId: string | number, isLike: boolean): Promise<{ ok?: boolean; data?: unknown }> {
         const response = await fetch(`${this.baseUrl}/vote`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -32,8 +33,8 @@ export class MusicLikeRepository extends IMusicLikeRepository {
         return response.json();
     }
 
-    async fetchCounts(musicId) {
-        const params = new URLSearchParams({ music_id: musicId });
+    async fetchCounts(musicId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
+        const params = new URLSearchParams({ music_id: String(musicId) });
         const response = await fetch(`${this.baseUrl}/counts?${params.toString()}`);
 
         if (!response.ok) {

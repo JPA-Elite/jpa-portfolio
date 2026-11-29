@@ -1,12 +1,14 @@
 import { BookingRepository } from "../repositories/BookingRepository.js";
+import type { IBookingRepository } from "../interfaces/IBookingRepository.js";
 
 export class BookingService {
+    private repository: IBookingRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IBookingRepository.js").IBookingRepository} */
         this.repository = new BookingRepository();
     }
 
-    async send(payload) {
+    async send(payload: Record<string, unknown>): Promise<{ status?: number; data?: unknown }> {
         try {
             return await this.repository.send(payload);
         } catch (error) {

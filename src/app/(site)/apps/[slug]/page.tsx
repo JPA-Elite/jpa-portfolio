@@ -1,6 +1,14 @@
 import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site/SitePage";
-import { Clickable } from "@/components/site/Clickable";
+import {
+  AppReactions,
+  AppSnapshots,
+  AppTechList,
+} from "@/components/site/AppDetailsInteractions";
+import type {
+  AppDetailsLabels,
+  AppTechRow,
+} from "@/components/site/AppDetailsInteractions";
 import { get_page_context } from "@/lib/page-context";
 import { BuiltAppService } from "@/Services/BuiltAppService";
 import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
@@ -87,15 +95,39 @@ export default async function AppDetailsPage({
     title: `${app_name} — ${ctx.t("App_Details_Snapshots")} ${index + 1}`,
   }));
 
-  const app_details_i18n = {
+  const app_details_i18n: AppDetailsLabels = {
+    like: ctx.t("Action_Like"),
+    dislike: ctx.t("Action_Dislike"),
+    share: ctx.t("Action_Share"),
     shareDefaultTitle: ctx.t("App_Share_Default_Title"),
     shareDefaultText: ctx.t("App_Share_Default_Text"),
     shareStateShared: ctx.t("Share_State_Shared"),
-    shareStateShare: ctx.t("Action_Share"),
     shareStateCopied: ctx.t("Share_State_Copied"),
     shareStateError: ctx.t("Share_State_Error"),
     sharePromptCopyLink: ctx.t("Share_Copy_Link_Prompt"),
+    snapshots: ctx.t("App_Details_Snapshots"),
+    snapshotLabel: ctx.t("App_Details_Snapshot_Label"),
+    previous: ctx.t("Slider_Previous_Image"),
+    next: ctx.t("Slider_Next_Image"),
   };
+
+  const tech_rows: AppTechRow[] = technologies.map((tech) => {
+    const key = String(tech.key || "custom");
+    const label =
+      key === "custom"
+        ? tech.label || ctx.t(TECH_LABEL_KEYS.custom)
+        : ctx.t(TECH_LABEL_KEYS[key] ?? TECH_LABEL_KEYS.custom) ||
+          tech.label ||
+          ctx.t(TECH_LABEL_KEYS.custom);
+    const icon =
+      key === "custom" ? tech.icon || "pricetag-outline" : TECH_ICONS[key] || "pricetag-outline";
+    return {
+      key,
+      icon: String(icon),
+      label: String(label ?? ""),
+      value: String(tech.value ?? ""),
+    };
+  });
 
   return (
     <SitePage
@@ -103,12 +135,7 @@ export default async function AppDetailsPage({
       pathname={`/apps/${slug}`}
       site={ctx.site}
       locale={ctx.locale}
-      t={ctx.t}
       seo={seo.seo}
-      extra_globals={{
-        appSnapshotsGallery: app_snapshots_gallery,
-        appDetailsI18n: app_details_i18n,
-      }}
     >
       <div className="app-details">
         <nav className="app-details__breadcrumb">
@@ -176,134 +203,21 @@ export default async function AppDetailsPage({
               </>
             )}
           </div>
-          <aside
-            className="app-details__reactions"
-            data-app-actions
-            data-app-id={String(app_data.id ?? "")}
-            aria-label={app_name}
-          >
-            <div className="app-details__split-card">
-              <span className="app-details__ratio-fill" data-app-ratio-fill hidden />
-              <button
-                type="button"
-                className="app-details__half app-details__half--like"
-                data-app-vote="1"
-                aria-label={`${ctx.t("Action_Like")} ${app_name}`}
-              >
-                <ion-icon name="thumbs-up-outline" aria-hidden="true" />
-                <span className="app-details__half-count" data-app-like-count>
-                  0
-                </span>
-                <span className="app-details__half-label">{ctx.t("Action_Like")}</span>
-              </button>
-              <span className="app-details__split-divider" aria-hidden="true" />
-              <button
-                type="button"
-                className="app-details__half app-details__half--dislike"
-                data-app-vote="0"
-                aria-label={`${ctx.t("Action_Dislike")} ${app_name}`}
-              >
-                <ion-icon name="thumbs-down-outline" aria-hidden="true" />
-                <span className="app-details__half-count" data-app-dislike-count>
-                  0
-                </span>
-                <span className="app-details__half-label">{ctx.t("Action_Dislike")}</span>
-              </button>
-            </div>
-            <button
-              type="button"
-              className="app-details__share-wide"
-              data-app-share
-              data-share-title={app_name}
-              data-share-text={ctx.t("App_Share_Default_Text")}
-              data-share-url={share_url}
-              aria-label={`${ctx.t("Action_Share")} ${app_name}`}
-            >
-              <ion-icon name="share-social-outline" aria-hidden="true" />
-              <span className="action-state-label">{ctx.t("Action_Share")}</span>
-            </button>
-          </aside>
+          <AppReactions
+            app_id={String(app_data.id ?? "")}
+            app_name={app_name}
+            share_url={share_url}
+            labels={app_details_i18n}
+          />
         </header>
 
-        <section className="app-details__section" aria-labelledby="appSnapshotsTitle">
-          <div className="app-details__snap-head">
-            <h2 id="appSnapshotsTitle">{ctx.t("App_Details_Snapshots")}</h2>
-            {snapshots.length ? (
-              <span className="app-details__snap-count" data-app-slideshow-count>
-                1 / {snapshots.length}
-              </span>
-            ) : null}
-          </div>
-          {snapshots.length ? (
-            <>
-              <div className="app-details__slideshow" data-app-slideshow>
-                <button
-                  type="button"
-                  className="app-details__slide-btn app-details__slide-btn--prev"
-                  data-app-slideshow-prev
-                  aria-label={ctx.t("Slider_Previous_Image")}
-                >
-                  <ion-icon name="chevron-back-outline" aria-hidden="true" />
-                </button>
-                <div
-                  className="app-details__slideshow-viewport"
-                  data-app-slideshow-track
-                  tabIndex={0}
-                  aria-label={ctx.t("App_Details_Snapshots")}
-                >
-                  {snapshots.map((snapshot, index) => (
-                    <figure key={index} className="app-details__slide" data-app-slide>
-                      <div className="app-details__slide-media">
-                        {snapshot.image_url ? (
-                          <Clickable
-                            as="img"
-                            src={String(snapshot.image_url)}
-                            alt={`${app_name} ${ctx.t("App_Details_Snapshot_Label")} ${index + 1}`}
-                            loading="lazy"
-                            decoding="async"
-                            code={`openImageGalleryModal(${JSON.stringify(app_snapshots_gallery)}, ${index})`}
-                          />
-                        ) : (
-                          <div className="app-details__snapshot-placeholder">
-                            <ion-icon name="image-outline" aria-hidden="true" />
-                          </div>
-                        )}
-                      </div>
-                      <figcaption>
-                        {app_name} {ctx.t("App_Details_Snapshot_Label")} {index + 1} /{" "}
-                        {snapshots.length}
-                      </figcaption>
-                    </figure>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="app-details__slide-btn app-details__slide-btn--next"
-                  data-app-slideshow-next
-                  aria-label={ctx.t("Slider_Next_Image")}
-                >
-                  <ion-icon name="chevron-forward-outline" aria-hidden="true" />
-                </button>
-              </div>
-              <div className="app-details__slideshow-foot">
-                <div
-                  className="app-details__dots"
-                  data-app-slideshow-dots
-                  role="tablist"
-                  aria-label={ctx.t("App_Details_Snapshots")}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="app-details__more-empty">
-              <span className="app-details__more-empty-icon">
-                <ion-icon name="image-outline" aria-hidden="true" />
-              </span>
-              <strong>{ctx.t("App_Details_Snapshots")}</strong>
-              <p>{ctx.t("App_Details_More_Apps_Empty_Text")}</p>
-            </div>
-          )}
-        </section>
+        <AppSnapshots
+          app_name={app_name}
+          snapshots={snapshots}
+          gallery={app_snapshots_gallery}
+          labels={app_details_i18n}
+          empty_text={ctx.t("App_Details_More_Apps_Empty_Text")}
+        />
 
         <section className="app-details__section" aria-labelledby="appAboutTitle">
           <h2 id="appAboutTitle">{ctx.t("App_Details_About")}</h2>
@@ -312,47 +226,12 @@ export default async function AppDetailsPage({
           ))}
         </section>
 
-        {technologies.length ? (
-          <section
-            className="app-details__section app-details__section--tech"
-            aria-labelledby="appTechTitle"
-          >
-            <div className="app-details__tech-head">
-              <h2 id="appTechTitle">{ctx.t("App_Details_Technologies")}</h2>
-              <span className="app-details__tech-count">
-                {tech_count_label(technologies.length, ctx.t)}
-              </span>
-            </div>
-            <div className="app-details__tech-list" data-tech-reveal>
-              {technologies.map((tech, index) => {
-                const key = String(tech.key || "custom");
-                const label =
-                  key === "custom"
-                    ? tech.label || ctx.t(TECH_LABEL_KEYS.custom)
-                    : ctx.t(TECH_LABEL_KEYS[key] ?? TECH_LABEL_KEYS.custom) ||
-                      tech.label ||
-                      ctx.t(TECH_LABEL_KEYS.custom);
-                const icon =
-                  key === "custom"
-                    ? tech.icon || "pricetag-outline"
-                    : TECH_ICONS[key] || "pricetag-outline";
-                return (
-                  <div
-                    key={index}
-                    className={`app-details__tech-row app-details__tech-row--${key}`}
-                    data-tech-row
-                  >
-                    <span className="app-details__tech-icon">
-                      <ion-icon name={icon} aria-hidden="true" />
-                    </span>
-                    <span className="app-details__tech-label">{label}</span>
-                    <span className="app-details__tech-leader" aria-hidden="true" />
-                    <span className="app-details__tech-value">{String(tech.value ?? "")}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+        {tech_rows.length ? (
+          <AppTechList
+            title={ctx.t("App_Details_Technologies")}
+            count_label={tech_count_label(technologies.length, ctx.t)}
+            rows={tech_rows}
+          />
         ) : null}
 
         <section className="app-details__section" aria-labelledby="appMoreTitle">

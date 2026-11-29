@@ -40,21 +40,7 @@
       "css/spinners/triple_loading.css"
     ],
     "js": [
-      "js/spinners/loading_spinner.js",
-      "js/spinners/triple_loading.js",
-      "js/utils.js",
-      "js/components/toast.js",
-      "js/pages/base.js",
-      "js/pages/admin/image-preview-modal.js",
-      {
-        "src": "js/components/modal.js",
-        "module": true
-      },
-      "js/components/confirm_modal.js",
-      {
-        "src": "js/components/chatbox.js",
-        "module": true
-      }
+      "js/utils.js"
     ]
   },
   "admin_common": {
@@ -65,12 +51,7 @@
     ],
     "tail_css": [],
     "js": [
-      "js/components/toast.js",
-      "js/pages/admin/image-preview-modal.js",
-      "js/pages/admin/video-preview-modal.js",
-      "js/pages/admin/confirm-delete-modal.js",
-      "js/pages/admin/adminlte.js",
-      "js/pages/admin/layout.js"
+      "js/pages/admin/adminlte.js"
     ]
   },
   "pages": {
@@ -80,9 +61,7 @@
     },
     "portfolio": {
       "css": [],
-      "js": [
-        "js/pages/profile.js"
-      ]
+      "js": []
     },
     "add_portfolio": {
       "css": [],
@@ -95,13 +74,7 @@
         "css/components/searchbar.css",
         "css/components/pagination.css"
       ],
-      "js": [
-        "js/components/searchbar.js",
-        {
-          "src": "js/pages/gallery.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "vlog": {
       "css": [
@@ -112,24 +85,14 @@
         "css/components/pagination.css"
       ],
       "js": [
-        "js/plyr/plyr.js",
-        "js/components/searchbar.js",
-        {
-          "src": "js/pages/vlog.js",
-          "module": true
-        }
+        "js/plyr/plyr.js"
       ]
     },
     "app_details": {
       "css": [
         "css/pages/app_details.css"
       ],
-      "js": [
-        {
-          "src": "js/pages/app_details.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "concern": {
       "css": [
@@ -148,13 +111,7 @@
         "css/pages/booking.css",
         "css/components/datetime_picker.css"
       ],
-      "js": [
-        "js/components/datetime_picker.js",
-        {
-          "src": "js/pages/build.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "music": {
       "standalone": true,
@@ -165,18 +122,7 @@
         "css/spinners/triple_loading.css",
         "css/components/confirm_modal.css"
       ],
-      "js": [
-        "js/spinners/triple_loading.js",
-        "js/components/confirm_modal.js",
-        {
-          "src": "js/pages/music_like.js",
-          "module": true
-        },
-        {
-          "src": "js/pages/music.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_login": {
       "standalone": true,
@@ -185,127 +131,66 @@
         "css/components/otp_verification_modal.css",
         "css/components/toast.css"
       ],
-      "js": [
-        "js/components/toast.js",
-        {
-          "src": "js/pages/login.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_dashboard": {
       "admin": true,
       "css": [
         "css/pages/admin/dashboard.css"
       ],
-      "js": [
-        {
-          "src": "js/pages/admin/dashboard.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_gallery": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/gallery.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_video": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/video.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_music": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/music.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_key_projects": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/key-projects.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_company_roadmaps": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/company-roadmaps.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_built_apps": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/built-apps.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_settings": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/settings.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_login_attempts": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/login-attempts.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_booking_requests": {
       "admin": true,
       "css": [],
-      "js": [
-        {
-          "src": "js/pages/admin/booking-requests.js",
-          "module": true
-        }
-      ]
+      "js": []
     },
     "admin_face_recognition": {
       "admin": true,
       "css": [
         "css/pages/admin/dashboard.css"
       ],
-      "js": [
-        {
-          "src": "js/pages/admin/face-recognition.js",
-          "module": true
-        }
-      ]
+      "js": []
     }
   }
 }

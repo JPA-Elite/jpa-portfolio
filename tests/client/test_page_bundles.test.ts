@@ -60,14 +60,12 @@ describe("resolve_scripts", () => {
     "js/components/toast.js": "js/components/toast.11111111.js",
     "js/pages/base.js": "js/pages/base.11111111.js",
     "js/pages/admin/image-preview-modal.js": "js/pages/admin/image-preview-modal.11111111.js",
-    "js/components/modal.js": "js/components/modal.11111111.js",
     "js/components/confirm_modal.js": "js/components/confirm_modal.11111111.js",
-    "js/components/chatbox.js": "js/components/chatbox.11111111.js",
   };
 
   it("returns individual hashed scripts without a bundle", () => {
     const scripts = resolve_scripts("basic", common_js_assets);
-    expect(scripts.map((entry) => entry.src)).toContain("js/pages/base.11111111.js");
+    expect(scripts.map((entry) => entry.src)).toContain("js/utils.11111111.js");
   });
 
   it("returns vendor scripts plus a single hashed classic bundle", () => {

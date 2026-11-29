@@ -17,14 +17,14 @@ export function DeferredScripts({
   sources: PageScriptSource[];
 }) {
   useEffect(() => {
-    const page_root = document.getElementById("adminPageRoot");
-    const target: Element = page_root ?? document.body;
+    const target: Element = document.body;
     if (loaded_targets.has(target)) {
       return;
     }
     loaded_targets.add(target);
 
     const pending: Promise<void>[] = [];
+    const scripts: HTMLScriptElement[] = [];
     for (const entry of sources) {
       const script = document.createElement("script");
       script.src = `/static/${entry.src}`;
@@ -33,6 +33,7 @@ export function DeferredScripts({
       } else {
         script.async = false;
       }
+      scripts.push(script);
       pending.push(
         new Promise<void>((resolve) => {
           script.addEventListener("load", () => resolve(), { once: true });
@@ -46,6 +47,13 @@ export function DeferredScripts({
       target.dispatchEvent(new Event("DOMContentLoaded", { bubbles: true }));
       window.dispatchEvent(new Event("load"));
     });
+
+    return () => {
+      for (const script of scripts) {
+        script.remove();
+      }
+      loaded_targets.delete(target);
+    };
   }, [page_key, sources]);
 
   return null;

@@ -1,13 +1,13 @@
-// repositories/GalleryLikeRepository.js
 import { IGalleryLikeRepository } from "../interfaces/IGalleryLikeRepository.js";
 
-export class GalleryLikeRepository extends IGalleryLikeRepository {
+export class GalleryLikeRepository implements IGalleryLikeRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/gallery-like") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async toggleLike(galleryId) {
+    async toggleLike(galleryId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         const formData = new FormData();
         formData.append("gallery_id", JSON.stringify(galleryId));
 
@@ -23,7 +23,7 @@ export class GalleryLikeRepository extends IGalleryLikeRepository {
         return response.json();
     }
 
-    async fetchCountsBatch(galleryIds) {
+    async fetchCountsBatch(galleryIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }> {
         const params = new URLSearchParams();
         params.set("gallery_ids", galleryIds.join(","));
 
@@ -38,9 +38,9 @@ export class GalleryLikeRepository extends IGalleryLikeRepository {
         return response.json();
     }
 
-    async fetchCounts(galleryId) {
+    async fetchCounts(galleryId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         const response = await fetch(
-            `${this.baseUrl}/counts?gallery_id=${encodeURIComponent(galleryId)}`
+            `${this.baseUrl}/counts?gallery_id=${encodeURIComponent(String(galleryId))}`
         );
 
         if (!response.ok) {

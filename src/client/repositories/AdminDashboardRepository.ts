@@ -1,42 +1,16 @@
-// repositories/AdminDashboardRepository.js
-import { IAdminDashboardRepository } from "../interfaces/IAdminDashboardRepository.js";
+// repositories/AdminDashboardRepository.ts
+import { IAdminDashboardRepository, DashboardSummaryParams, PaginatedParams } from "../interfaces/IAdminDashboardRepository.js";
 
-export class AdminDashboardRepository extends IAdminDashboardRepository {
+export class AdminDashboardRepository implements IAdminDashboardRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/admin/api") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchSummary({ recent_limit = 0 } = {}) {
-        const params = new URLSearchParams({ recent_limit });
-        const response = await fetch(`${this.baseUrl}/dashboard-summary?${params.toString()}`);
-        if (!response.ok) {
-            throw new Error("Failed to fetch dashboard summary");
-        }
-        return response.json();
-    }
-
-    async fetchRecentActivity({ page = 1, perPage = 10, order = "desc", search = "" } = {}) {
-        const params = new URLSearchParams({ page, perPage, order, search });
-        const response = await fetch(`${this.baseUrl}/recent-activity?${params.toString()}`);
-        if (!response.ok) {
-            throw new Error("Failed to fetch recent activity");
-        }
-        return response.json();
-    }
-
-    async fetchVisits({ page = 1, perPage = 10, order = "desc", search = "" } = {}) {
-        const params = new URLSearchParams({ page, perPage, order, search });
-        const response = await fetch(`${this.baseUrl}/visits-list?${params.toString()}`);
-        if (!response.ok) {
-            throw new Error("Failed to fetch visits");
-        }
-        return response.json();
-    }
-
-    async request(path, options) {
+    private async request(path: string, options?: RequestInit): Promise<{ ok: boolean; status: number; data: unknown }> {
         const response = await fetch(`${this.baseUrl}${path}`, options);
-        let data = null;
+        let data: unknown = null;
         try {
             data = await response.json();
         } catch (error) {
@@ -45,23 +19,66 @@ export class AdminDashboardRepository extends IAdminDashboardRepository {
         return { ok: response.ok, status: response.status, data };
     }
 
-    async deleteActivity(recordIds) {
-        return this.request("/delete-activity", {
+    async fetchSummary(params: DashboardSummaryParams = {}): Promise<{
+        visitor_total_count?: number;
+        bot_total_count?: number;
+        total_music?: number;
+        total_gallery?: number;
+        total_video?: number;
+        total_projects?: number;
+        total_roadmaps?: number;
+        device_breakdown?: Array<{ label?: string; count?: number }>;
+    }> {
+        const { recent_limit = 0 } = params;
+        const queryParams = new URLSearchParams({ recent_limit: String(recent_limit) });
+        const response = await fetch(`${this.baseUrl}/dashboard-summary?${queryParams.toString()}`);
+        if (!response.ok) {
+            throw new Error("Failed to fetch dashboard summary");
+        }
+        return response.json();
+    }
+
+    async fetchRecentActivity(params: PaginatedParams = {}): Promise<{ data?: unknown[]; total?: number }> {
+        const { page = 1, perPage = 10, order = "desc", search = "" } = params;
+        const queryParams = new URLSearchParams({ page: String(page), perPage: String(perPage), order, search });
+        const response = await fetch(`${this.baseUrl}/recent-activity?${queryParams.toString()}`);
+        if (!response.ok) {
+            throw new Error("Failed to fetch recent activity");
+        }
+        return response.json();
+    }
+
+    async fetchVisits(params: PaginatedParams = {}): Promise<{ data?: unknown[]; total?: number }> {
+        const { page = 1, perPage = 10, order = "desc", search = "" } = params;
+        const queryParams = new URLSearchParams({ page: String(page), perPage: String(perPage), order, search });
+        const response = await fetch(`${this.baseUrl}/visits-list?${queryParams.toString()}`);
+        if (!response.ok) {
+            throw new Error("Failed to fetch visits");
+        }
+        return response.json();
+    }
+
+    async deleteActivity(recordIds: string[]): Promise<{ ok?: boolean; data?: unknown }> {
+        const result = await this.request("/delete-activity", {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ record_ids: recordIds }),
         });
+        return { ok: result.ok, data: result.data };
     }
 
-    async clearAllActivity() {
-        return this.request("/clear-all-activity", { method: "DELETE" });
+    async clearAllActivity(): Promise<{ ok?: boolean; data?: unknown }> {
+        const result = await this.request("/clear-all-activity", { method: "DELETE" });
+        return { ok: result.ok, data: result.data };
     }
 
-    async deleteVisit(recordId) {
-        return this.request(`/delete-visits/${recordId}`, { method: "DELETE" });
+    async deleteVisit(recordId: string): Promise<{ ok?: boolean; data?: unknown }> {
+        const result = await this.request(`/delete-visits/${recordId}`, { method: "DELETE" });
+        return { ok: result.ok, data: result.data };
     }
 
-    async clearAllVisitors() {
-        return this.request("/clear-all-visitors", { method: "DELETE" });
+    async clearAllVisitors(): Promise<{ ok?: boolean; data?: unknown }> {
+        const result = await this.request("/clear-all-visitors", { method: "DELETE" });
+        return { ok: result.ok, data: result.data };
     }
 }

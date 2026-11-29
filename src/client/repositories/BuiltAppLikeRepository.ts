@@ -1,13 +1,14 @@
 import { IBuiltAppLikeRepository } from "../interfaces/IBuiltAppLikeRepository.js";
 
-export class BuiltAppLikeRepository extends IBuiltAppLikeRepository {
+export class BuiltAppLikeRepository implements IBuiltAppLikeRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/api/built-app-like") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchCounts(appId) {
-        const params = new URLSearchParams({ app_id: appId });
+    async fetchCounts(appId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
+        const params = new URLSearchParams({ app_id: String(appId) });
         const response = await fetch(`${this.baseUrl}/counts?${params.toString()}`);
 
         if (!response.ok) {
@@ -17,7 +18,7 @@ export class BuiltAppLikeRepository extends IBuiltAppLikeRepository {
         return response.json();
     }
 
-    async vote(appId, isLike) {
+    async vote(appId: string | number, isLike: boolean): Promise<{ ok?: boolean; data?: unknown }> {
         const response = await fetch(`${this.baseUrl}/vote`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

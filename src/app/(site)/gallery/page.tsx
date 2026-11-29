@@ -1,7 +1,8 @@
 import { SitePage } from "@/components/site/SitePage";
-import { Clickable } from "@/components/site/Clickable";
 import { Pagination } from "@/components/site/Pagination";
 import { Searchbar } from "@/components/site/Searchbar";
+import { GalleryGrid } from "@/components/site/GalleryGrid";
+import type { GalleryCardData, GalleryGridLabels } from "@/components/site/GalleryGrid";
 import { get_page_context } from "@/lib/page-context";
 import { GalleryRepository } from "@/Repositories/GalleryRepository";
 import { GalleryService } from "@/Services/GalleryService";
@@ -50,14 +51,28 @@ export default async function GalleryPage({
   const total_pages = Math.ceil(total / ITEMS_PER_PAGE);
   const random_tags = get_random_tags(await service.get_all_tags(100), 12);
 
-  const gallery_i18n = {
+  const gallery_items: GalleryCardData[] = gallery_data.map((item, index) => ({
+    id: String(item._id),
+    image: gallery_image(item),
+    title: localized_text(item.title, ctx.locale),
+    description: truncate_text(localized_text(item.description, ctx.locale), 120),
+    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+    eager: index < 3,
+  }));
+
+  const gallery_labels: GalleryGridLabels = {
+    like: ctx.t("Action_Like"),
+    comment: ctx.t("Action_Comment"),
+    share: ctx.t("Action_Share"),
+    shared: ctx.t("Share_State_Shared"),
+    copied: ctx.t("Share_State_Copied"),
+    error: ctx.t("Share_State_Error"),
     shareDefaultTitle: ctx.t("Gallery_Share_Default_Title"),
     shareDefaultText: ctx.t("Gallery_Share_Default_Text"),
-    shareStateShared: ctx.t("Share_State_Shared"),
-    shareStateShare: ctx.t("Action_Share"),
-    shareStateCopied: ctx.t("Share_State_Copied"),
-    shareStateError: ctx.t("Share_State_Error"),
-    sharePromptCopyLink: ctx.t("Share_Copy_Link_Prompt"),
+    sharePrompt: ctx.t("Share_Copy_Link_Prompt"),
+    imageBadge: ctx.t("Gallery_Badge_Label"),
+    tagsLabel: ctx.t("Tags_Label"),
+    engagementAria: ctx.t("Gallery_Engagement_Aria"),
   };
 
   return (
@@ -66,16 +81,14 @@ export default async function GalleryPage({
       pathname="/gallery"
       site={ctx.site}
       locale={ctx.locale}
-      t={ctx.t}
       seo={ctx.seo}
       extra_globals={{
         baseUrl: "gallery-comments",
         idType: "gallery_id",
-        galleryPageI18n: gallery_i18n,
       }}
     >
       <div className="gallery-search-shell">
-        <Searchbar base_url="/gallery" random_tags={random_tags} t={ctx.t} />
+        <Searchbar base_url="/gallery" random_tags={random_tags} locale={ctx.locale} />
       </div>
       <section id="gallery" className="lazy-reveal">
         <div className="gallery-shell">
@@ -99,98 +112,7 @@ export default async function GalleryPage({
             </div>
           </div>
 
-          <div className="gallery-container">
-            {gallery_data.map((item, index) => {
-              const item_title = localized_text(item.title, ctx.locale);
-              const item_description = localized_text(item.description, ctx.locale);
-              const item_image = gallery_image(item);
-              const item_tags = Array.isArray(item.tags) ? item.tags : [];
-              return (
-                <article key={String(item._id)} className="gallery-item" data-gallery-id={item._id}>
-                  <div className="gallery-frame">
-                    <div className="media-skeleton" aria-hidden="true" />
-                    <Clickable
-                      as="img"
-                      src={item_image}
-                      alt={item_title}
-                      className="gallery-image"
-                      loading={index < 3 ? "eager" : "lazy"}
-                      fetchPriority={index === 0 ? "high" : "auto"}
-                      decoding="async"
-                      code={`openModal(${JSON.stringify(item_image)}, ${JSON.stringify(item_title)}, ${JSON.stringify(item_description)}, "imageModal", true, ${JSON.stringify(item._id)})`}
-                    />
-                    <div className="gallery-frame__overlay">
-                      <span className="gallery-pill gallery-pill--accent">
-                        <ion-icon name="image-outline" />
-                        {ctx.t("Gallery_Badge_Label")}
-                      </span>
-                      {item_tags.length ? (
-                        <span className="gallery-pill">
-                          <ion-icon name="pricetags-outline" />
-                          {item_tags.length} {ctx.t("Tags_Label")}
-                        </span>
-                      ) : null}
-                      <div className="gallery-count-badges" aria-label={ctx.t("Gallery_Engagement_Aria")}>
-                        <span className="gallery-count-badge gallery-count-badge--like">
-                          <ion-icon name="heart-outline" />
-                          <span className="like-count" data-raw="0">
-                            0
-                          </span>
-                        </span>
-                        <span className="gallery-count-badge">
-                          <ion-icon name="chatbubble-outline" />
-                          <span className="comment-count" data-raw="0">
-                            0
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="gallery-content">
-                    <h3 className="gallery-title">{item_title}</h3>
-                    <p className="description">{truncate_text(item_description, 120)}</p>
-                    {item_tags.length ? (
-                      <div className="tags">
-                        {item_tags.map((tag: string) => (
-                          <span key={tag} className="tag">
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    <div className="gallery-actions">
-                      <Clickable
-                        className="action-btn like-btn"
-                        data-gallery-id={item._id}
-                        code={`toggleLike(this, ${JSON.stringify(item._id)})`}
-                      >
-                        <ion-icon name="heart-outline" />
-                        <span className="like-text">{ctx.t("Action_Like")}</span>
-                      </Clickable>
-                      <Clickable
-                        className="action-btn comment-btn"
-                        code={`openModal(${JSON.stringify(item_image)}, ${JSON.stringify(item_title)}, ${JSON.stringify(item_description)}, "imageModal", true, ${JSON.stringify(item._id)})`}
-                      >
-                        <ion-icon name="chatbubbles-outline" /> {ctx.t("Action_Comment")}
-                      </Clickable>
-                      <Clickable
-                        className="action-btn relay-btn"
-                        type="button"
-                        data-share-title={item_title}
-                        data-share-text={item_description}
-                        data-share-url={item_image}
-                        code="shareGalleryItem(this)"
-                      >
-                        <ion-icon name="share-social-outline" />
-                        <span className="action-state-label">{ctx.t("Action_Share")}</span>
-                      </Clickable>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <GalleryGrid items={gallery_items} labels={gallery_labels} />
         </div>
         <Pagination
           base_url="/gallery"

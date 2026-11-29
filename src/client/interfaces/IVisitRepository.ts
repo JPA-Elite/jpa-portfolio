@@ -1,15 +1,3 @@
-// interfaces/IVisitRepository.js
-
-/**
- * @interface IVisitRepository
- * Defines the methods for accessing visit data from the API.
- */
-export class IVisitRepository {
-    /**
-     * Fetch total visit count from the server.
-     * @returns {Promise<any>} Resolves with the total visit count.
-     */
-    async fetchVisitCount() {
-        throw new Error("Method 'fetchVisitCount()' must be implemented.");
-    }
+export interface IVisitRepository {
+    fetchVisitCount(): Promise<{ visitor_total_count?: number; bot_total_count?: number; total_count?: number }>;
 }

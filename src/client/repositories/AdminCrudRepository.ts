@@ -1,14 +1,16 @@
-// repositories/AdminCrudRepository.js
 import { IAdminCrudRepository } from "../interfaces/IAdminCrudRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
-export class AdminCrudRepository extends IAdminCrudRepository {
-    constructor(resource, baseUrl = "/admin/api") {
-        super();
+export class AdminCrudRepository implements IAdminCrudRepository {
+    private resource: string;
+    private baseUrl: string;
+
+    constructor(resource: string, baseUrl = "/admin/api") {
         this.resource = resource;
         this.baseUrl = baseUrl;
     }
 
-    async fetchList(options = {}) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
         const {
             page = 1,
             perPage = 10,
@@ -48,21 +50,21 @@ export class AdminCrudRepository extends IAdminCrudRepository {
         return response.json();
     }
 
-    async add(formData) {
+    async add(formData: FormData): Promise<Response> {
         return fetch(`${this.baseUrl}/add-${this.resource}`, {
             method: "POST",
             body: formData,
         });
     }
 
-    async update(id, formData) {
+    async update(id: string | number, formData: FormData): Promise<Response> {
         return fetch(`${this.baseUrl}/update-${this.resource}/${id}`, {
             method: "PUT",
             body: formData,
         });
     }
 
-    async remove(id) {
+    async remove(id: string | number): Promise<Response> {
         return fetch(`${this.baseUrl}/delete-${this.resource}/${id}`, {
             method: "DELETE",
         });

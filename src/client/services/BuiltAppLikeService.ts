@@ -1,12 +1,14 @@
 import { BuiltAppLikeRepository } from "../repositories/BuiltAppLikeRepository.js";
+import type { IBuiltAppLikeRepository } from "../interfaces/IBuiltAppLikeRepository.js";
 
 export class BuiltAppLikeService {
+    private repository: IBuiltAppLikeRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IBuiltAppLikeRepository.js").IBuiltAppLikeRepository} */
         this.repository = new BuiltAppLikeRepository();
     }
 
-    async fetchCounts(appId) {
+    async fetchCounts(appId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCounts(appId);
         } catch (error) {
@@ -15,7 +17,7 @@ export class BuiltAppLikeService {
         }
     }
 
-    async vote(appId, isLike) {
+    async vote(appId: string | number, isLike: boolean): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.vote(appId, isLike);
         } catch (error) {

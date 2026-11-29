@@ -1,13 +1,14 @@
-// repositories/AdminLoginAttemptsRepository.js
 import { IAdminLoginAttemptsRepository } from "../interfaces/IAdminLoginAttemptsRepository.js";
+import { AdminListOptions } from "../interfaces/common.js";
 
-export class AdminLoginAttemptsRepository extends IAdminLoginAttemptsRepository {
+export class AdminLoginAttemptsRepository implements IAdminLoginAttemptsRepository {
+    private baseUrl: string;
+
     constructor(baseUrl = "/admin/api") {
-        super();
         this.baseUrl = baseUrl;
     }
 
-    async fetchClientIp() {
+    async fetchClientIp(): Promise<{ ip?: string }> {
         const response = await fetch(`${this.baseUrl}/get-client-ip`);
         if (!response.ok) {
             throw new Error("Failed to fetch client IP");
@@ -15,7 +16,8 @@ export class AdminLoginAttemptsRepository extends IAdminLoginAttemptsRepository 
         return response.json();
     }
 
-    async fetchList({ page = 1, perPage = 10, order = "desc", search = "" } = {}) {
+    async fetchList(options: AdminListOptions = {}): Promise<{ data?: unknown[]; total?: number }> {
+        const { page = 1, perPage = 10, order = "desc", search = "" } = options;
         const params = new URLSearchParams();
         params.set("page", String(page));
         params.set("per_page", String(perPage));
@@ -38,7 +40,7 @@ export class AdminLoginAttemptsRepository extends IAdminLoginAttemptsRepository 
         return response.json();
     }
 
-    async remove(id) {
+    async remove(id: string | number): Promise<Response> {
         return fetch(`${this.baseUrl}/delete-login-attempt/${id}`, {
             method: "DELETE",
         });

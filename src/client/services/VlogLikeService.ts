@@ -1,13 +1,14 @@
-// services/VlogLikeService.js
 import { VlogLikeRepository } from "../repositories/VlogLikeRepository.js";
+import type { IVlogLikeRepository } from "../interfaces/IVlogLikeRepository.js";
 
 export class VlogLikeService {
+    private repository: IVlogLikeRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IVlogLikeRepository.js").IVlogLikeRepository} */
         this.repository = new VlogLikeRepository();
     }
 
-    async toggleLike(vlogId) {
+    async toggleLike(vlogId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.toggleLike(vlogId);
         } catch (error) {
@@ -16,7 +17,7 @@ export class VlogLikeService {
         }
     }
 
-    async fetchCountsBatch(vlogIds) {
+    async fetchCountsBatch(vlogIds: (string | number)[]): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCountsBatch(vlogIds);
         } catch (error) {
@@ -25,7 +26,7 @@ export class VlogLikeService {
         }
     }
 
-    async fetchCounts(vlogId) {
+    async fetchCounts(vlogId: string | number): Promise<{ ok?: boolean; data?: unknown }> {
         try {
             return await this.repository.fetchCounts(vlogId);
         } catch (error) {

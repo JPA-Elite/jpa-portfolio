@@ -1,5 +1,9 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
 import { Clickable } from "@/components/site/Clickable";
+import { use_site_main } from "@/components/site/site-main-context";
 
 type Translate = (msgid: string) => string;
 
@@ -26,8 +30,174 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
   const flag_alt =
     locale === "ceb" ? "Cebuano" : locale === "fil_PH" ? "Tagalog" : "English";
 
+  const [mediaDropdownOpen, setMediaDropdownOpen] = useState(false);
+  const [mobileMediaDropdownOpen, setMobileMediaDropdownOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+
+  const mediaDropdownRef = useRef<HTMLLIElement>(null);
+  const mobileMediaDropdownRef = useRef<HTMLLIElement>(null);
+  const langDropdownRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const navListRef = useRef<HTMLUListElement>(null);
+  const spyRef = useRef<HTMLSpanElement>(null);
+  const site_main = use_site_main();
+  const [active_hash, set_active_hash] = useState("");
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (mediaDropdownRef.current && !mediaDropdownRef.current.contains(event.target as Node)) {
+        setMediaDropdownOpen(false);
+      }
+      if (mobileMediaDropdownRef.current && !mobileMediaDropdownRef.current.contains(event.target as Node)) {
+        setMobileMediaDropdownOpen(false);
+      }
+      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
+        setLangDropdownOpen(false);
+      }
+      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+        setNavOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const on_scroll = () => {
+      header.classList.toggle("header-scrolled", window.scrollY > 10);
+    };
+    on_scroll();
+    window.addEventListener("scroll", on_scroll, { passive: true });
+    return () => window.removeEventListener("scroll", on_scroll);
+  }, []);
+
+  useEffect(() => {
+    if (!is_professional) return;
+    const main_el = site_main?.current;
+    const list = navListRef.current;
+    if (!main_el || !list) return;
+
+    const spy = spyRef.current;
+    const header_offset = () => (headerRef.current?.offsetHeight ?? 0) + 8;
+    const section_ids = Array.from(list.querySelectorAll<HTMLAnchorElement>('a[href*="#"]'))
+      .map((anchor) => (anchor.getAttribute("href") ?? "").split("#")[1])
+      .filter((id, index, all) => Boolean(id) && all.indexOf(id) === index)
+      .filter((id) => main_el.querySelector(`section[id="${id}"]`));
+
+    const position_spy = (hash: string) => {
+      if (!spy) return;
+      const link = list.querySelector<HTMLAnchorElement>(`a[href$="${hash}"]`);
+      if (!link || window.innerWidth < 769) {
+        spy.style.opacity = "0";
+        return;
+      }
+      const link_rect = link.getBoundingClientRect();
+      const list_rect = list.getBoundingClientRect();
+      spy.style.opacity = "1";
+      spy.style.width = `${link.offsetWidth}px`;
+      spy.style.transform = `translateX(${link_rect.left - list_rect.left + list.scrollLeft}px)`;
+    };
+
+    const activate = (hash: string) => {
+      set_active_hash(hash);
+      position_spy(hash);
+    };
+
+    const scroll_to = (hash: string, smooth: boolean) => {
+      const target = main_el.querySelector<HTMLElement>(hash);
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY - header_offset();
+      window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+    };
+
+    const section_from_scroll = () => {
+      const line = window.scrollY + header_offset() + window.innerHeight * 0.25;
+      let current: string | null = null;
+      for (const id of section_ids) {
+        const section = main_el.querySelector<HTMLElement>(`section[id="${id}"]`);
+        if (!section) continue;
+        if (section.getBoundingClientRect().top + window.scrollY <= line) current = id;
+      }
+      return current;
+    };
+
+    let ticking = false;
+    let locked: string | null = null;
+    let lock_timer = 0;
+    const on_scroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        ticking = false;
+        if (locked) return;
+        const id = section_from_scroll();
+        if (id) activate(`#${id}`);
+      });
+    };
+
+    const on_click = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest<HTMLAnchorElement>('a[href*="#"]');
+      if (!anchor) return;
+      const url = new URL(anchor.href, window.location.origin);
+      if (url.pathname !== window.location.pathname || !url.hash) return;
+      event.preventDefault();
+      activate(url.hash);
+      locked = url.hash.replace("#", "");
+      window.clearTimeout(lock_timer);
+      lock_timer = window.setTimeout(() => {
+        locked = null;
+      }, 900);
+      scroll_to(url.hash, true);
+      history.pushState(null, "", url.pathname + url.search + url.hash);
+      setNavOpen(false);
+    };
+
+    const on_resize = () => {
+              position_spy(window.location.hash);
+      on_scroll();
+    };
+
+    window.addEventListener("scroll", on_scroll, { passive: true });
+    window.addEventListener("resize", on_resize);
+    navRef.current?.addEventListener("click", on_click);
+
+    const initial = window.location.hash;
+    if (initial) {
+      activate(initial);
+      window.setTimeout(() => scroll_to(initial, false), 50);
+    } else {
+      on_scroll();
+    }
+
+    return () => {
+      window.removeEventListener("scroll", on_scroll);
+      window.removeEventListener("resize", on_resize);
+      navRef.current?.removeEventListener("click", on_click);
+      window.clearTimeout(lock_timer);
+    };
+  }, [is_professional, site_main]);
+
+  const change_language = (url: string) => {
+    try {
+      window.localStorage.removeItem("chatMessagesCache");
+    } catch {
+      return;
+    }
+    window.location.href = url;
+  };
+
+  const toggleNav = () => setNavOpen((prev) => !prev);
+  const toggleMediaDropdown = () => setMediaDropdownOpen((prev) => !prev);
+  const toggleMobileMediaDropdown = () => setMobileMediaDropdownOpen((prev) => !prev);
+  const toggleLangDropdown = () => setLangDropdownOpen((prev) => !prev);
+
   return (
-    <header>
+    <header ref={headerRef}>
       {is_professional ? (
         <a className="brand-lockup" href="/portfolio" aria-label="Joshua Algadipe — Portfolio">
           <img
@@ -46,7 +216,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
         <h1 id="animated-heading" />
       )}
       <nav>
-        <Clickable as="div" className="nav-toggle" id="toggleButton" code="toggleNav()">
+        <Clickable as="div" className="nav-toggle" id="toggleButton" onAction={toggleNav}>
           <ion-icon className="nav-toggle-icon" name="menu-outline" />
         </Clickable>
         {is_professional ? (
@@ -69,7 +239,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
           </>
         ) : null}
 
-        <ul id="navList">
+        <ul id="navList" ref={navListRef}>
+          {is_professional ? <span ref={spyRef} className="nav-spy" aria-hidden="true" /> : null}
           {!is_professional ? (
             <>
               <li className={is_active(pathname, "/portfolio") ? "active" : ""}>
@@ -78,8 +249,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   Portfolio
                 </a>
               </li>
-              <li className={`media-dropdown ${media_active ? "active" : ""}`}>
-                <button type="button" className="media-dropdown-trigger">
+              <li ref={mediaDropdownRef} className={`media-dropdown ${media_active ? "active" : ""} ${mediaDropdownOpen ? "open" : ""}`}>
+                <button type="button" className="media-dropdown-trigger" onClick={toggleMediaDropdown}>
                   <ion-icon name="folder-outline" />
                   Media
                   <ion-icon name="chevron-down-outline" />
@@ -102,31 +273,31 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
             </>
           ) : (
             <>
-              <li>
+              <li className={active_hash === "#portfolio" ? "active" : ""}>
                 <a href="/portfolio#portfolio">
                   <ion-icon name="document-text-outline" />
                   Summary
                 </a>
               </li>
-              <li>
+              <li className={active_hash === "#about" ? "active" : ""}>
                 <a href="/portfolio#about">
                   <ion-icon name="person-outline" />
                   About Me
                 </a>
               </li>
-              <li>
+              <li className={active_hash === "#resume" ? "active" : ""}>
                 <a href="/portfolio#resume">
                   <ion-icon name="reader-outline" />
                   Resume
                 </a>
               </li>
-              <li>
+              <li className={active_hash === "#key-projects" ? "active" : ""}>
                 <a href="/portfolio#key-projects">
                   <ion-icon name="rocket-outline" />
                   Projects
                 </a>
               </li>
-              <li>
+              <li className={active_hash === "#contact" ? "active" : ""}>
                 <a href="/portfolio#contact">
                   <ion-icon name="mail-outline" />
                   Contact
@@ -170,7 +341,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
           </div>
         ) : null}
 
-        <div className="sidebar" id="sidebar">
+        <div ref={navRef} className={`sidebar ${navOpen ? "open" : ""}`} id="sidebar">
           <ul id="mobileNavList">
             {!is_professional ? (
               <>
@@ -180,8 +351,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                     Portfolio
                   </a>
                 </li>
-                <li className="mobile-media-dropdown">
-                  <button type="button" className="mobile-media-toggle" tabIndex={0}>
+                <li ref={mobileMediaDropdownRef} className={`mobile-media-dropdown ${mobileMediaDropdownOpen ? "open" : ""}`}>
+                  <button type="button" className="mobile-media-toggle" tabIndex={0} onClick={toggleMobileMediaDropdown}>
                     <ion-icon name="folder-outline" />
                     Media
                     <ion-icon className="mobile-media-chevron" name="chevron-down-outline" />
@@ -216,31 +387,31 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
               </>
             ) : (
               <>
-                <li>
+                <li className={active_hash === "#portfolio" ? "active" : ""}>
                   <a href="/portfolio#portfolio">
                     <ion-icon name="document-text-outline" />
                     Summary
                   </a>
                 </li>
-                <li>
+                <li className={active_hash === "#about" ? "active" : ""}>
                   <a href="/portfolio#about">
                     <ion-icon name="person-circle-outline" />
                     About Me
                   </a>
                 </li>
-                <li>
+                <li className={active_hash === "#resume" ? "active" : ""}>
                   <a href="/portfolio#resume">
                     <ion-icon name="file-tray-full-outline" />
                     Resume
                   </a>
                 </li>
-                <li>
+                <li className={active_hash === "#key-projects" ? "active" : ""}>
                   <a href="/portfolio#key-projects">
                     <ion-icon name="briefcase-outline" />
                     Projects
                   </a>
                 </li>
-                <li>
+                <li className={active_hash === "#contact" ? "active" : ""}>
                   <a href="/portfolio#contact">
                     <ion-icon name="mail-outline" />
                     Contact
@@ -297,8 +468,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
             <a className="donation-btn" href="/donation">
               <img src="/static/images/peso.webp" alt="donation" className="flag-icon" />
             </a>
-            <div className="dropdown">
-              <button className="lang-pill">
+            <div ref={langDropdownRef} className={`dropdown ${langDropdownOpen ? "open" : ""}`}>
+              <button className="lang-pill" onClick={toggleLangDropdown}>
                 <img src={flag_src} alt={flag_alt} className="pill-flag" />
                 <ion-icon name="chevron-down-outline" className="pill-chevron" />
               </button>
@@ -307,7 +478,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   as="a"
                   href="/change_language/en"
                   className={locale === "en" ? "active" : ""}
-                  code='event.preventDefault(); changeLanguage("/change_language/en")'
+                  onAction={(e) => { e.preventDefault(); change_language("/change_language/en"); }}
                 >
                   <img src="/static/images/en_flag.webp" alt="English" className="flag-icon" />
                   {t("English")}
@@ -316,7 +487,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   as="a"
                   href="/change_language/ceb"
                   className={locale === "ceb" ? "active" : ""}
-                  code='event.preventDefault(); changeLanguage("/change_language/ceb")'
+                  onAction={(e) => { e.preventDefault(); change_language("/change_language/ceb"); }}
                 >
                   <img src="/static/images/ph_flag.webp" alt="Cebuano" className="flag-icon" />
                   {t("Cebuano")}
@@ -325,7 +496,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   as="a"
                   href="/change_language/fil_PH"
                   className={locale === "fil_PH" ? "active" : ""}
-                  code='event.preventDefault(); changeLanguage("/change_language/fil_PH")'
+                  onAction={(e) => { e.preventDefault(); change_language("/change_language/fil_PH"); }}
                 >
                   <img src="/static/images/ph_flag.webp" alt="Tagalog" className="flag-icon" />
                   {t("Tagalog")}

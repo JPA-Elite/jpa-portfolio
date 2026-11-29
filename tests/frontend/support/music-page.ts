@@ -184,10 +184,7 @@ export const select_track = async (page: Page, index = 0) => {
 };
 
 export const active_track_id = (page: Page) => {
-  return page.evaluate(() => {
-    const button = document.querySelector(".music-item.active .like-btn");
-    return (button as HTMLElement | null)?.dataset.musicId ?? null;
-  });
+  return page.locator(".music-item.active .like-btn").getAttribute("data-music-id");
 };
 
 export const track_title = async (page: Page, index = 0): Promise<string> => {

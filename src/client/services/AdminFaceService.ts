@@ -1,12 +1,14 @@
 import { AdminFaceRepository } from "../repositories/AdminFaceRepository.js";
+import type { IAdminFaceRepository } from "../interfaces/IAdminFaceRepository.js";
 
 export class AdminFaceService {
+    private repository: IAdminFaceRepository;
+
     constructor() {
-        /** @type {import("../interfaces/IAdminFaceRepository.js").IAdminFaceRepository} */
         this.repository = new AdminFaceRepository();
     }
 
-    async register(frames) {
+    async register(frames: string[]): Promise<unknown> {
         try {
             return this.toPayload(await this.repository.register(frames), "Failed to register face.");
         } catch (error) {
@@ -15,7 +17,7 @@ export class AdminFaceService {
         }
     }
 
-    async verify(frames) {
+    async verify(frames: string[]): Promise<unknown> {
         try {
             return this.toPayload(await this.repository.verify(frames), "Failed to verify face.");
         } catch (error) {
@@ -24,10 +26,10 @@ export class AdminFaceService {
         }
     }
 
-    toPayload(result, fallback) {
-        if (!result.ok || !result.data || result.data.ok !== true) {
-            const message = (result.data && result.data.message) || fallback;
-            throw new Error(message);
+    private toPayload(result: { ok?: boolean; status?: number; data?: unknown }, fallback: string): unknown {
+        if (!result.ok || !result.data || (result.data as Record<string, unknown>)?.ok !== true) {
+            const message = (result.data && (result.data as Record<string, unknown>).message) || fallback;
+            throw new Error(String(message));
         }
 
         return result.data;

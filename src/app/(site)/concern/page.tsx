@@ -16,7 +16,6 @@ export default async function ConcernPage() {
       pathname="/concern"
       site={ctx.site}
       locale={ctx.locale}
-      t={ctx.t}
       seo={ctx.seo}
     >
       <section id="concern">

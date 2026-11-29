@@ -38,33 +38,46 @@ describe("styles_for_page", () => {
 });
 
 describe("scripts_for_page", () => {
+  const config = {
+    routes: {},
+    default: "sample",
+    common: { js: ["js/utils.js", { src: "js/components/widget.js", module: true }] },
+    admin_common: { js: [] },
+    pages: {
+      sample: {
+        js: ["js/pages/sample.js", { src: "js/pages/sample-module.js", module: true }],
+      },
+    },
+  };
+
   it("appends page scripts after common scripts", () => {
-    const config = read_bundle_config();
-    const scripts = scripts_for_page(config, "gallery");
-    const sources = scripts.map((entry) => entry.src);
-    expect(sources.slice(-2)).toEqual(["js/components/searchbar.js", "js/pages/gallery.js"]);
-    expect(sources[0]).toBe("js/spinners/loading_spinner.js");
+    const sources = scripts_for_page(config, "sample").map((entry) => entry.src);
+    expect(sources).toEqual([
+      "js/utils.js",
+      "js/components/widget.js",
+      "js/pages/sample.js",
+      "js/pages/sample-module.js",
+    ]);
   });
 
   it("marks module scripts", () => {
-    const config = read_bundle_config();
-    const scripts = scripts_for_page(config, "gallery");
-    expect(scripts.find((entry) => entry.src === "js/pages/gallery.js")?.module).toBe(true);
-    expect(scripts.find((entry) => entry.src === "js/components/searchbar.js")?.module).toBe(false);
-    expect(scripts.find((entry) => entry.src === "js/components/chatbox.js")?.module).toBe(true);
+    const scripts = scripts_for_page(config, "sample");
+    expect(scripts.find((entry) => entry.src === "js/pages/sample-module.js")?.module).toBe(true);
+    expect(scripts.find((entry) => entry.src === "js/utils.js")?.module).toBe(false);
+    expect(scripts.find((entry) => entry.src === "js/components/widget.js")?.module).toBe(true);
   });
 
   it("keeps vendor scripts in place", () => {
-    const config = read_bundle_config();
-    const sources = scripts_for_page(config, "vlog").map((entry) => entry.src);
+    const real = read_bundle_config();
+    const sources = scripts_for_page(real, "vlog").map((entry) => entry.src);
     expect(sources).toContain("js/plyr/plyr.js");
   });
 
   it("lists every page key", () => {
-    const config = read_bundle_config();
-    expect(page_keys(config)).toContain("basic");
-    expect(page_keys(config)).toContain("gallery");
-    expect(new Set(page_keys(config)).size).toBe(page_keys(config).length);
+    const real = read_bundle_config();
+    expect(page_keys(real)).toContain("basic");
+    expect(page_keys(real)).toContain("gallery");
+    expect(new Set(page_keys(real)).size).toBe(page_keys(real).length);
   });
 });
 

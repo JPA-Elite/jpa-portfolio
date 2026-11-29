@@ -15,7 +15,6 @@ export default async function NotFound() {
       pathname="/404"
       site={ctx.site}
       locale={ctx.locale}
-      t={ctx.t}
       seo={ctx.seo}
     >
       <section id="not-found">

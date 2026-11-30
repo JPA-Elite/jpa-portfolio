@@ -11,6 +11,8 @@ for (const [key, value] of Object.entries(process.env)) {
 }
 web_server_env.PLAYWRIGHT_PORT = String(port);
 web_server_env.PLAYWRIGHT_SESSION_SECRET = "playwright-test-secret";
+web_server_env.SECRET_KEY = "playwright-test-secret";
+web_server_env.FLASK_SECRET_KEY = "playwright-test-secret";
 
 if (process.env.PLAYWRIGHT_HCAPTCHA !== "0") {
   web_server_env.HCAPTCHA_ENABLED = "true";

@@ -23,6 +23,9 @@ export const MongoCollections = {
   BUILT_APP_LIKES: "built_app_likes",
   BOOKING_REQUESTS: "booking_requests",
   USER_NAMES: "user_names",
+  REVOKED_SESSIONS: "revoked_sessions",
+  ADMIN_SESSIONS: "admin_sessions",
+  RATE_LIMITS: "rate_limits",
 } as const;
 
 export type MongoCollectionName =

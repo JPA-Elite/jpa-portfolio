@@ -16,7 +16,12 @@ vi.mock("@/security/session", () => ({
   },
 }));
 
-import { LOGIN_ACCESS_ERROR, PERMISSION_ACCESS_PAGE_ERROR } from "@/constants/messages";
+import {
+  FACE_VERIFICATION_REQUIRED_ERROR,
+  LOGIN_ACCESS_ERROR,
+  NOT_AUTHENTICATED_ERROR,
+  PERMISSION_ACCESS_PAGE_ERROR,
+} from "@/constants/messages";
 import {
   ADMIN_FACE_PATH,
   ADMIN_LOGIN_PATH,
@@ -67,6 +72,51 @@ describe("admin_login_required", () => {
     expect(flash_messages(response)).toEqual([
       { message: PERMISSION_ACCESS_PAGE_ERROR, category: "danger" },
     ]);
+  });
+
+  it("returns 401 JSON for unauthenticated admin API calls", async () => {
+    const handler = vi.fn(async () => new Response("ok"));
+
+    const response = await admin_login_required(
+      new Request("http://localhost/admin/api/music-list"),
+      handler,
+    );
+
+    expect(handler).not.toHaveBeenCalled();
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ ok: false, message: NOT_AUTHENTICATED_ERROR });
+  });
+
+  it("returns 403 JSON for authenticated non-admin API calls", async () => {
+    state.session.values = { user_id: "user-1", role: "user" };
+
+    const response = await admin_login_required(
+      new Request("http://localhost/admin/api/music-list"),
+      async () => new Response("ok"),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      ok: false,
+      message: PERMISSION_ACCESS_PAGE_ERROR,
+    });
+  });
+
+  it("returns 403 JSON for admin API calls before face verification", async () => {
+    state.session.values = { user_id: "admin-1", role: "admin" };
+
+    const response = await admin_login_required(
+      new Request("http://localhost/admin/api/music-list"),
+      async () => new Response("ok"),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      ok: false,
+      message: FACE_VERIFICATION_REQUIRED_ERROR,
+      reason: "face_verification_required",
+    });
+    expect(state.session.save).not.toHaveBeenCalled();
   });
 
   it("sends unverified admins to the face recognition gate", async () => {

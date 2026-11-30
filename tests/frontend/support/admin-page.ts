@@ -31,7 +31,7 @@ export const open_admin_page = async (
   await page.context().addCookies([
     {
       name: admin_cookie_name,
-      value: signed_session_cookie(
+      value: await signed_session_cookie(
         admin_session_data({ face_verified: options.face_verified ?? true }),
       ),
       url: base,

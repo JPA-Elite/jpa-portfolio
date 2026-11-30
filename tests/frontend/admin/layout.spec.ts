@@ -4,6 +4,7 @@ import {
   expect_theme,
   open_admin_page,
 } from "../support/admin-page";
+import { admin_cookie_name } from "../support/admin-session";
 
 const NAV_PAGES = [
   "/admin/dashboard",
@@ -123,6 +124,25 @@ test.describe("Admin layout", () => {
       "You have been logged out successfully.",
     );
     await expect(page.locator('input[name="username"]')).toBeVisible();
+  });
+
+  test("revokes the admin session token on logout", async ({ page }) => {
+    await open_admin_page(page, "/admin/dashboard");
+    const cookie = (await page.context().cookies()).find(
+      (item) => item.name === admin_cookie_name,
+    );
+    expect(cookie).toBeTruthy();
+
+    await page.goto("/admin/logout", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/admin\/login$/);
+
+    const origin = new URL(page.url()).origin;
+    await page.context().addCookies([
+      { name: admin_cookie_name, value: cookie!.value, url: origin },
+    ]);
+    const response = await page.request.get("/admin/api/music-list");
+
+    expect(response.status()).toBe(401);
   });
 
   test("opens and closes the sidebar on mobile", async ({ page }) => {

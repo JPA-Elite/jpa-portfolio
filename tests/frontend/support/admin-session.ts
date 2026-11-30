@@ -15,7 +15,7 @@ export const admin_session_data = (overrides: AdminSessionData = {}): AdminSessi
   };
 };
 
-export const signed_session_cookie = (data: AdminSessionData): string => {
+export const signed_session_cookie = async (data: AdminSessionData): Promise<string> => {
   process.env.SECRET_KEY = PLAYWRIGHT_SESSION_SECRET;
   return encode_session(data);
 };

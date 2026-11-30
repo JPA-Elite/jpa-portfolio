@@ -21,6 +21,35 @@ interface OtpEmailResponse {
   message?: string;
 }
 
+interface AdminSessionItem {
+  jti: string;
+  username: string;
+  ip: string;
+  user_agent: string;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  current: boolean;
+}
+
+interface SessionsResponse {
+  ok?: boolean;
+  message?: string;
+  sessions?: AdminSessionItem[];
+  current?: boolean;
+}
+
+function format_session_time(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleString();
+}
+
+function shorten_user_agent(value: string): string {
+  if (!value) return "Unknown device";
+  return value.length > 80 ? `${value.slice(0, 77)}...` : value;
+}
+
 declare global {
   interface Window {
     notify: (message: string, type?: string, options?: Record<string, unknown>) => void;
@@ -61,6 +90,10 @@ export function SettingsPanel({
   const [otpError, setOtpError] = useState("");
   const [otpStatus, setOtpStatus] = useState<{ message: string; type: string } | null>(null);
 
+  const [sessions, setSessions] = useState<AdminSessionItem[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [revokingJti, setRevokingJti] = useState("");
+
   useEffect(() => {
     let cancelled = false;
     const startedAt = Date.now();
@@ -96,6 +129,56 @@ export function SettingsPanel({
       cancelled = true;
     };
   }, []);
+
+  const loadSessions = useCallback(async () => {
+    try {
+      const response = await fetch("/admin/api/sessions", {
+        credentials: "include",
+      });
+      const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
+      if (response.ok && payload?.ok === true) {
+        setSessions(payload.sessions ?? []);
+      }
+    } catch {
+      setSessions([]);
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSessions();
+  }, [loadSessions]);
+
+  const revokeSession = useCallback(
+    async (session: AdminSessionItem) => {
+      setRevokingJti(session.jti);
+      try {
+        const response = await fetch(`/admin/api/delete-session/${encodeURIComponent(session.jti)}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
+
+        if (!response.ok || payload?.ok !== true) {
+          window.notify(payload?.message || "Failed to revoke session.", "error");
+          return;
+        }
+
+        window.notify("Session revoked.", "success");
+        if (payload?.current) {
+          window.location.assign("/admin/login");
+          return;
+        }
+        setSessions((current) => current.filter((item) => item.jti !== session.jti));
+      } catch {
+        window.notify("Something went wrong while revoking the session.", "error");
+      } finally {
+        setRevokingJti("");
+      }
+    },
+    [],
+  );
 
   const handleImageChange = useCallback(() => {
     const file = profileImageRef.current?.files?.[0];
@@ -428,6 +511,86 @@ export function SettingsPanel({
                     value.
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <div className="card mt-4 shadow-sm">
+              <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 admin-table-toolbar">
+                <h3 className="card-title mb-0">
+                  <i className="bi bi-shield-lock me-2" />
+                  Active Sessions
+                </h3>
+                <button
+                  id="refreshSessionsBtn"
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm ms-auto"
+                  disabled={sessionsLoading}
+                  onClick={() => void loadSessions()}
+                >
+                  <i className="bi bi-arrow-clockwise me-2" />
+                  Refresh
+                </button>
+              </div>
+
+              <div className="card-body">
+                <p className="text-muted">
+                  Sessions created by signing in with a password. Revoke any session you do not
+                  recognize.
+                </p>
+
+                <div className="table-responsive">
+                  <table id="sessionsTable" className="table table-striped table-hover align-middle">
+                    <thead>
+                      <tr>
+                        <th scope="col">Device</th>
+                        <th scope="col">IP address</th>
+                        <th scope="col">Signed in</th>
+                        <th scope="col">Expires</th>
+                        <th scope="col" className="text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sessions.map((session) => (
+                        <tr key={session.jti} className="session-row" data-jti={session.jti}>
+                          <td>
+                            <span className="d-inline-block text-truncate" style={{ maxWidth: "320px" }}>
+                              {shorten_user_agent(session.user_agent)}
+                            </span>
+                            {session.current ? (
+                              <span className="badge text-bg-success ms-2">This device</span>
+                            ) : null}
+                          </td>
+                          <td>{session.ip || "-"}</td>
+                          <td>{format_session_time(session.created_at)}</td>
+                          <td>{format_session_time(session.expires_at)}</td>
+                          <td className="text-end">
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm revoke-session-btn"
+                              data-jti={session.jti}
+                              disabled={revokingJti === session.jti}
+                              onClick={() => void revokeSession(session)}
+                            >
+                              {revokingJti === session.jti ? "Revoking..." : "Revoke"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {sessionsLoading ? (
+                  <div id="sessionsLoading" className="text-muted">
+                    Loading sessions...
+                  </div>
+                ) : null}
+
+                {!sessionsLoading && sessions.length === 0 ? (
+                  <div id="sessionsEmpty" className="text-muted">
+                    No active sessions.
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

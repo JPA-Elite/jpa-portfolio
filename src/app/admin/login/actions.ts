@@ -9,7 +9,9 @@ import { AdminLoginSecurity } from "@/security/admin_login";
 import { get_request_ip } from "@/security/ddos_guard";
 import { set_flash } from "@/security/flash";
 import { verify_hcaptcha } from "@/security/hcaptcha";
+import { SESSION_MAX_AGE_SECONDS } from "@/security/jwt";
 import { SessionStore } from "@/security/session";
+import { register_session } from "@/security/session_registry";
 import { envInt } from "@/core/configurations";
 
 const NONCE_COOKIE = "admin_login_nonce";
@@ -114,6 +116,15 @@ export async function loginAction(formData: FormData): Promise<void> {
     session.set("_remember_me", true);
   }
   await session.save();
+
+  await register_session({
+    jti: session.jti,
+    user_id: String(user.id ?? ""),
+    username: String(user.username || username),
+    ip,
+    user_agent: header_map["user-agent"] ?? "",
+    expires_at: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
+  });
 
   security.record_success(username);
   redirect("/admin/login");

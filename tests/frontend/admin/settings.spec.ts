@@ -183,6 +183,73 @@ test.describe("Admin settings", () => {
     await expect(toast_message(page)).toContainText("Unable to save OTP email.");
   });
 
+  test("lists active sessions and revokes one", async ({ page }) => {
+    let sessions = [
+      {
+        jti: "jti-current",
+        username: "playwright-admin",
+        ip: "127.0.0.1",
+        user_agent: "Playwright current device",
+        created_at: new Date().toISOString(),
+        last_seen_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        current: true,
+      },
+      {
+        jti: "jti-other",
+        username: "playwright-admin",
+        ip: "10.0.0.2",
+        user_agent: "Playwright other device",
+        created_at: new Date().toISOString(),
+        last_seen_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        current: false,
+      },
+    ];
+    let revoked_url = "";
+
+    await install_mocks(page);
+    await page.route("**/admin/api/sessions", async (route) => {
+      await json(route, { ok: true, sessions });
+    });
+    await page.route("**/admin/api/delete-session/**", async (route) => {
+      revoked_url = route.request().url();
+      sessions = sessions.filter((session) => !revoked_url.endsWith(session.jti));
+      await json(route, { ok: true, current: false });
+    });
+
+    await open_admin_page(page, PAGE_PATH);
+    await expect(page.locator("#otpEmailInput")).toBeVisible();
+    await expect(page.locator(".session-row")).toHaveCount(2);
+    await expect(page.locator('.session-row[data-jti="jti-current"]')).toContainText(
+      "This device",
+    );
+
+    await page.locator('.revoke-session-btn[data-jti="jti-other"]').click();
+
+    await expect(page.locator(".session-row")).toHaveCount(1);
+    await expect(toast_message(page)).toContainText("Session revoked.");
+    expect(revoked_url).toContain("jti-other");
+  });
+
+  test("redirects to login when an admin API returns 401", async ({ page }) => {
+    await install_mocks(page);
+    await page.route("**/admin/api/sessions", async (route) => {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: false, message: "Not authenticated" }),
+      });
+    });
+
+    await open_admin_page(page, PAGE_PATH);
+
+    await expect(page.locator(".toast-item.toast-warning .toast-message").last()).toContainText(
+      "Your session expired. Please log in again.",
+    );
+    await expect(page).not.toHaveURL(/\/admin\/settings$/, { timeout: 6000 });
+  });
+
   test("keeps the settings layout usable on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open_settings(page);

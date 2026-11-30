@@ -40,7 +40,7 @@ Routes (src/app/**/page.tsx, route.ts)
 - `src/lib/mongodb.ts` owns the pooled client; `src/lib/cache.ts` is the process-local cache.
 - Shared page shell: `src/components/site/SitePage.tsx` (SEO, page CSS/JS bundles, header/footer, modals, chatbox). Page context comes from `src/lib/page-context.ts`.
 - Host/domain routing and path classification live in `src/site/domains.ts`; the Edge middleware in `src/middleware.ts` applies redirects and forwards `x-pathname`.
-- Admin auth uses `src/security/middleware.ts` + session cookies (`src/security/session.ts`); OTP and face verification are optional extra layers.
+- Admin auth uses `src/security/middleware.ts` + session cookies (`src/security/session.ts`); the cookie is an HS256 JWT signed with `SECRET_KEY` (`src/security/jwt.ts`), verified and enforced for `/admin/*` in the Edge middleware (`src/middleware.ts`); OTP and face verification are extra layers checked in the guard and layout. Logout and password changes revoke tokens through the `revoked_sessions` collection (`src/security/session_revocation.ts`); logins are tracked in `admin_sessions` (`src/security/session_registry.ts`) and listed/revoked from Admin Settings; admin APIs are rate limited per user in the shared `rate_limits` collection (`src/security/admin_api_guard.ts`).
 
 ## Static assets and bundles
 

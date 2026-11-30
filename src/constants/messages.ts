@@ -1,6 +1,9 @@
 export const SITE_NOT_AVAILABLE_MSG = "You cannot access this site for now";
 export const LOGIN_ACCESS_ERROR = "Please log in to access this page.";
 export const PERMISSION_ACCESS_PAGE_ERROR = "You do not have permission to access this page.";
+export const NOT_AUTHENTICATED_ERROR = "Not authenticated";
+export const FACE_VERIFICATION_REQUIRED_ERROR = "Face verification required.";
+export const ADMIN_API_RATE_LIMIT_ERROR = "Too many admin API requests. Please slow down.";
 export const CAPTCHA_VERIFICATION_ERROR = "Captcha verification failed. Please try again.";
 export const UNAUTHORIZED_ACCESS_ERROR = "Unauthorized access";
 export const LOGOUT_SUCCESS_MSG = "You have been logged out successfully.";

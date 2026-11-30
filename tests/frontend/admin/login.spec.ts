@@ -4,6 +4,11 @@ import {
   ADMIN_USERNAME,
   open_admin_page,
 } from "../support/admin-page";
+import {
+  admin_cookie_name,
+  admin_session_data,
+  signed_session_cookie,
+} from "../support/admin-session";
 
 const LOGIN_PATH = "/admin/login";
 
@@ -145,6 +150,55 @@ test.describe("Admin login", () => {
     await page.goto(LOGIN_PATH, { waitUntil: "domcontentloaded" });
     await page.locator("#remember").check();
     await expect(page.locator("#remember")).toBeChecked();
+  });
+
+  test("returns 401 JSON from admin APIs without a session", async ({ page }) => {
+    const response = await page.request.get("/admin/api/music-list");
+
+    expect(response.status()).toBe(401);
+    expect(await response.json()).toEqual({ ok: false, message: "Not authenticated" });
+  });
+
+  test("returns 403 JSON from admin APIs before face verification", async ({ page }) => {
+    const base =
+      process.env.PLAYWRIGHT_BASE_URL ??
+      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    await page.context().addCookies([
+      {
+        name: admin_cookie_name,
+        value: await signed_session_cookie(admin_session_data({ face_verified: false })),
+        url: base,
+      },
+    ]);
+
+    const response = await page.request.get("/admin/api/music-list");
+
+    expect(response.status()).toBe(403);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      reason: "face_verification_required",
+    });
+  });
+
+  test("sends password-authenticated admins to the face gate", async ({ page }) => {
+    await open_admin_page(page, "/admin/dashboard", { face_verified: false });
+
+    await expect(page).toHaveURL(/\/admin\/face-recognition$/);
+    await expect(page.locator(".app-content-header h3")).toHaveText("Face Recognition");
+  });
+
+  test("rejects a forged session token", async ({ page }) => {
+    const base =
+      process.env.PLAYWRIGHT_BASE_URL ??
+      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    const [header, payload] = (await signed_session_cookie(admin_session_data())).split(".");
+    const forged = `${header}.${payload}.${"A".repeat(43)}`;
+
+    await page.context().addCookies([{ name: admin_cookie_name, value: forged, url: base }]);
+    await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });
+
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page.getByPlaceholder("Username")).toBeVisible();
   });
 
   test("redirects an authenticated admin away from the login page", async ({ page }) => {

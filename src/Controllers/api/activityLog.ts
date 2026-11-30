@@ -1,5 +1,6 @@
 import { ActivityLogService } from "@/Services/ActivityLogService";
 import { ActivityLogRepository } from "@/Repositories/ActivityLogRepository";
+import { enforce_admin_api_rate_limit } from "@/security/admin_api_guard";
 import { admin_login_required, type AdminHandler } from "@/security/middleware";
 import { SessionStore } from "@/security/session";
 
@@ -60,6 +61,12 @@ export async function with_admin(
   handler: AdminHandler,
 ): Promise<Response> {
   return admin_login_required(request, async (req, session) => {
+    const identity = String(session.get("user_id") ?? "anonymous");
+    const limited = await enforce_admin_api_rate_limit(identity);
+    if (limited) {
+      return limited;
+    }
+
     const response = await handler(req, session);
     await log_admin_activity(req, response, session);
     return response;

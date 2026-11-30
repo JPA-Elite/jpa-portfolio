@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { useAdminAvatar } from "@/components/admin/AdminAvatarContext";
 
@@ -51,19 +52,27 @@ function write_storage(key: string, value: string): void {
   }
 }
 
+function normalize_path(value: string): string {
+  const [path] = value.split(/[?#]/);
+  const trimmed = path.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
 export function AdminShell({
   username,
   avatar,
-  pathname,
   children,
 }: {
   username: string;
   avatar: string;
-  pathname: string;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const [pending_path, set_pending_path] = useState<string | null>(null);
+  const active_path = normalize_path(pending_path ?? pathname);
   const sidebarRef = useRef<HTMLElement>(null);
   const [theme, setTheme] = useState<Theme>("light");
+  const [theme_ready, set_theme_ready] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -92,6 +101,7 @@ export function AdminShell({
     const storedTheme = read_storage(THEME_STORAGE_KEY);
     const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
     setTheme(storedTheme === "dark" || storedTheme === "light" ? storedTheme : prefersDark ? "dark" : "light");
+    set_theme_ready(true);
 
     const mobile = window.innerWidth < MOBILE_BREAKPOINT;
     const storedCollapsed = read_storage(SIDEBAR_STORAGE_KEY) === "true";
@@ -126,9 +136,23 @@ export function AdminShell({
   }, [sync_from_body]);
 
   useEffect(() => {
+    set_pending_path(null);
+    document
+      .querySelectorAll("#navigation .nav-item.menu-open")
+      .forEach((item) => item.classList.remove("menu-open"));
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pending_path) return;
+    const timer = window.setTimeout(() => set_pending_path(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [pending_path]);
+
+  useEffect(() => {
+    if (!theme_ready) return;
     document.documentElement.setAttribute("data-bs-theme", theme);
     sidebarRef.current?.setAttribute("data-bs-theme", theme);
-  }, [theme]);
+  }, [theme, theme_ready]);
 
   const toggleTheme = useCallback(() => {
     setTheme((current) => {
@@ -265,7 +289,7 @@ export function AdminShell({
         ref={sidebarRef}
         id="adminSidebar"
         className="app-sidebar bg-body-secondary"
-        data-bs-theme={theme}
+        data-bs-theme={theme_ready ? theme : undefined}
         onMouseOver={(event) => {
           const link = (event.target as HTMLElement).closest<HTMLElement>("[data-sidebar-tooltip]");
           if (link) show_tooltip(link, link.dataset.sidebarTooltip);
@@ -302,8 +326,9 @@ export function AdminShell({
                 <li key={href} className="nav-item">
                   <AdminNavLink
                     href={href}
-                    className={`nav-link ${pathname === href ? "active" : ""}`}
+                    className={`nav-link ${active_path === normalize_path(href) ? "active" : ""}`}
                     tooltip={label}
+                    onNavigate={set_pending_path}
                   >
                     <i className={`nav-icon bi ${icon}`} />
                     <p>{label}</p>
@@ -315,8 +340,9 @@ export function AdminShell({
                 <li key={href} className="nav-item">
                   <AdminNavLink
                     href={href}
-                    className={`nav-link ${pathname === href ? "active" : ""}`}
+                    className={`nav-link ${active_path === normalize_path(href) ? "active" : ""}`}
                     tooltip={label}
+                    onNavigate={set_pending_path}
                   >
                     <i className={`nav-icon bi ${icon}`} />
                     <p>{label}</p>
@@ -328,8 +354,9 @@ export function AdminShell({
                 <li key={href} className="nav-item">
                   <AdminNavLink
                     href={href}
-                    className={`nav-link ${pathname === href ? "active" : ""}`}
+                    className={`nav-link ${active_path === normalize_path(href) ? "active" : ""}`}
                     tooltip={label}
+                    onNavigate={set_pending_path}
                   >
                     <i className={`nav-icon bi ${icon}`} />
                     <p>{label}</p>
@@ -359,7 +386,7 @@ export function AdminShell({
       </aside>
 
       <main className="app-main">
-        <div id="adminPageRoot" key={pathname}>
+        <div id="adminPageRoot">
           {children}
         </div>
       </main>
@@ -378,7 +405,7 @@ export function AdminShell({
       <div
         id="adminMiniSidebarTooltip"
         role="tooltip"
-        data-bs-theme={theme}
+        data-bs-theme={theme_ready ? theme : undefined}
         style={{
           position: "fixed",
           zIndex: 100000,

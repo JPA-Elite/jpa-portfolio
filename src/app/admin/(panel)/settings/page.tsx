@@ -41,10 +41,7 @@ export default async function AdminSettingsPage() {
   return (
     <AdminPage
       page_key="admin_settings"
-      pathname="/admin/settings"
       title="Admin | Settings"
-      username={admin.username}
-      avatar={admin.avatar}
       messages={admin.messages}
       head={<style dangerouslySetInnerHTML={{ __html: OTP_SKELETON_STYLES }} />}
     >

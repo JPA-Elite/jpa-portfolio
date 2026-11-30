@@ -1,21 +1,18 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { FaceRecognitionPanel } from "@/components/admin/FaceRecognitionPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminFaceRecognitionPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_face_recognition"
-      pathname="/admin/face-recognition"
       title="Admin | Face Recognition"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
     >
       <div className="app-content-header">
         <div className="container-fluid">

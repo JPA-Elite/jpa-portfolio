@@ -1,7 +1,7 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { DashboardPanel } from "@/components/admin/DashboardPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -30,16 +30,13 @@ function Breadcrumb() {
 }
 
 export default async function AdminDashboardPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_dashboard"
-      pathname="/admin/dashboard"
       title="Admin | Dashboard"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
     >
       <Breadcrumb />
       <DashboardPanel />

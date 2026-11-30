@@ -1,21 +1,18 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { GalleryPanel } from "@/components/admin/GalleryPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminGalleryPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_gallery"
-      pathname="/admin/gallery"
       title="Admin | Gallery"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
     >
       <div className="app-content-header">
         <div className="container-fluid">

@@ -1,7 +1,7 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { BuiltAppsPanel } from "@/components/admin/BuiltAppsPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -130,16 +130,13 @@ const BUILT_APP_STYLES = `
 `;
 
 export default async function AdminBuiltAppsPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_built_apps"
-      pathname="/admin/built-apps"
       title="Admin | Built Apps"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
       head={<style dangerouslySetInnerHTML={{ __html: BUILT_APP_STYLES }} />}
     >
       <div className="app-content-header">

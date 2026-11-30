@@ -1,7 +1,7 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { BookingRequestsPanel } from "@/components/admin/BookingRequestsPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +12,13 @@ const MESSAGE_STYLES = `
 `;
 
 export default async function AdminBookingRequestsPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_booking_requests"
-      pathname="/admin/booking-requests"
       title="Admin | Booking Requests"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
       head={<style dangerouslySetInnerHTML={{ __html: MESSAGE_STYLES }} />}
     >
       <div className="app-content-header">

@@ -1,21 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 
 export function AdminNavLink({
   href,
   className,
   tooltip,
+  onNavigate,
   children,
 }: {
   href: string;
   className?: string;
   tooltip?: string;
+  onNavigate?: (href: string) => void;
   children: ReactNode;
 }) {
-  const router = useRouter();
-
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0) {
       return;
@@ -23,14 +23,21 @@ export function AdminNavLink({
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-
-    event.preventDefault();
-    router.push(href);
+    onNavigate?.(href);
+    if (event.detail > 0) {
+      event.currentTarget.blur();
+    }
   };
 
   return (
-    <a href={href} className={className} onClick={handleClick} data-sidebar-tooltip={tooltip}>
+    <Link
+      href={href}
+      prefetch
+      className={className}
+      data-sidebar-tooltip={tooltip}
+      onClick={handleClick}
+    >
       {children}
-    </a>
+    </Link>
   );
 }

@@ -1,7 +1,7 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { CompanyRoadmapsPanel } from "@/components/admin/CompanyRoadmapsPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -55,16 +55,13 @@ const ROADMAP_STYLES = `
 `;
 
 export default async function AdminCompanyRoadmapsPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_company_roadmaps"
-      pathname="/admin/company-roadmaps"
       title="Admin | Company Roadmaps"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
       head={<style dangerouslySetInnerHTML={{ __html: ROADMAP_STYLES }} />}
     >
       <div className="app-content-header">

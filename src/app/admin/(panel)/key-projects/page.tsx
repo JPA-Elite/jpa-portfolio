@@ -1,7 +1,7 @@
 import { AdminPage } from "@/components/admin/AdminPage";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { KeyProjectsPanel } from "@/components/admin/KeyProjectsPanel";
-import { get_admin_context } from "@/lib/admin-context";
+import { read_flashes } from "@/security/flash";
 
 export const dynamic = "force-dynamic";
 
@@ -36,16 +36,13 @@ const KEY_PROJECT_STYLES = `
 `;
 
 export default async function AdminKeyProjectsPage() {
-  const admin = await get_admin_context();
+  const messages = await read_flashes();
 
   return (
     <AdminPage
       page_key="admin_key_projects"
-      pathname="/admin/key-projects"
       title="Admin | Key Projects"
-      username={admin.username}
-      avatar={admin.avatar}
-      messages={admin.messages}
+      messages={messages}
       head={<style dangerouslySetInnerHTML={{ __html: KEY_PROJECT_STYLES }} />}
     >
       <div className="app-content-header">

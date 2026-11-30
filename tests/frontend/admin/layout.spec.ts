@@ -37,6 +37,41 @@ test.describe("Admin layout", () => {
     }
   });
 
+  test("highlights the clicked sidebar link before the page finishes loading", async ({ page }) => {
+    await page.route(/\/admin\/gallery\?_rsc=/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await open_admin_page(page, "/admin/dashboard");
+
+    await page.locator('#adminSidebar a.nav-link[href="/admin/gallery"]').click();
+
+    await expect(page.locator("#navigation a.nav-link.active")).toHaveAttribute(
+      "href",
+      "/admin/gallery",
+      { timeout: 500 },
+    );
+    await expect(page).toHaveURL(/\/admin\/gallery$/);
+    await expect(page.locator(".app-content-header h3")).toHaveText("Gallery");
+  });
+
+  test("keeps only the current page looking active after leaving a page", async ({ page }) => {
+    await open_admin_page(page, "/admin/dashboard");
+    await page.locator('#adminSidebar a.nav-link[href="/admin/gallery"]').click();
+    await expect(page).toHaveURL(/\/admin\/gallery$/);
+
+    await page.locator('.app-header a.nav-link[href="/admin/dashboard"]').click();
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    await page.mouse.move(900, 700);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLAnchorElement>("#navigation a.nav-link"))
+        .filter((link) => getComputedStyle(link).backgroundColor !== "rgba(0, 0, 0, 0)")
+        .map((link) => link.getAttribute("href")),
+    );
+    expect(painted).toEqual(["/admin/dashboard"]);
+  });
+
   test("collapses the sidebar and remembers the collapsed state", async ({ page }) => {
     await open_admin_page(page, "/admin/dashboard");
     const body = page.locator("body");
@@ -103,6 +138,56 @@ test.describe("Admin layout", () => {
     await expect
       .poll(() => page.evaluate(() => localStorage.getItem("admin.theme")))
       .toBe("light");
+  });
+
+  test("keeps the dark theme while navigating between admin pages", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("admin.theme", "dark");
+    });
+    await open_admin_page(page, "/admin/dashboard");
+    await expect_theme(page, "dark");
+
+    await page.evaluate(() => {
+      const log: string[] = [];
+      (window as unknown as { themeLog: string[] }).themeLog = log;
+      new MutationObserver(() => {
+        log.push(document.documentElement.getAttribute("data-bs-theme") ?? "");
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
+    });
+
+    await page.locator('#adminSidebar a[href="/admin/gallery"]').click();
+
+    await expect(page).toHaveURL(/\/admin\/gallery$/);
+    await expect(page.locator(".app-content").first()).toBeVisible();
+    await expect_theme(page, "dark");
+
+    const theme_log = await page.evaluate(
+      () => (window as unknown as { themeLog: string[] }).themeLog,
+    );
+    expect(theme_log).not.toContain("light");
+  });
+
+  test("keeps the admin shell mounted while navigating between admin pages", async ({ page }) => {
+    await open_admin_page(page, "/admin/dashboard");
+    await page.evaluate(() => {
+      document.querySelector("#adminSidebar")?.setAttribute("data-probe", "original");
+      (window as unknown as { sidebarDetached: boolean }).sidebarDetached = false;
+      new MutationObserver(() => {
+        if (!document.querySelector('#adminSidebar[data-probe="original"]')) {
+          (window as unknown as { sidebarDetached: boolean }).sidebarDetached = true;
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    await page.locator('#adminSidebar a.nav-link[href="/admin/login-attempts"]').click();
+
+    await expect(page).toHaveURL(/\/admin\/login-attempts$/);
+    await expect(page.locator(".app-content-header h3")).toHaveText("Login Attempts");
+    const detached = await page.evaluate(
+      () => (window as unknown as { sidebarDetached: boolean }).sidebarDetached,
+    );
+    expect(detached).toBe(false);
+    await expect(page.locator('#adminSidebar[data-probe="original"]')).toHaveCount(1);
   });
 
   test("opens the user menu and logs out", async ({ page }) => {

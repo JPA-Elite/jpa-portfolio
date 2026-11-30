@@ -5,6 +5,7 @@ import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { FlashToasts } from "@/components/admin/FlashToasts";
 import { OtpVerifyModal } from "@/components/admin/OtpVerifyModal";
+import { ToastHost } from "@/components/site/ToastHost";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { read_flashes } from "@/security/flash";
 import { SessionStore } from "@/security/session";
@@ -95,6 +96,7 @@ export default async function AdminLoginPage({
       <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" />
       <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js" />
       <PageScripts page_key="admin_login" />
+      <ToastHost />
     </>
   );
 }

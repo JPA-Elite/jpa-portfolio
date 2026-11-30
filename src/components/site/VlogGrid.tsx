@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { open_image_modal } from "@/components/site/Overlays";
 
 export type VlogCardData = {
   id: string;
@@ -49,15 +50,6 @@ type PlyrPlayer = {
 
 type PlyrConstructor = new (target: HTMLVideoElement) => PlyrPlayer;
 
-type OpenModal = (
-  file_src: string,
-  title: string,
-  description: string,
-  type: string,
-  enable_comments: boolean,
-  selected_id: string,
-) => void;
-
 const EMPTY_COUNTS: VlogCounts = { like_counts: 0, comment_counts: 0, is_liked: false };
 
 function format_number(value: number): string {
@@ -79,11 +71,6 @@ function normalize_share_url(raw_url: string): string {
   } catch {
     return window.location.href;
   }
-}
-
-function read_open_modal(): OpenModal | null {
-  const fn = (window as unknown as { openModal?: OpenModal }).openModal;
-  return typeof fn === "function" ? fn : null;
 }
 
 function VlogCard({
@@ -173,7 +160,7 @@ function VlogCard({
   }, [share_label, labels.share]);
 
   const open_modal = useCallback(() => {
-    read_open_modal()?.(item.video, item.title, item.description, "imageModal", true, item.id);
+    open_image_modal(item.video, item.title, item.description, "imageModal", true, item.id);
   }, [item]);
 
   const spawn_hearts = useCallback(() => {
@@ -478,12 +465,11 @@ export function VlogGrid({
       return;
     }
     const item = items.find((entry) => entry.id === vlog_id);
-    const open_modal = read_open_modal();
-    if (!item || !open_modal) {
+    if (!item) {
       return;
     }
     opened_ref.current = true;
-    open_modal(item.video, item.title, item.description, "imageModal", true, item.id);
+    open_image_modal(item.video, item.title, item.description, "imageModal", true, item.id);
   }, [items]);
 
   useEffect(() => {

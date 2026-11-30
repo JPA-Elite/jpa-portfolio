@@ -50,6 +50,22 @@ export function AdminConfirmDeleteModal() {
     window.bootstrap?.Modal.getOrCreateInstance(modal).show();
   }, [openToken]);
 
+  const hide = useCallback(() => {
+    const modal = modalRef.current;
+    if (!modal) return;
+    let attempts = 0;
+    const attempt = () => {
+      const instance = window.bootstrap?.Modal.getInstance(modal);
+      if (!instance) return;
+      instance.hide();
+      if (modal.classList.contains("show") && attempts < 20) {
+        attempts += 1;
+        window.setTimeout(attempt, 50);
+      }
+    };
+    attempt();
+  }, []);
+
   const confirm = useCallback(async () => {
     const handler = handlerRef.current;
     setBusy(true);
@@ -58,10 +74,9 @@ export function AdminConfirmDeleteModal() {
     } finally {
       handlerRef.current = null;
       setBusy(false);
-      const modal = modalRef.current;
-      if (modal) window.bootstrap?.Modal.getInstance(modal)?.hide();
+      hide();
     }
-  }, []);
+  }, [hide]);
 
   return (
     <div

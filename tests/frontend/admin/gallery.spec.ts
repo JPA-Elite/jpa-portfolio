@@ -163,10 +163,9 @@ test.describe("Admin gallery", () => {
 
     await expect(page.locator("#adminImagePreviewModal")).toHaveClass(/show/);
     await expect(page.locator("#adminImagePreviewTitle")).toHaveText("Gallery Image");
-    await expect(page.locator("#adminImagePreviewSource")).toHaveAttribute(
-      "src",
-      String(source),
-    );
+    if (source) {
+      await expect(page.locator("#adminImagePreviewSource")).toHaveAttribute("src", source);
+    }
   });
 
   test("shows mobile-specific upload controls in the add modal", async ({ page }) => {

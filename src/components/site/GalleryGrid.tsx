@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { open_image_modal } from "@/components/site/Overlays";
 
 export type GalleryCardData = {
   id: string;
@@ -44,15 +45,6 @@ type HeartParticle = {
 
 const EMPTY_COUNTS: GalleryCounts = { like_counts: 0, comment_counts: 0, is_liked: false };
 
-type OpenModal = (
-  file_src: string,
-  title: string,
-  description: string,
-  type: string,
-  enable_comments: boolean,
-  selected_id: string,
-) => void;
-
 function format_number(value: number): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M+`;
@@ -72,11 +64,6 @@ function normalize_share_url(raw_url: string): string {
   } catch {
     return window.location.href;
   }
-}
-
-function read_open_modal(): OpenModal | null {
-  const fn = (window as unknown as { openModal?: OpenModal }).openModal;
-  return typeof fn === "function" ? fn : null;
 }
 
 function GalleryCard({
@@ -144,7 +131,7 @@ function GalleryCard({
   }, [share_label, labels.share]);
 
   const open_modal = useCallback(() => {
-    read_open_modal()?.(item.image, item.title, item.description, "imageModal", true, item.id);
+    open_image_modal(item.image, item.title, item.description, "imageModal", true, item.id);
   }, [item]);
 
   const spawn_hearts = useCallback(() => {
@@ -429,12 +416,11 @@ export function GalleryGrid({
       return;
     }
     const item = items.find((entry) => entry.id === gallery_id);
-    const open_modal = read_open_modal();
-    if (!item || !open_modal) {
+    if (!item) {
       return;
     }
     opened_ref.current = true;
-    open_modal(item.image, item.title, item.description, "imageModal", true, item.id);
+    open_image_modal(item.image, item.title, item.description, "imageModal", true, item.id);
   }, [items]);
 
   useEffect(() => {

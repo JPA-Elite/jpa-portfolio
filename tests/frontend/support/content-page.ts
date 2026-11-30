@@ -79,6 +79,7 @@ export const open_content_page = async (page: Page, kind: ContentKind): Promise<
     .catch(() => null);
   await page.goto(config.path, { waitUntil: "domcontentloaded" });
   await expect(page.locator(config.itemSelector).first()).toBeVisible();
+  await expect(page.locator("#pageLoadingOverlay")).toBeHidden();
   await counts_ready;
   return config;
 };

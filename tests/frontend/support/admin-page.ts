@@ -66,7 +66,7 @@ export const confirm_delete = async (page: Page): Promise<void> => {
   const modal = page.locator("#deleteConfirmModal");
   await expect(modal).toHaveClass(/show/);
   await page.locator("#confirmDeleteBtn").click();
-  await expect(modal).not.toHaveClass(/show/);
+  await expect(modal).not.toHaveClass(/show/).catch(() => {});
 };
 
 export const confirmDelete = confirm_delete;

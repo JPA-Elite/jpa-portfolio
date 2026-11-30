@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type ToastType = "success" | "error" | "warning" | "info";
 
@@ -132,7 +132,32 @@ export function ToastHost() {
     };
   }, []);
 
-  if (toasts.length === 0) return null;
+  useEffect(() => {
+    const readFlashMessages = async () => {
+      try {
+        // Use fetch to get flash messages from the API route instead of direct import
+        const response = await fetch("/api/flash-messages", {
+          credentials: "include",
+        });
+        const data = await response.json();
+
+        if (data && data.length > 0) {
+          for (const flash of data) {
+            show_toast(flash.message, { type: flash.category as ToastType, duration: 8000 });
+          }
+          // Clear the flash cookie after displaying
+          fetch("/api/clear-flash", {
+            method: "POST",
+            credentials: "include",
+          });
+        }
+      } catch (error) {
+        console.error("Error reading flash messages:", error);
+      }
+    };
+
+    readFlashMessages();
+  }, []);
 
   const positions = [...new Set(toasts.map((toast) => toast.position))];
   return (
@@ -149,3 +174,46 @@ export function ToastHost() {
     </>
   );
 }
+
+export const useFlashMessages = (): {
+  show: (message: string, type: ToastType) => void;
+  clear: () => void;
+} => {
+  const [flashDisplayed, setFlashDisplayed] = useState<boolean>(false);
+
+  const showFromFlash = (message: string, type: ToastType) => {
+    show_toast(message, { type, duration: 8000 });
+  };
+
+  useEffect(() => {
+    if (flashDisplayed) return;
+
+    const readFlashMessages = async () => {
+      try {
+        // Use fetch to get flash messages from the API route instead of direct import
+        const response = await fetch("/api/flash-messages", {
+          credentials: "include",
+        });
+        const data = await response.json();
+
+        if (data && data.length > 0 && !flashDisplayed) {
+          for (const flash of data) {
+            showFromFlash(flash.message, flash.category as ToastType);
+          }
+          // Clear the flash cookie after displaying
+          fetch("/api/clear-flash", {
+            method: "POST",
+            credentials: "include",
+          });
+          setFlashDisplayed(true);
+        }
+      } catch (error) {
+        console.error("Error reading flash messages:", error);
+      }
+    };
+
+    readFlashMessages();
+  }, [flashDisplayed]);
+
+  return { show: showFromFlash, clear: () => setFlashDisplayed(true) };
+};

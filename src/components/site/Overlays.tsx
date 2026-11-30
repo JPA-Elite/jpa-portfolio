@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
 import { DEFAULT_AVATAR_URL, PRESET_AVATARS } from "@/constants/avatars";
 import { Clickable } from "@/components/site/Clickable";
@@ -15,16 +15,52 @@ declare global {
     hideTripleLoading?: () => void;
     openConfirmModal?: (options?: ConfirmModalOptions) => void;
     closeConfirmModal?: () => void;
-    openModal?: (coverImage: unknown, title: unknown, subtitle: unknown, targetModal: unknown, openSlides?: boolean, slidesData?: unknown[], startIndex?: number) => void;
+    openModal?: (coverImage: unknown, title: unknown, subtitle: unknown, targetModal: unknown, openSlides?: boolean, slidesData?: unknown, startIndex?: unknown) => void;
+    closeModal?: () => void;
     openImageGalleryModal?: (items: unknown[], startIndex?: number, meta?: unknown) => void;
     openProjectSlidesModal?: (slides: unknown[], startIndex?: number, meta?: unknown) => void;
     moveImageModalSlide?: (direction?: number) => void;
+    moveSlide?: (direction?: number) => void;
     toggleChatbox?: () => void;
     toggleChatMute?: () => void;
     toggleChatMaximize?: () => void;
     toggleChatOptions?: () => void;
   }
 }
+
+const COMMENTS_PER_PAGE = 100;
+const MAX_COMMENT_LENGTH = 1000;
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+
+const DEFAULT_AVATAR = DEFAULT_AVATAR_URL;
+
+const COMMENT_EMOJIS = ["😀", "😂", "😍", "😎", "🥹", "🔥", "✨", "👏", "❤️", "👍", "🙏", "🎉"];
+
+type CommentItem = {
+  _id: string;
+  author_name: string;
+  text: string;
+  created_at: string | Date;
+  is_own: boolean;
+  is_liked: boolean;
+  liked_ips?: string[];
+  like_count?: number;
+  avatar_url?: string;
+};
+
+type ProfileState = {
+  display_name: string | null;
+  avatar_url: string | null;
+};
+
+type ImageModalState = {
+  open: boolean;
+  src: string;
+  title: string;
+  description: string;
+  enable_comments: boolean;
+  selected_id: string;
+};
 
 function create_visibility_store() {
   let visible = false;
@@ -49,6 +85,117 @@ function create_visibility_store() {
 
 const loading_store = create_visibility_store();
 const triple_loading_store = create_visibility_store();
+
+const CLOSED_IMAGE_MODAL: ImageModalState = {
+  open: false,
+  src: "",
+  title: "",
+  description: "",
+  enable_comments: false,
+  selected_id: "",
+};
+
+let image_modal_state: ImageModalState = CLOSED_IMAGE_MODAL;
+const image_modal_listeners = new Set<() => void>();
+
+function set_image_modal(next: Partial<ImageModalState>): void {
+  image_modal_state = { ...image_modal_state, ...next };
+  for (const listener of image_modal_listeners) listener();
+}
+
+function subscribe_image_modal(listener: () => void): () => void {
+  image_modal_listeners.add(listener);
+  return () => {
+    image_modal_listeners.delete(listener);
+  };
+}
+
+function get_image_modal(): ImageModalState {
+  return image_modal_state;
+}
+
+export function open_image_modal(
+  cover_image: unknown,
+  title: unknown,
+  subtitle: unknown,
+  _target_modal?: unknown,
+  open_slides = false,
+  slides_data: unknown = null,
+): void {
+  set_image_modal({
+    open: true,
+    src: String(cover_image ?? ""),
+    title: String(title ?? ""),
+    description: String(subtitle ?? ""),
+    enable_comments: Boolean(open_slides),
+    selected_id: slides_data === null || slides_data === undefined ? "" : String(slides_data),
+  });
+}
+
+const EMPTY_PROFILE: ProfileState = { display_name: null, avatar_url: null };
+
+let profile_state: ProfileState = EMPTY_PROFILE;
+const profile_listeners = new Set<() => void>();
+
+function set_profile(next: Partial<ProfileState>): void {
+  profile_state = { ...profile_state, ...next };
+  for (const listener of profile_listeners) listener();
+}
+
+function subscribe_profile(listener: () => void): () => void {
+  profile_listeners.add(listener);
+  return () => {
+    profile_listeners.delete(listener);
+  };
+}
+
+function get_profile(): ProfileState {
+  return profile_state;
+}
+
+let name_edit_open = false;
+const name_edit_listeners = new Set<() => void>();
+
+function set_name_edit_open(next: boolean): void {
+  if (name_edit_open === next) return;
+  name_edit_open = next;
+  for (const listener of name_edit_listeners) listener();
+}
+
+function subscribe_name_edit(listener: () => void): () => void {
+  name_edit_listeners.add(listener);
+  return () => {
+    name_edit_listeners.delete(listener);
+  };
+}
+
+function get_name_edit_open(): boolean {
+  return name_edit_open;
+}
+
+function comment_base_url(): string {
+  const base = (window as unknown as { baseUrl?: string }).baseUrl;
+  return base ? String(base) : "gallery-comments";
+}
+
+function comment_id_type(): string {
+  const id_type = (window as unknown as { idType?: string }).idType;
+  return id_type ? String(id_type) : "gallery_id";
+}
+
+function is_video_file(file_src: string): boolean {
+  if (!file_src) return false;
+  const clean = file_src.split("?")[0].split("#")[0];
+  const extension = clean.split(".").pop()?.toLowerCase() ?? "";
+  return ["mp4", "mov", "avi", "mkv", "webm", "flv", "wmv", "mpeg", "mpg", "3gp"].includes(
+    extension,
+  );
+}
+
+function like_count(comment: CommentItem): number {
+  if (typeof comment.like_count === "number") return comment.like_count;
+  return Array.isArray(comment.liked_ips) ? comment.liked_ips.length : 0;
+}
 
 export function LoadingSpinner() {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -98,13 +245,233 @@ export function TripleLoading() {
 }
 
 export function ImageModal({ t }: { t: Translate }) {
+  const modal = useSyncExternalStore(subscribe_image_modal, get_image_modal, () => CLOSED_IMAGE_MODAL);
+  const profile = useSyncExternalStore(subscribe_profile, get_profile, () => EMPTY_PROFILE);
+  const [comments, set_comments] = useState<CommentItem[]>([]);
+  const [total, set_total] = useState(0);
+  const [comment_text, set_comment_text] = useState("");
+  const [emoji_open, set_emoji_open] = useState(false);
+  const comments_request_ref = useRef(0);
+  const recognition_ref = useRef<{ stop?: () => void } | null>(null);
+
+  const load_comments = useCallback(async (selected_id: string) => {
+    if (!selected_id) {
+      set_comments([]);
+      set_total(0);
+      return;
+    }
+    const base = comment_base_url();
+    const id_type = comment_id_type();
+    const request_id = ++comments_request_ref.current;
+    const params = new URLSearchParams({
+      [id_type]: selected_id,
+      page: "1",
+      limit: String(COMMENTS_PER_PAGE),
+    });
+
+    try {
+      const response = await fetch(`/api/${base}?${params.toString()}`);
+      if (!response.ok) throw new Error("Failed to load comments");
+      const data = (await response.json()) as {
+        comments?: CommentItem[];
+        total?: number;
+        display_name?: string | null;
+        avatar_url?: string | null;
+      };
+      if (request_id !== comments_request_ref.current) return;
+      const list = Array.isArray(data.comments) ? [...data.comments].reverse() : [];
+      set_comments(list);
+      set_total(Number(data.total ?? list.length));
+      const next_profile: Partial<ProfileState> = {};
+      if (typeof data.display_name === "string" && data.display_name.trim() !== "") {
+        next_profile.display_name = data.display_name;
+      }
+      if (typeof data.avatar_url === "string" && data.avatar_url.trim() !== "") {
+        next_profile.avatar_url = data.avatar_url;
+      }
+      if (Object.keys(next_profile).length) set_profile(next_profile);
+    } catch (error) {
+      if (request_id !== comments_request_ref.current) return;
+      console.error(error);
+      set_comments([]);
+      set_total(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    window.openModal = open_image_modal;
+    window.closeModal = () => {
+      set_emoji_open(false);
+      set_image_modal({ open: false, enable_comments: false, selected_id: "" });
+    };
+    window.moveImageModalSlide = () => {};
+    window.moveSlide = () => {};
+    window.openImageGalleryModal = () => {};
+    window.openProjectSlidesModal = () => {};
+  }, []);
+
+  useEffect(() => {
+    if (!modal.open) return;
+    set_emoji_open(false);
+    set_comment_text("");
+    set_comments([]);
+    set_total(0);
+  }, [modal.open, modal.selected_id]);
+
+  useEffect(() => {
+    if (!modal.open || !modal.enable_comments || !modal.selected_id) return;
+    void load_comments(modal.selected_id);
+  }, [modal.open, modal.enable_comments, modal.selected_id, load_comments]);
+
+  const submit_comment = useCallback(async () => {
+    const text = comment_text.trim();
+    if (!text || !modal.selected_id) return;
+    if (text.length > MAX_COMMENT_LENGTH) {
+      (window as unknown as { notify?: (message: string, type?: string) => void }).notify?.(
+        t("Modal_Comment_Too_Long"),
+        "warning",
+      );
+      return;
+    }
+
+    const base = comment_base_url();
+    const id_type = comment_id_type();
+    const body: Record<string, unknown> = { text };
+    body[id_type] = modal.selected_id;
+
+    try {
+      const response = await fetch(`/api/${base}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error("Failed to submit comment");
+      set_comment_text("");
+      await load_comments(modal.selected_id);
+    } catch (error) {
+      console.error(error);
+    }
+  }, [comment_text, load_comments, modal.selected_id, t]);
+
+  const toggle_like = useCallback(async (comment_id: string) => {
+    const base = comment_base_url();
+    try {
+      const response = await fetch(`/api/${base}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comment_id }),
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as { liked?: boolean; like_count?: number };
+      set_comments((current) =>
+        current.map((item) =>
+          item._id === comment_id
+            ? {
+                ...item,
+                is_liked: data.liked === true,
+                like_count: Number(data.like_count ?? 0),
+              }
+            : item,
+        ),
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
+  const remove_comment = useCallback(
+    (comment_id: string) => {
+      if (typeof window.openConfirmModal !== "function") return;
+      window.openConfirmModal({
+        title: t("Modal_Delete_Comment_Title"),
+        message: t("Modal_Delete_Comment_Msg"),
+        confirmText: t("Action_Confirm"),
+        onConfirm: async () => {
+          const base = comment_base_url();
+          try {
+            const response = await fetch(`/api/${base}/${comment_id}`, { method: "DELETE" });
+            if (!response.ok) return;
+            set_comments((current) => current.filter((item) => item._id !== comment_id));
+            set_total((current) => Math.max(0, current - 1));
+          } catch (error) {
+            console.error(error);
+          }
+        },
+      });
+    },
+    [t],
+  );
+
+  const insert_emoji = useCallback((emoji: string) => {
+    set_comment_text((current) => current + emoji);
+    set_emoji_open(false);
+  }, []);
+
+  const toggle_mic = useCallback(() => {
+    const speech_window = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((event: any) => void) | null;
+        onend: (() => void) | null;
+        onerror: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => any;
+    };
+    const Recognition = speech_window.SpeechRecognition ?? speech_window.webkitSpeechRecognition;
+    if (!Recognition) return;
+
+    if (recognition_ref.current) {
+      try {
+        recognition_ref.current.stop?.();
+      } catch {
+        recognition_ref.current = null;
+      }
+      return;
+    }
+
+    const recognition = new Recognition();
+    recognition_ref.current = recognition;
+    let captured = "";
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event: any) => {
+      captured = Array.from(event.results)
+        .map((result: any) => result[0].transcript)
+        .join(" ");
+    };
+    recognition.onend = () => {
+      recognition_ref.current = null;
+      if (!captured) return;
+      const transcript = captured;
+      captured = "";
+      set_comment_text((current) => (current ? `${current} ${transcript}` : transcript));
+    };
+    recognition.onerror = () => {
+      recognition_ref.current = null;
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      recognition_ref.current = null;
+    }
+  }, []);
+
+  const video = is_video_file(modal.src);
+  const commenter_avatar = profile.avatar_url || DEFAULT_AVATAR;
+
   return (
-    <div id="imageModal" className="modal" style={{ display: "none" }}>
+    <div id="imageModal" className="modal" style={{ display: modal.open ? "flex" : "none" }}>
       <Clickable
         type="button"
         id="imageModalPrev"
         className="image-modal-nav image-modal-nav--prev"
-        onAction={(e) => { e.preventDefault(); (window as any).moveImageModalSlide?.(-1); }}
+        onAction={(e) => { e.preventDefault(); }}
         hidden
         aria-label="Previous image"
       >
@@ -114,26 +481,39 @@ export function ImageModal({ t }: { t: Translate }) {
         type="button"
         id="imageModalNext"
         className="image-modal-nav image-modal-nav--next"
-        onAction={(e) => { e.preventDefault(); (window as any).moveImageModalSlide?.(1); }}
+        onAction={(e) => { e.preventDefault(); }}
         hidden
         aria-label="Next image"
       >
         <ion-icon name="chevron-forward-outline" />
       </Clickable>
-      <div className="modal-content-container">
-        <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); (window as any).closeModal?.(); }}>
+      <div
+        className="modal-content-container"
+        style={{ width: modal.enable_comments ? "50%" : "100%" }}
+      >
+        <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); window.closeModal?.(); }}>
           <ion-icon name="close-circle" />
         </Clickable>
-        <img className="modal-content" id="modalImage" alt="" />
+        <img
+          className="modal-content"
+          id="modalImage"
+          alt=""
+          src={video ? "" : modal.src}
+          style={{ display: video ? "none" : "block" }}
+        />
         <video
           className="player"
-          style={{ display: "none" }}
+          style={{ display: video ? "block" : "none" }}
           id="modalVideo"
+          src={video ? modal.src : undefined}
           autoPlay
           muted
           playsInline
         />
-        <div id="caption" />
+        <div id="caption">
+          {modal.title ? <h3>{modal.title}</h3> : null}
+          {modal.description ? <p>{modal.description}</p> : null}
+        </div>
         <div id="imageModalGalleryCounter" className="image-modal-gallery-counter" hidden />
         <aside className="modal-story" id="modalStory" hidden>
           <p className="modal-story__eyebrow">{t("Built_Apps_Eyebrow")}</p>
@@ -167,10 +547,10 @@ export function ImageModal({ t }: { t: Translate }) {
           <div id="customCarousel" className="carousel">
             <div className="carousel-indicators" id="carouselIndicators" />
             <div className="carousel-inner" id="carouselInner" />
-            <Clickable className="carousel-control prev" onAction={(e) => { e.preventDefault(); (window as any).moveSlide?.(-1); }}>
+            <Clickable className="carousel-control prev" onAction={(e) => { e.preventDefault(); }}>
               ‹
             </Clickable>
-            <Clickable className="carousel-control next" onAction={(e) => { e.preventDefault(); (window as any).moveSlide?.(1); }}>
+            <Clickable className="carousel-control next" onAction={(e) => { e.preventDefault(); }}>
               ›
             </Clickable>
           </div>
@@ -180,10 +560,13 @@ export function ImageModal({ t }: { t: Translate }) {
           </div>
         </div>
       </div>
-      <div className="comment-section">
+      <div
+        className="comment-section"
+        style={{ display: modal.enable_comments ? "flex" : "none" }}
+      >
         <div className="comment-header">
           <span>
-            {t("Modal_Comments_Label")} (<span id="commentCount">0</span>)
+            {t("Modal_Comments_Label")} (<span id="commentCount">{total}</span>)
           </span>
           <div className="comment-header__actions">
             <button
@@ -192,6 +575,7 @@ export function ImageModal({ t }: { t: Translate }) {
               id="commentHeaderEditBtn"
               aria-label={t("Modal_Edit_Profile_Aria")}
               title={t("Modal_Edit_Profile_Aria")}
+              onClick={() => set_name_edit_open(true)}
             >
               <ion-icon name="pencil-outline" />
             </button>
@@ -201,24 +585,72 @@ export function ImageModal({ t }: { t: Translate }) {
               id="commentPanelToggle"
               aria-expanded="false"
               hidden
-              onAction={(e) => { e.preventDefault(); (window as any).toggleCommentPanel?.(e); }}
+              onAction={(e) => { e.preventDefault(); }}
             >
               <span className="comment-panel-toggle__label">Expand</span>
               <ion-icon name="chevron-up-outline" />
             </Clickable>
           </div>
         </div>
-        <div className="comment-list" />
+        <div className="comment-list">
+          {comments.map((comment) => {
+            const liked = Boolean(comment.is_liked);
+            return (
+              <div
+                key={comment._id}
+                className="comment-item"
+                data-comment-id={comment._id}
+                data-is-own={comment.is_own ? "true" : "false"}
+              >
+                <img
+                  src={comment.avatar_url || DEFAULT_AVATAR}
+                  className="comment-avatar"
+                  alt="Avatar"
+                  title={t("Modal_View_Avatar_Aria")}
+                />
+                <div className="comment-content">
+                  <div className="comment-author-line">
+                    <p className="comment-author">{comment.author_name}</p>
+                  </div>
+                  <p className="comment-text">{comment.text}</p>
+                  <div className="comment-meta">
+                    <u>{new Date(comment.created_at).toLocaleString()}</u>
+                    <button
+                      type="button"
+                      className={liked ? "like-btn liked" : "like-btn"}
+                      onClick={() => {
+                        void toggle_like(comment._id);
+                      }}
+                    >
+                      {t("Action_Like")}
+                    </button>
+                    <span className="like-count">{like_count(comment)}</span>
+                    {comment.is_own ? (
+                      <u
+                        className="comment-remove-btn"
+                        title={t("Modal_Delete_Comment_Title")}
+                        onClick={() => remove_comment(comment._id)}
+                      >
+                        {t("Modal_Remove_Comment_Label")}
+                      </u>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
         <div className="comment-input">
           <div className="comment-input-avatar">
-            <img id="commenterAvatar" src={DEFAULT_AVATAR_URL} alt="Your profile picture" />
+            <img id="commenterAvatar" src={commenter_avatar} alt="Your profile picture" />
             <button
               type="button"
               className="commenter-edit-btn"
               id="commenterEditBtn"
               aria-label={t("Modal_Edit_Profile_Aria")}
               title={t("Modal_Edit_Profile_Aria")}
+              onClick={() => set_name_edit_open(true)}
             >
               <ion-icon name="pencil-outline" />
             </button>
@@ -229,6 +661,8 @@ export function ImageModal({ t }: { t: Translate }) {
               id="commentBox"
               placeholder={t("Modal_Comment_Placeholder")}
               suppressHydrationWarning
+              value={comment_text}
+              onChange={(event) => set_comment_text(event.target.value)}
             />
             <button
               type="button"
@@ -236,6 +670,7 @@ export function ImageModal({ t }: { t: Translate }) {
               id="commentMicToggle"
               aria-label={t("Modal_Insert_Voice")}
               aria-pressed="false"
+              onClick={toggle_mic}
             >
               <ion-icon name="mic-outline" />
             </button>
@@ -244,27 +679,26 @@ export function ImageModal({ t }: { t: Translate }) {
               className="comment-emoji-btn"
               id="commentEmojiToggle"
               aria-label={t("Modal_Insert_Emoji")}
-              aria-expanded="false"
+              aria-expanded={emoji_open ? "true" : "false"}
+              onClick={() => set_emoji_open((current) => !current)}
             >
               <ion-icon name="happy-outline" />
             </button>
-            <div className="comment-emoji-picker" id="commentEmojiPicker" hidden>
-              {["😀", "😂", "😍", "😎", "🥹", "🔥", "✨", "👏", "❤️", "👍", "🙏", "🎉"].map(
-                (emoji) => (
-                  <Clickable
-                    key={emoji}
-                    type="button"
-                    onAction={(e) => { e.preventDefault(); (window as any).insertCommentEmoji?.(emoji); }}
-                  >
-                    {emoji}
-                  </Clickable>
-                ),
-              )}
+            <div className="comment-emoji-picker" id="commentEmojiPicker" hidden={!emoji_open}>
+              {COMMENT_EMOJIS.map((emoji) => (
+                <Clickable
+                  key={emoji}
+                  type="button"
+                  onAction={(e) => { e.preventDefault(); insert_emoji(emoji); }}
+                >
+                  {emoji}
+                </Clickable>
+              ))}
             </div>
           </div>
-          <Clickable className="send-btn" onAction={(e) => { e.preventDefault(); (window as any).submitComment?.(); }}>
+          <button type="button" className="send-btn" onClick={() => { void submit_comment(); }}>
             {t("Modal_Send")}
-          </Clickable>
+          </button>
         </div>
       </div>
     </div>
@@ -272,20 +706,162 @@ export function ImageModal({ t }: { t: Translate }) {
 }
 
 export function NameEditModal({ t }: { t: Translate }) {
-  const modalRef = useRef<HTMLDivElement>(null);
+  const open = useSyncExternalStore(subscribe_name_edit, get_name_edit_open, () => false);
+  const profile = useSyncExternalStore(subscribe_profile, get_profile, () => EMPTY_PROFILE);
+  const [name_value, setNameValue] = useState("");
+  const [name_error, setNameError] = useState("");
+  const [avatar_error, setAvatarError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const avatar_upload_ref = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
-    if (modalRef.current) {
-      // Initialize name edit modal
+    if (!open) return;
+    setNameError("");
+    setAvatarError("");
+    setNameValue(profile.display_name ?? "");
+
+    const sync_profile = async () => {
+      try {
+        const [name_response, avatar_response] = await Promise.all([
+          fetch("/api/comment-username"),
+          fetch("/api/comment-avatar"),
+        ]);
+        const name_data = (await name_response.json().catch(() => null)) as
+          | { display_name?: string | null }
+          | null;
+        const avatar_data = (await avatar_response.json().catch(() => null)) as
+          | { avatar_url?: string | null }
+          | null;
+        const next: Partial<ProfileState> = {};
+        if (name_data && typeof name_data.display_name === "string" && name_data.display_name) {
+          next.display_name = name_data.display_name;
+          setNameValue(name_data.display_name);
+        }
+        if (avatar_data && typeof avatar_data.avatar_url === "string" && avatar_data.avatar_url) {
+          next.avatar_url = avatar_data.avatar_url;
+        }
+        if (Object.keys(next).length) set_profile(next);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    void sync_profile();
+  }, [open, profile.display_name]);
+
+  useEffect(() => {
+    if (!open) return;
+    const on_keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") set_name_edit_open(false);
+    };
+    document.addEventListener("keydown", on_keydown);
+    return () => document.removeEventListener("keydown", on_keydown);
+  }, [open]);
+
+  const close = () => {
+    set_name_edit_open(false);
+  };
+
+  const save_name = async () => {
+    const name = name_value.trim();
+    if (!name) {
+      setNameError(t("Modal_Edit_Name_Required"));
+      return;
     }
-  }, []);
+    setNameError("");
+    setSaving(true);
+    try {
+      const response = await fetch("/api/comment-username", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ display_name: name }),
+      });
+      const data = (await response.json().catch(() => null)) as { display_name?: string } | null;
+      if (!response.ok) {
+        setNameError(t("Modal_Edit_Name_Error"));
+        return;
+      }
+      set_profile({ display_name: data?.display_name ?? name });
+      set_name_edit_open(false);
+      (window as unknown as { notify?: (message: string, type?: string) => void }).notify?.(
+        t("Modal_Edit_Name_Saved"),
+        "success",
+      );
+    } catch (error) {
+      console.error(error);
+      setNameError(t("Modal_Edit_Name_Error"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const select_avatar = async (avatar_url: string) => {
+    setAvatarError("");
+    try {
+      const response = await fetch("/api/comment-avatar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatar_url }),
+      });
+      const data = (await response.json().catch(() => null)) as { avatar_url?: string } | null;
+      if (!response.ok) {
+        setAvatarError(t("Modal_Avatar_Upload_Error"));
+        return;
+      }
+      set_profile({ avatar_url: data?.avatar_url ?? avatar_url });
+    } catch (error) {
+      console.error(error);
+      setAvatarError(t("Modal_Avatar_Upload_Error"));
+    }
+  };
+
+  const upload_avatar = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > MAX_AVATAR_BYTES) {
+      setAvatarError(t("Modal_Avatar_Too_Large"));
+      return;
+    }
+    setAvatarError("");
+    const form = new FormData();
+    form.append("avatar_file", file);
+    try {
+      const response = await fetch("/api/comment-avatar/upload", { method: "POST", body: form });
+      const data = (await response.json().catch(() => null)) as { avatar_url?: string } | null;
+      if (!response.ok || !data?.avatar_url) {
+        setAvatarError(t("Modal_Avatar_Upload_Error"));
+        return;
+      }
+      set_profile({ avatar_url: data.avatar_url });
+    } catch (error) {
+      console.error(error);
+      setAvatarError(t("Modal_Avatar_Upload_Error"));
+    }
+  };
+
+  const remove_avatar = async () => {
+    setAvatarError("");
+    try {
+      const response = await fetch("/api/comment-avatar", { method: "DELETE" });
+      if (!response.ok) {
+        setAvatarError(t("Modal_Avatar_Upload_Error"));
+        return;
+      }
+      set_profile({ avatar_url: null });
+    } catch (error) {
+      console.error(error);
+      setAvatarError(t("Modal_Avatar_Upload_Error"));
+    }
+  };
+
+  const preview_avatar = profile.avatar_url || DEFAULT_AVATAR;
+
   return (
     <div
-      ref={modalRef}
       id="nameEditModal"
-      className="name-edit-modal"
-      aria-hidden="true"
+      className={open ? "name-edit-modal is-open" : "name-edit-modal"}
+      aria-hidden={open ? "false" : "true"}
     >
-      <div className="name-edit-modal__backdrop" data-name-edit-close />
+      <div className="name-edit-modal__backdrop" data-name-edit-close onClick={close} />
       <div
         className="name-edit-modal__dialog"
         role="dialog"
@@ -299,6 +875,7 @@ export function NameEditModal({ t }: { t: Translate }) {
             className="name-edit-modal__close"
             data-name-edit-close
             aria-label="Close"
+            onClick={close}
           >
             <ion-icon name="close-outline" />
           </button>
@@ -310,7 +887,7 @@ export function NameEditModal({ t }: { t: Translate }) {
               <img
                 id="avatarPreview"
                 className="avatar-editor__preview"
-                src={DEFAULT_AVATAR_URL}
+                src={preview_avatar}
                 alt={t("Modal_Avatar_Label")}
               />
               <div className="avatar-editor__actions">
@@ -320,10 +897,16 @@ export function NameEditModal({ t }: { t: Translate }) {
                 >
                   <span className="btn-label">{t("Modal_Avatar_Upload")}</span>
                   <input
+                    ref={avatar_upload_ref}
                     type="file"
                     id="avatarUploadInput"
                     accept="image/png,image/jpeg,image/webp,image/gif"
                     hidden
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      void upload_avatar(file);
+                      event.target.value = "";
+                    }}
                   />
                 </label>
                 <button
@@ -331,6 +914,7 @@ export function NameEditModal({ t }: { t: Translate }) {
                   className="name-edit-modal__btn name-edit-modal__btn--secondary"
                   id="avatarRemoveBtn"
                   data-loading-text="Removing..."
+                  onClick={() => { void remove_avatar(); }}
                 >
                   <span className="btn-label">{t("Modal_Avatar_Remove")}</span>
                 </button>
@@ -342,15 +926,22 @@ export function NameEditModal({ t }: { t: Translate }) {
                 <button
                   key={avatar_url}
                   type="button"
-                  className="avatar-presets__item"
+                  className={
+                    preview_avatar === avatar_url
+                      ? "avatar-presets__item is-selected"
+                      : "avatar-presets__item"
+                  }
                   data-avatar-url={avatar_url}
                   aria-label={t("Modal_Avatar_Label")}
+                  onClick={() => { void select_avatar(avatar_url); }}
                 >
                   <img src={avatar_url} alt={t("Modal_Avatar_Label")} />
                 </button>
               ))}
             </div>
-            <p className="name-edit-modal__error" id="avatarError" hidden />
+            <p className="name-edit-modal__error" id="avatarError" hidden={!avatar_error}>
+              {avatar_error}
+            </p>
           </div>
 
           <div className="name-edit-modal__section">
@@ -362,18 +953,30 @@ export function NameEditModal({ t }: { t: Translate }) {
                 maxLength={30}
                 placeholder={t("Modal_Edit_Name_Placeholder")}
                 autoComplete="off"
+                value={name_value}
+                onChange={(event) => setNameValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void save_name();
+                  }
+                }}
               />
               <button
                 type="button"
                 className="name-edit-modal__btn name-edit-modal__btn--save"
                 id="nameEditSaveBtn"
                 data-loading-text=""
+                disabled={saving}
+                onClick={() => { void save_name(); }}
               >
                 <span className="btn-label">{t("Modal_Edit_Name_Save")}</span>
               </button>
             </div>
             <p className="name-edit-modal__hint" id="nameEditHint" />
-            <p className="name-edit-modal__error" id="nameEditError" hidden />
+            <p className="name-edit-modal__error" id="nameEditError" hidden={!name_error}>
+              {name_error}
+            </p>
           </div>
 
           <div className="name-edit-modal__section name-edit-modal__section--danger">
@@ -393,6 +996,7 @@ export function NameEditModal({ t }: { t: Translate }) {
             type="button"
             className="name-edit-modal__btn name-edit-modal__btn--cancel"
             data-name-edit-close
+            onClick={close}
           >
             {t("Modal_Cancel")}
           </button>
@@ -407,13 +1011,6 @@ interface ConfirmModalOptions {
   message?: string;
   confirmText?: string;
   onConfirm?: () => void | Promise<void>;
-}
-
-declare global {
-  interface Window {
-    openConfirmModal?: (options?: ConfirmModalOptions) => void;
-    closeConfirmModal?: () => void;
-  }
 }
 
 export function ConfirmModal() {
@@ -443,38 +1040,6 @@ export function ConfirmModal() {
       setOpen(false);
       setLoading(false);
       handlerRef.current = null;
-    };
-    window.openConfirmModal = (options?: ConfirmModalOptions) => {
-      setTitle(options?.title || "Confirm");
-      setMessage(options?.message || "Are you sure?");
-      setConfirmText(options?.confirmText || "Confirm");
-      setLoading(false);
-      handlerRef.current = typeof options?.onConfirm === "function" ? options.onConfirm : null;
-      setOpen(true);
-    };
-    window.openModal = (coverImage, title, subtitle, targetModal, openSlides = false, slidesData = [], startIndex = 0) => {
-      const modalElement = document.getElementById("imageModal");
-      if (modalElement) {
-        modalElement.style.display = "block";
-      }
-    };
-    window.openImageGalleryModal = (items, startIndex = 0, meta = null) => {
-      const modalElement = document.getElementById("imageModal");
-      if (modalElement) {
-        modalElement.style.display = "block";
-      }
-    };
-    window.openProjectSlidesModal = (slides, startIndex = 0, meta = null) => {
-      const modalElement = document.getElementById("imageModal");
-      if (modalElement) {
-        modalElement.style.display = "block";
-      }
-    };
-    window.moveImageModalSlide = (direction = 1) => {
-      const modalElement = document.getElementById("imageModal");
-      if (modalElement) {
-        // No-op
-      }
     };
     window.toggleChatbox = () => {
       const chatbox = document.getElementById("chatboxModal");

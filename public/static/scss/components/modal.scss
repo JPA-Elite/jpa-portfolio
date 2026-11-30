@@ -313,6 +313,10 @@
     overflow-y: auto;
 }
 
+#imageModal .comment-section {
+    display: flex;
+}
+
 .comment-header {
     display: flex;
     align-items: center;

@@ -1318,6 +1318,10 @@ body.loading-done .admin-float-wrap {
     pointer-events: none;
 }
 
+#pageLoadingOverlay.hidden {
+    display: none;
+}
+
 /* Suppress Ion Icons default SVG title tooltips */
 ion-icon { pointer-events: none !important; }
 

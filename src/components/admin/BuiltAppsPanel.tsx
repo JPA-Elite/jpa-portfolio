@@ -220,6 +220,10 @@ export function BuiltAppsPanel() {
     };
   }, []);
 
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
@@ -576,11 +580,13 @@ function AppForm({
   mode,
   formId,
   app,
+  suffix = "",
   onSave,
 }: {
   mode: "add" | "edit";
   formId: string;
   app?: BuiltAppItem;
+  suffix?: string;
   onSave: (formData: FormData) => Promise<void>;
 }) {
   const [name, setName] = useState({
@@ -718,7 +724,7 @@ function AppForm({
             <label className="form-label">Name ({locale === "fil_PH" ? "Fil" : locale})</label>
             <input
               type="text"
-              id={`${mode}Name${locale === "fil_PH" ? "Fil" : locale[0].toUpperCase() + locale.slice(1)}`}
+              id={`${mode}Name${locale === "fil_PH" ? "Fil" : locale[0].toUpperCase() + locale.slice(1)}${suffix}`}
               className="form-control"
               value={name[locale]}
               required={locale === "en"}
@@ -734,7 +740,7 @@ function AppForm({
             <label className="form-label">Slug</label>
             <input
               type="text"
-              id={`editSlug`}
+              id={`editSlug${suffix}`}
               className="form-control"
               value={slug}
               onChange={(event) => setSlug(event.target.value)}
@@ -1080,11 +1086,11 @@ function AppForm({
           <input
             className="form-check-input"
             type="checkbox"
-            id={`${mode}IsActive`}
+            id={`${mode}IsActive${suffix}`}
             checked={isActive}
             onChange={(event) => setIsActive(event.target.checked)}
           />
-          <label className="form-check-label" htmlFor={`${mode}IsActive`}>
+          <label className="form-check-label" htmlFor={`${mode}IsActive${suffix}`}>
             Active (show on portfolio)
           </label>
         </div>
@@ -1158,6 +1164,7 @@ function EditAppModal({
               mode="edit"
               formId={formId}
               app={app}
+              suffix={suffix}
               onSave={async (formData) => {
                 const response = await fetch(`/admin/api/update-built-app/${app._id}`, {
                   method: "PUT",

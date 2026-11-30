@@ -215,6 +215,10 @@ export function CompanyRoadmapsPanel() {
     };
   }, []);
 
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
@@ -584,11 +588,13 @@ function RoadmapForm({
   mode,
   formId,
   entry,
+  suffix = "",
   onSave,
 }: {
   mode: "add" | "edit";
   formId: string;
   entry?: RoadmapItem;
+  suffix?: string;
   onSave: (formData: FormData) => Promise<void>;
 }) {
   const [values, setValues] = useState({
@@ -687,7 +693,7 @@ function RoadmapForm({
           <label className="form-label">Company Name</label>
           <input
             type="text"
-            id={`${mode}CompanyName`}
+            id={`${mode}CompanyName${suffix}`}
             className="form-control"
             value={values.company_name}
             onChange={(event) => change("company_name", event.target.value)}
@@ -698,7 +704,7 @@ function RoadmapForm({
           <label className="form-label">Role Title</label>
           <input
             type="text"
-            id={`${mode}RoleTitle`}
+            id={`${mode}RoleTitle${suffix}`}
             className="form-control"
             value={values.role_title}
             onChange={(event) => change("role_title", event.target.value)}
@@ -710,7 +716,7 @@ function RoadmapForm({
           <label className="form-label">Period</label>
           <input
             type="text"
-            id={`${mode}Period`}
+            id={`${mode}Period${suffix}`}
             className="form-control"
             placeholder="2024 - Present"
             value={values.period}
@@ -721,7 +727,7 @@ function RoadmapForm({
         <div className="col-md-4">
           <label className="form-label">Employment Type</label>
           <select
-            id={`${mode}EmploymentType`}
+            id={`${mode}EmploymentType${suffix}`}
             className="form-select"
             value={values.employment_type}
             onChange={(event) => change("employment_type", event.target.value)}
@@ -737,7 +743,7 @@ function RoadmapForm({
           <label className="form-label">Location</label>
           <input
             type="text"
-            id={`${mode}Location`}
+            id={`${mode}Location${suffix}`}
             className="form-control"
             placeholder="Cebu City"
             value={values.location}
@@ -748,7 +754,7 @@ function RoadmapForm({
         <div className="col-md-6">
           <label className="form-label">Definition</label>
           <textarea
-            id={`${mode}Definition`}
+            id={`${mode}Definition${suffix}`}
             className="form-control"
             rows={3}
             value={values.definition}
@@ -758,7 +764,7 @@ function RoadmapForm({
         <div className="col-md-6">
           <label className="form-label">Summary</label>
           <textarea
-            id={`${mode}Summary`}
+            id={`${mode}Summary${suffix}`}
             className="form-control"
             rows={3}
             value={values.summary}
@@ -769,7 +775,7 @@ function RoadmapForm({
         <div className="col-md-6">
           <label className="form-label">Highlights (one per line)</label>
           <textarea
-            id={`${mode}Highlights`}
+            id={`${mode}Highlights${suffix}`}
             className="form-control"
             rows={4}
             value={values.highlights}
@@ -787,7 +793,7 @@ function RoadmapForm({
                   <label className="form-label">Role Title (Cebuano)</label>
                   <input
                     type="text"
-                    id={`${mode}RoleTitleCeb`}
+                    id={`${mode}RoleTitleCeb${suffix}`}
                     className="form-control"
                     value={values.role_title_ceb}
                     onChange={(event) => change("role_title_ceb", event.target.value)}
@@ -797,7 +803,7 @@ function RoadmapForm({
                   <label className="form-label">Role Title (Tagalog)</label>
                   <input
                     type="text"
-                    id={`${mode}RoleTitleFil`}
+                    id={`${mode}RoleTitleFil${suffix}`}
                     className="form-control"
                     value={values.role_title_fil}
                     onChange={(event) => change("role_title_fil", event.target.value)}
@@ -806,7 +812,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Definition (Cebuano)</label>
                   <textarea
-                    id={`${mode}DefinitionCeb`}
+                    id={`${mode}DefinitionCeb${suffix}`}
                     className="form-control"
                     rows={3}
                     value={values.definition_ceb}
@@ -816,7 +822,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Definition (Tagalog)</label>
                   <textarea
-                    id={`${mode}DefinitionFil`}
+                    id={`${mode}DefinitionFil${suffix}`}
                     className="form-control"
                     rows={3}
                     value={values.definition_fil}
@@ -826,7 +832,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Summary (Cebuano)</label>
                   <textarea
-                    id={`${mode}SummaryCeb`}
+                    id={`${mode}SummaryCeb${suffix}`}
                     className="form-control"
                     rows={3}
                     value={values.summary_ceb}
@@ -836,7 +842,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Summary (Tagalog)</label>
                   <textarea
-                    id={`${mode}SummaryFil`}
+                    id={`${mode}SummaryFil${suffix}`}
                     className="form-control"
                     rows={3}
                     value={values.summary_fil}
@@ -846,7 +852,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Highlights (Cebuano, one per line)</label>
                   <textarea
-                    id={`${mode}HighlightsCeb`}
+                    id={`${mode}HighlightsCeb${suffix}`}
                     className="form-control"
                     rows={4}
                     value={values.highlights_ceb}
@@ -856,7 +862,7 @@ function RoadmapForm({
                 <div className="col-md-6">
                   <label className="form-label">Highlights (Tagalog, one per line)</label>
                   <textarea
-                    id={`${mode}HighlightsFil`}
+                    id={`${mode}HighlightsFil${suffix}`}
                     className="form-control"
                     rows={4}
                     value={values.highlights_fil}
@@ -871,7 +877,7 @@ function RoadmapForm({
           <label className="form-label">Accent Color</label>
           <input
             type="color"
-            id={`${mode}AccentColor`}
+            id={`${mode}AccentColor${suffix}`}
             className="form-control form-control-color"
             value={values.accent_color}
             onChange={(event) => change("accent_color", event.target.value)}
@@ -881,7 +887,7 @@ function RoadmapForm({
           <label className="form-label">Sort Order</label>
           <input
             type="number"
-            id={`${mode}SortOrder`}
+            id={`${mode}SortOrder${suffix}`}
             className="form-control"
             value={values.sort_order}
             onChange={(event) => change("sort_order", event.target.value)}
@@ -894,7 +900,7 @@ function RoadmapForm({
           </label>
           <input
             type="file"
-            id={`${mode}CoverImageFile`}
+            id={`${mode}CoverImageFile${suffix}`}
             className="form-control"
             accept="image/*"
             required={mode === "add"}
@@ -906,11 +912,11 @@ function RoadmapForm({
             <input
               className="form-check-input"
               type="checkbox"
-              id={`${mode}IsActive`}
+              id={`${mode}IsActive${suffix}`}
               checked={values.is_active}
               onChange={(event) => change("is_active", event.target.checked)}
             />
-            <label className="form-check-label" htmlFor={`${mode}IsActive`}>
+            <label className="form-check-label" htmlFor={`${mode}IsActive${suffix}`}>
               Active (show on profile)
             </label>
           </div>
@@ -929,7 +935,7 @@ function RoadmapForm({
               </button>
             </div>
             <div className="card-body">
-              <div id={`${mode}ActivityRows`} className="d-grid gap-2">
+              <div id={`${mode}ActivityRows${suffix}`} className="d-grid gap-2">
                 {activities.map((draft) => (
                   <div key={draft.key} className="activity-row-card" data-activity-row>
                     <div className="row g-2 align-items-start">
@@ -1154,6 +1160,7 @@ function EditRoadmapModal({
               mode="edit"
               formId={formId}
               entry={entry}
+              suffix={suffix}
               onSave={async (formData) => {
                 const response = await fetch(`/admin/api/update-company-roadmap/${entry._id}`, {
                   method: "PUT",

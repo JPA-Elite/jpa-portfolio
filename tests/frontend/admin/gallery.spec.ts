@@ -179,4 +179,75 @@ test.describe("Admin gallery", () => {
     await upload_image(page.locator("#addImageFileMobile"), MOCK_IMAGE);
     await expect(page.locator("#addImageFileMobile")).toHaveValue(/mock-admin-image/);
   });
+
+  test("changes rows per page, sorts, and resets pagination", async ({ page }) => {
+    await open_admin_page(page, PAGE_PATH);
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(10);
+
+    await page.locator("#perPageSelect").selectOption("20");
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(19);
+    await expect(page.locator("#pageInfo")).toHaveText("Page 1 | 1");
+    await expect(page.locator("#nextPage")).toBeDisabled();
+
+    await page.locator("#perPageSelect").selectOption("5");
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(5);
+    await expect(page.locator("#pageInfo")).toHaveText("Page 1 | 4");
+    await page.locator("#nextPage").click();
+    await expect(page.locator("#pageInfo")).toHaveText("Page 2 | 4");
+
+    await page.locator("#orderSelect").selectOption("asc");
+    await expect(page.locator("#pageInfo")).toHaveText("Page 1 | 4");
+    await expect(page.locator("#prevPage")).toBeDisabled();
+  });
+
+  test("opens the edit modal belonging to the clicked row", async ({ page }) => {
+    await open_admin_page(page, PAGE_PATH);
+
+    await page
+      .locator("#galleryTableBody tr")
+      .nth(1)
+      .getByRole("button", { name: /Edit/ })
+      .click();
+
+    await expect(page.locator("#editModal_1_1")).toHaveClass(/show/);
+    await expect(page.locator("#editModal_1_1 input[id^='editTitleEn']")).not.toHaveValue("");
+    await expect(page.locator("#editModal_1_0")).not.toHaveClass(/show/);
+  });
+
+  test("keeps the record when deletion is cancelled", async ({ page }) => {
+    await open_admin_page(page, PAGE_PATH);
+    await page
+      .locator("#galleryTableBody tr")
+      .first()
+      .getByRole("button", { name: /Delete/ })
+      .click();
+
+    const modal = page.locator("#deleteConfirmModal");
+    await expect(modal).toHaveClass(/show/);
+    await modal.getByRole("button", { name: "Cancel" }).click();
+    await expect(modal).not.toHaveClass(/show/);
+
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(10);
+  });
+
+  test("reports deletion failures without removing the row", async ({ page }) => {
+    await page.route("**/admin/api/delete-gallery/**", async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Server error" }),
+      });
+    });
+    await open_admin_page(page, PAGE_PATH);
+
+    await page
+      .locator("#galleryTableBody tr")
+      .first()
+      .getByRole("button", { name: /Delete/ })
+      .click();
+    await confirm_delete(page);
+
+    await expect(toast_message(page)).toContainText("Failed to delete gallery.");
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(10);
+  });
 });

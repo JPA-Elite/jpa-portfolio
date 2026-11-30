@@ -349,6 +349,10 @@ function ActivityTable() {
   const start = (page - 1) * perPage + 1;
   const end = start + rows.length - 1;
 
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const deleteRecord = useCallback((recordId: string) => {
     window.confirmDelete("Are you sure you want to delete this activity record?", async () => {
       const response = await fetch("/admin/api/delete-activity", {
@@ -463,7 +467,7 @@ function ActivityTable() {
                         Loading...
                       </td>
                     </tr>
-                  ) : total === 0 ? (
+                  ) : rows.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="text-center text-muted">
                         No recent activity.
@@ -512,7 +516,9 @@ function ActivityTable() {
               >
                 Prev
               </button>
-              <span id="activityPageInfo">{total === 0 ? "" : `${start}-${end} of ${total}`}</span>
+              <span id="activityPageInfo">
+                {rows.length === 0 ? "" : `${start}-${end} of ${total}`}
+              </span>
               <button
                 id="activityNextPage"
                 type="button"
@@ -591,6 +597,10 @@ function VisitsTable() {
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   const start = (page - 1) * perPage + 1;
   const end = start + rows.length - 1;
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const deleteRecord = useCallback((recordId: string) => {
     if (!recordId) return;
@@ -709,7 +719,7 @@ function VisitsTable() {
                           Loading...
                         </td>
                       </tr>
-                    ) : total === 0 ? (
+                    ) : rows.length === 0 ? (
                       <tr>
                         <td colSpan={11} className="text-center text-muted">
                           No visit records found.
@@ -757,7 +767,9 @@ function VisitsTable() {
                 >
                   Prev
                 </button>
-                <span id="visitsPageInfo">{total === 0 ? "" : `${start}-${end} of ${total}`}</span>
+                <span id="visitsPageInfo">
+                  {rows.length === 0 ? "" : `${start}-${end} of ${total}`}
+                </span>
                 <button
                   id="visitsNextPage"
                   type="button"

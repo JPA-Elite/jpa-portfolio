@@ -211,9 +211,6 @@ function DeviceBreakdown({ items }: { items?: DeviceBreakdownEntry[] }) {
                 How your visitors reach you, by operating system
               </p>
             </div>
-            <span className="visitor-devices-total" id="deviceBreakdownTotal">
-              {total.toLocaleString()} {total === 1 ? "visit" : "visits"}
-            </span>
           </div>
           <div className="card-body">
             <div className="visitor-devices-layout">

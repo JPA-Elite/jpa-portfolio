@@ -10,4 +10,17 @@ test.describe("Admin music", () => {
     expect_no_hydration_errors(console_problems);
     expect(console_problems).toEqual([]);
   });
+
+  test("opens the edit modal for a music row", async ({ page, console_problems }) => {
+    await open_admin_page(page, "/admin/music");
+    await page
+      .locator("#musicTableBody tr")
+      .first()
+      .getByRole("button", { name: /Edit/ })
+      .click();
+
+    await expect(page.locator(".modal.show").last()).toBeVisible();
+    expect(console_problems).toEqual([]);
+  });
 });
+

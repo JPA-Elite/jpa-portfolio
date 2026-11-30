@@ -418,7 +418,7 @@ export function MusicPanel() {
                               <button
                                 className="btn btn-sm btn-primary me-1"
                                 data-bs-toggle="modal"
-                                data-bs-target={`#editModal${page}_${index}`}
+                                data-bs-target={`#editModal_${page}_${index}`}
                               >
                                 <i className="bi bi-pencil" /> Edit
                               </button>

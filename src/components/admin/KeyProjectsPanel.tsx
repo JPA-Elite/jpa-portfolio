@@ -37,10 +37,6 @@ interface KeyProjectListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 interface SlideDraft {
   key: string;
   id: string;
@@ -109,10 +105,6 @@ function empty_draft(): SlideDraft {
     file: null,
     existingImageUrl: "",
   };
-}
-
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
 }
 
 function hide_modal(modal: HTMLElement | null): void {
@@ -186,7 +178,8 @@ export function KeyProjectsPanel() {
   const activeFilter = use_key_projects_table((state) => state.filters.is_active);
   const loading = use_key_projects_table((state) => state.loading);
   const failed = use_key_projects_table((state) => state.failed);
-  const reload = use_key_projects_table((state) => state.reload);
+  const create_record = use_key_projects_table((state) => state.create);
+  const remove_record = use_key_projects_table((state) => state.remove);
   const setPage = use_key_projects_table((state) => state.set_page);
   const setPerPage = use_key_projects_table((state) => state.set_per_page);
   const setOrder = use_key_projects_table((state) => state.set_order);
@@ -272,35 +265,33 @@ export function KeyProjectsPanel() {
       formData.append("is_active", addActiveRef.current?.checked ? "true" : "false");
       formData.append("slides_meta", JSON.stringify(build_slides_meta(addSlides, formData)));
 
-      const response = await fetch("/admin/api/add-key-project", { method: "POST", body: formData });
-      const data = await read_action_response(response);
-      if (!response.ok) throw new Error(data?.message || "Failed to add project");
+      const result = await create_record(
+        { url: "/admin/api/add-key-project", body: formData },
+        { success: "Added", failure: "Failed to add project", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
+      if (!result.ok) return;
 
-      window.notify(data?.message || "Added", "success");
       hide_modal(addModalRef.current);
       addFormRef.current?.reset();
       setAddSlides([]);
-      void reload();
     } catch (error) {
       console.error(error);
       window.notify(error instanceof Error ? error.message : "Failed to add key project", "error");
     } finally {
       if (button) button.disabled = false;
     }
-  }, [addSlides]);
+  }, [addSlides, create_record]);
 
   const deleteProject = useCallback((id: string, title: string) => {
     window.confirmDelete(`Are you sure you want to delete <strong>${title}</strong>?`, async () => {
-      const response = await fetch(`/admin/api/delete-key-project/${id}`, { method: "DELETE" });
-      const data = await read_action_response(response);
-      if (!response.ok) {
-        window.notify(data?.message || "Failed to delete project", "error");
-        return;
-      }
-      window.notify(data?.message || "Deleted", "success");
-      void reload();
+      const result = await remove_record(
+        { url: `/admin/api/delete-key-project/${id}` },
+        { success: "Deleted", failure: "Failed to delete project", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   const toggleAddFullscreen = useCallback(() => {
     const dialog = addDialogRef.current;
@@ -573,7 +564,6 @@ export function KeyProjectsPanel() {
                   key={`edit-${item._id}`}
                   item={item}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => void reload()}
                 />
               ))}
             </div>
@@ -823,15 +813,7 @@ function SlideRowsEditor({
   );
 }
 
-function EditProjectModal({
-  item,
-  suffix,
-  onSaved,
-}: {
-  item: KeyProjectItem;
-  suffix: string;
-  onSaved: () => void;
-}) {
+function EditProjectModal({ item, suffix }: { item: KeyProjectItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
@@ -893,23 +875,21 @@ function EditProjectModal({
       formData.append("is_active", activeRef.current?.checked ? "true" : "false");
       formData.append("slides_meta", JSON.stringify(build_slides_meta(slides, formData)));
 
-      const response = await fetch(`/admin/api/update-key-project/${item._id}`, {
-        method: "PUT",
-        body: formData,
-      });
-      const data = await read_action_response(response);
-      if (!response.ok) throw new Error(data?.message || "Failed to update project");
+      const result = await use_key_projects_table.getState().update(
+        { url: `/admin/api/update-key-project/${item._id}`, body: formData },
+        { success: "Updated", failure: "Failed to update project", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
+      if (!result.ok) return;
 
-      window.notify(data?.message || "Updated", "success");
       hide_modal(modalRef.current);
-      onSaved();
     } catch (error) {
       console.error(error);
       window.notify(error instanceof Error ? error.message : "Failed to update key project", "error");
     } finally {
       if (button) button.disabled = false;
     }
-  }, [item._id, onSaved, slides]);
+  }, [item._id, slides]);
 
   const modalId = `editProjectModal${suffix}`;
   const title = item.title || { en: "", ceb: "", fr: "", fil_PH: "" };

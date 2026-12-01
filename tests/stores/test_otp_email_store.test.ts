@@ -114,6 +114,48 @@ describe("use_otp_email", () => {
     expect(fetch_mock).toHaveBeenCalledTimes(1);
   });
 
+  it("saves the email and updates the cache", async () => {
+    fetch_mock.mockResolvedValue(json_response({ ok: true, email: "new@example.com" }));
+
+    const result = await use_otp_email.getState().save("new@example.com");
+
+    expect(fetch_mock).toHaveBeenCalledWith("/admin/api/otp/email", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "new@example.com" }),
+    });
+    expect(result).toEqual({ ok: true, message: "OTP email updated successfully." });
+    expect(use_otp_email.getState().email).toBe("new@example.com");
+    expect(use_otp_email.getState().error).toBe("");
+  });
+
+  it("stores the server message when the save is rejected", async () => {
+    fetch_mock.mockResolvedValue(
+      json_response({ ok: false, message: "Unable to save OTP email." }),
+    );
+
+    const result = await use_otp_email.getState().save("new@example.com");
+
+    expect(result).toEqual({ ok: false, message: "Unable to save OTP email." });
+    expect(use_otp_email.getState().error).toBe("Unable to save OTP email.");
+    expect(use_otp_email.getState().email).toBe("");
+  });
+
+  it("uses a fallback message when the save request fails", async () => {
+    fetch_mock.mockRejectedValue(new Error("offline"));
+
+    const result = await use_otp_email.getState().save("new@example.com");
+
+    expect(result).toEqual({
+      ok: false,
+      message: "Something went wrong while saving OTP email.",
+    });
+    expect(use_otp_email.getState().error).toBe(
+      "Something went wrong while saving OTP email.",
+    );
+  });
+
   it("updates the cached email and error", () => {
     use_otp_email.getState().set_email("new@example.com");
     use_otp_email.getState().set_error("Unable to save OTP email.");

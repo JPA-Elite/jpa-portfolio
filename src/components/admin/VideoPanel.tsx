@@ -25,10 +25,6 @@ interface VideoListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 interface BootstrapModalInstance {
   show: () => void;
   hide: () => void;
@@ -66,10 +62,6 @@ function parseTags(value: string): string[] {
     .filter(Boolean);
 }
 
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
-}
-
 function hide_modal(modal: HTMLElement | null): void {
   if (!modal) return;
   window.bootstrap?.Modal.getInstance(modal)?.hide();
@@ -95,7 +87,8 @@ export function VideoPanel() {
   const search = use_video_table((state) => state.search);
   const loading = use_video_table((state) => state.loading);
   const failed = use_video_table((state) => state.failed);
-  const reload = use_video_table((state) => state.reload);
+  const create_record = use_video_table((state) => state.create);
+  const remove_record = use_video_table((state) => state.remove);
   const setPage = use_video_table((state) => state.set_page);
   const setPerPage = use_video_table((state) => state.set_per_page);
   const setOrder = use_video_table((state) => state.set_order);
@@ -180,35 +173,29 @@ export function VideoPanel() {
     formData.append("video_file", videoFile);
 
     try {
-      const response = await fetch("/admin/api/add-video", { method: "POST", body: formData });
-      const data = await read_action_response(response);
-      if (response.ok) {
-        hide_modal(addModalRef.current);
-        void reload();
-        window.notify(data?.message || "Video added.", "success");
-      } else {
-        window.notify("Failed to add video.", "error");
-      }
+      const result = await create_record(
+        { url: "/admin/api/add-video", body: formData },
+        { success: "Video added.", failure: "Failed to add video." },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
+      if (result.ok) hide_modal(addModalRef.current);
     } catch (error) {
       console.error(error);
       window.notify("Error adding video.", "error");
     } finally {
       if (button) button.disabled = false;
     }
-  }, []);
+  }, [create_record]);
 
   const deleteVideo = useCallback((id: string, title: string) => {
     window.confirmDelete(`Are you sure you want to delete <strong>${title}</strong>?`, async () => {
-      const response = await fetch(`/admin/api/delete-video/${id}`, { method: "DELETE" });
-      const data = await read_action_response(response);
-      if (response.ok) {
-        window.notify(data?.message || "Video deleted.", "success");
-        void reload();
-      } else {
-        window.notify("Failed to delete video.", "error");
-      }
+      const result = await remove_record(
+        { url: `/admin/api/delete-video/${id}` },
+        { success: "Video deleted.", failure: "Failed to delete video." },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   const toggleAddFullscreen = useCallback(() => {
     const dialog = addDialogRef.current;
@@ -573,7 +560,6 @@ export function VideoPanel() {
                       key={`edit-${item._id}`}
                       item={item}
                       suffix={`_${page}_${index}`}
-                      onSaved={() => void reload()}
                     />
                   ))}
                 </div>
@@ -586,15 +572,7 @@ export function VideoPanel() {
   );
 }
 
-function EditVideoModal({
-  item,
-  suffix,
-  onSaved,
-}: {
-  item: VideoItem;
-  suffix: string;
-  onSaved: () => void;
-}) {
+function EditVideoModal({ item, suffix }: { item: VideoItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleEnRef = useRef<HTMLInputElement>(null);
@@ -662,25 +640,19 @@ function EditVideoModal({
     if (videoFile) formData.append("video_file", videoFile);
 
     try {
-      const response = await fetch(`/admin/api/update-video/${item._id}`, {
-        method: "PUT",
-        body: formData,
-      });
-      const data = await read_action_response(response);
-      if (response.ok) {
-        hide_modal(modalRef.current);
-        onSaved();
-        window.notify(data?.message || "Video updated.", "success");
-      } else {
-        window.notify("Failed to update video.", "error");
-      }
+      const result = await use_video_table.getState().update(
+        { url: `/admin/api/update-video/${item._id}`, body: formData },
+        { success: "Video updated.", failure: "Failed to update video." },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
+      if (result.ok) hide_modal(modalRef.current);
     } catch (error) {
       console.error(error);
       window.notify("Error updating video.", "error");
     } finally {
       if (button) button.disabled = false;
     }
-  }, [item._id, onSaved]);
+  }, [item._id]);
 
   const modalId = `editModal${suffix}`;
 

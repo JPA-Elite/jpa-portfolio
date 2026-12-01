@@ -12,6 +12,23 @@ export interface TablePageResult<T> {
   total?: number;
 }
 
+export interface TableActionRequest {
+  url: string;
+  body?: BodyInit | null;
+  headers?: HeadersInit;
+}
+
+export interface TableActionMessages {
+  success: string;
+  failure: string;
+  server_error?: boolean;
+}
+
+export interface TableActionResult {
+  ok: boolean;
+  message: string;
+}
+
 interface TableStoreConfig<T, F extends TableFilters> {
   endpoint: string;
   per_page_param?: string;
@@ -32,8 +49,13 @@ export interface TableState<T, F extends TableFilters> {
   filters: F;
   loading: boolean;
   failed: boolean;
+  saving: boolean;
+  removing: string;
   load: () => Promise<void>;
   reload: () => Promise<void>;
+  create: (request: TableActionRequest, messages: TableActionMessages) => Promise<TableActionResult>;
+  update: (request: TableActionRequest, messages: TableActionMessages) => Promise<TableActionResult>;
+  remove: (request: TableActionRequest, messages: TableActionMessages) => Promise<TableActionResult>;
   set_page: (value: number | ((page: number) => number)) => void;
   set_per_page: (per_page: number) => void;
   set_order: (order: string) => void;
@@ -50,6 +72,45 @@ export function create_table_store<T, F extends TableFilters = TableFilters>(
   const per_page_param = config.per_page_param ?? "per_page";
 
   return create<TableState<T, F>>((set, get) => {
+    const send = async (
+      method: string,
+      request: TableActionRequest,
+      messages: TableActionMessages,
+    ): Promise<TableActionResult> => {
+      set({ saving: true, removing: method === "DELETE" ? request.url : "" });
+
+      try {
+        const response = await fetch(request.url, {
+          method,
+          body: request.body ?? null,
+          headers: request.headers,
+        });
+        const data = (await response.json().catch(() => null)) as {
+          ok?: boolean;
+          message?: string;
+        } | null;
+        const server_message = typeof data?.message === "string" ? data.message : "";
+        const accepted = response.ok && data?.ok !== false;
+
+        if (!accepted) {
+          const message =
+            data?.ok === false || messages.server_error
+              ? server_message || messages.failure
+              : messages.failure;
+          await get().load();
+          return { ok: false, message };
+        }
+
+        await get().load();
+        return { ok: true, message: server_message || messages.success };
+      } catch {
+        await get().load();
+        return { ok: false, message: messages.failure };
+      } finally {
+        set({ saving: false, removing: "" });
+      }
+    };
+
     const load = async (): Promise<void> => {
       const state = get();
       const id = ++request_id;
@@ -100,8 +161,13 @@ export function create_table_store<T, F extends TableFilters = TableFilters>(
       filters: { ...initial_filters },
       loading: true,
       failed: false,
+      saving: false,
+      removing: "",
       load,
       reload: load,
+      create: (request, messages) => send("POST", request, messages),
+      update: (request, messages) => send("PUT", request, messages),
+      remove: (request, messages) => send("DELETE", request, messages),
       set_page: (value) => {
         const page = typeof value === "function" ? value(get().page) : value;
         if (page === get().page) return;

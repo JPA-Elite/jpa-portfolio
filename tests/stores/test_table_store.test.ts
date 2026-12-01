@@ -38,6 +38,18 @@ function requested_url(fetch_mock: ReturnType<typeof vi.fn>, index = 0): URL {
   return new URL(String(fetch_mock.mock.calls[index][0]), "http://localhost");
 }
 
+function action_response(body: unknown, ok = true): Response {
+  return {
+    ok,
+    json: async () => body,
+  } as Response;
+}
+
+function route_by_method(posts: Response, lists: Response) {
+  return (input: RequestInfo | URL, init?: RequestInit) =>
+    Promise.resolve(init?.method && init.method !== "GET" ? posts : lists);
+}
+
 describe("create_table_store", () => {
   const fetch_mock = vi.fn();
 
@@ -178,6 +190,120 @@ describe("create_table_store", () => {
     expect(store.getState().rows).toEqual([{ id: 1 }]);
     const url = requested_url(fetch_mock, 1);
     expect(url.searchParams.get("page")).toBe("1");
+  });
+
+  it("creates a record with POST and reloads the table", async () => {
+    fetch_mock.mockImplementation(
+      route_by_method(
+        action_response({ ok: true, message: "Row created." }),
+        json_response({ rows: [{ id: 7 }], total_pages: 1 }),
+      ),
+    );
+    const store = create_store();
+    store.setState({ rows: [{ id: 1 }], total_pages: 1 });
+
+    const result = await store.getState().create(
+      { url: "/admin/api/rows", body: "payload" },
+      { success: "Created.", failure: "Failed to create." },
+    );
+
+    expect(fetch_mock.mock.calls[0][1]).toMatchObject({ method: "POST", body: "payload" });
+    expect(result).toEqual({ ok: true, message: "Row created." });
+    expect(store.getState().rows).toEqual([{ id: 7 }]);
+    expect(store.getState().saving).toBe(false);
+  });
+
+  it("updates a record with PUT", async () => {
+    fetch_mock.mockImplementation(
+      route_by_method(action_response({ ok: true }), json_response({ rows: [], total_pages: 1 })),
+    );
+    const store = create_store();
+
+    const result = await store.getState().update(
+      { url: "/admin/api/rows/1", body: "payload" },
+      { success: "Updated.", failure: "Failed to update." },
+    );
+
+    expect(fetch_mock.mock.calls[0][1]).toMatchObject({ method: "PUT" });
+    expect(result).toEqual({ ok: true, message: "Updated." });
+  });
+
+  it("removes a record with DELETE and reloads the rows", async () => {
+    fetch_mock.mockImplementation(
+      route_by_method(
+        action_response({ ok: true, message: "Row deleted." }),
+        json_response({ rows: [], total_pages: 1 }),
+      ),
+    );
+    const store = create_store();
+    store.setState({ rows: [{ id: 1 }], total_pages: 1 });
+
+    const result = await store.getState().remove(
+      { url: "/admin/api/rows/1" },
+      { success: "Deleted.", failure: "Failed to delete." },
+    );
+
+    expect(fetch_mock.mock.calls[0][1]).toMatchObject({ method: "DELETE" });
+    expect(result).toEqual({ ok: true, message: "Row deleted." });
+    expect(store.getState().rows).toEqual([]);
+    expect(store.getState().removing).toBe("");
+  });
+
+  it("hides the server error unless the caller opts in", async () => {
+    fetch_mock.mockImplementation(
+      route_by_method(action_response({ message: "Server error" }, false), json_response({})),
+    );
+    const store = create_store();
+
+    const quiet = await store.getState().remove(
+      { url: "/admin/api/rows/1" },
+      { success: "Deleted.", failure: "Failed to delete." },
+    );
+    const loud = await store.getState().remove(
+      { url: "/admin/api/rows/2" },
+      { success: "Deleted.", failure: "Failed to delete.", server_error: true },
+    );
+
+    expect(quiet).toEqual({ ok: false, message: "Failed to delete." });
+    expect(loud).toEqual({ ok: false, message: "Server error" });
+  });
+
+  it("treats an ok false body as a failure", async () => {
+    fetch_mock.mockImplementation(
+      route_by_method(
+        action_response({ ok: false, message: "Record not found." }),
+        json_response({ rows: [], total_pages: 1 }),
+      ),
+    );
+    const store = create_store();
+
+    const result = await store.getState().remove(
+      { url: "/admin/api/rows/9" },
+      { success: "Deleted.", failure: "Failed to delete." },
+    );
+
+    expect(result).toEqual({ ok: false, message: "Record not found." });
+  });
+
+  it("keeps the list in sync when the mutation request rejects", async () => {
+    let calls = 0;
+    fetch_mock.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(new Error("offline"));
+      return Promise.resolve(json_response({ rows: [{ id: 1 }], total_pages: 1 }));
+    });
+    const store = create_store();
+    store.setState({ rows: [], total_pages: 1 });
+
+    const result = await store.getState().remove(
+      { url: "/admin/api/rows/1" },
+      { success: "Deleted.", failure: "Failed to delete." },
+    );
+
+    expect(result).toEqual({ ok: false, message: "Failed to delete." });
+    expect(store.getState().rows).toEqual([{ id: 1 }]);
+    expect(fetch_mock).toHaveBeenCalledTimes(2);
+    expect(store.getState().saving).toBe(false);
   });
 
   it("restores the initial filters", async () => {

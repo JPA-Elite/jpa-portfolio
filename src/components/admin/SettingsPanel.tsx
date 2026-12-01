@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { use_admin_ui } from "@/stores/admin-ui";
-import { OtpEmailResponse, use_otp_email } from "@/stores/admin-settings";
+import { use_otp_email } from "@/stores/admin-settings";
 
 interface FormErrors {
   username?: string;
@@ -50,7 +50,7 @@ interface AdminSessionsState {
   sessions: AdminSessionItem[];
   loading: boolean;
   load: () => Promise<void>;
-  remove: (jti: string) => void;
+  remove: (jti: string) => Promise<{ ok: boolean; message: string; current: boolean }>;
 }
 
 const use_admin_sessions = create<AdminSessionsState>((set) => ({
@@ -67,8 +67,24 @@ const use_admin_sessions = create<AdminSessionsState>((set) => ({
       set({ loading: false });
     }
   },
-  remove: (jti) =>
-    set((state) => ({ sessions: state.sessions.filter((item) => item.jti !== jti) })),
+  remove: async (jti) => {
+    try {
+      const response = await fetch(`/admin/api/delete-session/${encodeURIComponent(jti)}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
+
+      if (!response.ok || payload?.ok !== true) {
+        return { ok: false, message: payload?.message || "Failed to revoke session.", current: false };
+      }
+
+      set((state) => ({ sessions: state.sessions.filter((item) => item.jti !== jti) }));
+      return { ok: true, message: "Session revoked.", current: payload?.current === true };
+    } catch {
+      return { ok: false, message: "Something went wrong while revoking the session.", current: false };
+    }
+  },
 }));
 
 declare global {
@@ -108,7 +124,7 @@ export function SettingsPanel({
   const otpLoading = use_otp_email((state) => state.loading);
   const otpError = use_otp_email((state) => state.error);
   const load_otp_email = use_otp_email((state) => state.load);
-  const set_otp_email = use_otp_email((state) => state.set_email);
+  const save_otp_email = use_otp_email((state) => state.save);
   const set_otp_error = use_otp_email((state) => state.set_error);
   const [otpSaving, setOtpSaving] = useState(false);
   const [otpStatus, setOtpStatus] = useState<{ message: string; type: string } | null>(null);
@@ -131,25 +147,9 @@ export function SettingsPanel({
     async (session: AdminSessionItem) => {
       setRevokingJti(session.jti);
       try {
-        const response = await fetch(`/admin/api/delete-session/${encodeURIComponent(session.jti)}`, {
-          method: "DELETE",
-          credentials: "include",
-        });
-        const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
-
-        if (!response.ok || payload?.ok !== true) {
-          window.notify(payload?.message || "Failed to revoke session.", "error");
-          return;
-        }
-
-        window.notify("Session revoked.", "success");
-        if (payload?.current) {
-          window.location.assign("/admin/login");
-          return;
-        }
-        remove_session(session.jti);
-      } catch {
-        window.notify("Something went wrong while revoking the session.", "error");
+        const result = await remove_session(session.jti);
+        window.notify(result.message, result.ok ? "success" : "error");
+        if (result.ok && result.current) window.location.assign("/admin/login");
       } finally {
         setRevokingJti("");
       }
@@ -247,33 +247,17 @@ export function SettingsPanel({
 
     setOtpSaving(true);
     try {
-      const response = await fetch("/admin/api/otp/email", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const payload = (await response.json().catch(() => null)) as OtpEmailResponse | null;
-
-      if (!response.ok || payload?.ok !== true) {
-        const message = payload?.message || "Failed to save OTP email.";
-        set_otp_error(message);
-        window.notify(message, "error");
+      const result = await save_otp_email(email);
+      if (!result.ok) {
+        window.notify(result.message, "error");
         return;
       }
-
-      set_otp_error("");
-      set_otp_email(email);
       setOtpStatus(null);
-      window.notify("OTP email updated successfully.", "success");
-    } catch {
-      const message = "Something went wrong while saving OTP email.";
-      set_otp_error(message);
-      window.notify(message, "error");
+      window.notify(result.message, "success");
     } finally {
       setOtpSaving(false);
     }
-  }, [set_otp_email, set_otp_error]);
+  }, [save_otp_email]);
 
   return (
     <div className="app-content">

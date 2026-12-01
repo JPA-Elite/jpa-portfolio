@@ -46,10 +46,6 @@ interface BuiltAppListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 interface BootstrapModalInstance {
   show: () => void;
   hide: () => void;
@@ -120,10 +116,6 @@ function snapshot_drafts_from(app: BuiltAppItem): SnapshotDraft[] {
   }));
 }
 
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
-}
-
 function hide_modal(modal: HTMLElement | null): void {
   if (!modal) return;
   window.bootstrap?.Modal.getInstance(modal)?.hide();
@@ -185,7 +177,8 @@ export function BuiltAppsPanel() {
   const activeFilter = use_built_apps_table((state) => state.filters.is_active);
   const loading = use_built_apps_table((state) => state.loading);
   const failed = use_built_apps_table((state) => state.failed);
-  const reload = use_built_apps_table((state) => state.reload);
+  const create_record = use_built_apps_table((state) => state.create);
+  const remove_record = use_built_apps_table((state) => state.remove);
   const setPage = use_built_apps_table((state) => state.set_page);
   const setPerPage = use_built_apps_table((state) => state.set_per_page);
   const setOrder = use_built_apps_table((state) => state.set_order);
@@ -224,17 +217,14 @@ export function BuiltAppsPanel() {
     window.confirmDelete(
       `Are you sure you want to delete <strong>${name}</strong>? Its snapshots will also be removed.`,
       async () => {
-        const response = await fetch(`/admin/api/delete-built-app/${app._id}`, { method: "DELETE" });
-        const data = await read_action_response(response);
-        if (!response.ok) {
-          window.notify(data?.message || "Failed to delete app", "error");
-          return;
-        }
-        window.notify(data?.message || "Deleted", "success");
-        void reload();
+        const result = await remove_record(
+          { url: `/admin/api/delete-built-app/${app._id}` },
+          { success: "Deleted", failure: "Failed to delete app", server_error: true },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   const toggleAddFullscreen = useCallback(() => {
     const dialog = addDialogRef.current;
@@ -492,7 +482,6 @@ export function BuiltAppsPanel() {
                   key={`edit-${app._id}`}
                   app={app}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => void reload()}
                 />
               ))}
             </div>
@@ -534,16 +523,14 @@ export function BuiltAppsPanel() {
                 mode="add"
                 formId="addBuiltAppForm"
                 onSave={async (formData) => {
-                  const response = await fetch("/admin/api/add-built-app", {
-                    method: "POST",
-                    body: formData,
-                  });
-                  const data = await read_action_response(response);
-                  if (!response.ok) throw new Error(data?.message || "Failed to add app");
-                  window.notify(data?.message || "Added", "success");
+                  const result = await create_record(
+                    { url: "/admin/api/add-built-app", body: formData },
+                    { success: "Added", failure: "Failed to add app", server_error: true },
+                  );
+                  window.notify(result.message, result.ok ? "success" : "error");
+                  if (!result.ok) return;
                   hide_modal(addModalRef.current);
                   setAddVersion((value) => value + 1);
-                  void reload();
                 }}
               />
             </div>
@@ -1088,15 +1075,7 @@ function AppForm({
   );
 }
 
-function EditAppModal({
-  app,
-  suffix,
-  onSaved,
-}: {
-  app: BuiltAppItem;
-  suffix: string;
-  onSaved: () => void;
-}) {
+function EditAppModal({ app, suffix }: { app: BuiltAppItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -1151,17 +1130,14 @@ function EditAppModal({
               formId={formId}
               app={app}
               suffix={suffix}
-              onSave={async (formData) => {
-                const response = await fetch(`/admin/api/update-built-app/${app._id}`, {
-                  method: "PUT",
-                  body: formData,
-                });
-                const data = await read_action_response(response);
-                if (!response.ok) throw new Error(data?.message || "Failed to update app");
-                window.notify(data?.message || "Updated", "success");
-                hide_modal(modalRef.current);
-                onSaved();
-              }}
+                              onSave={async (formData) => {
+                  const result = await use_built_apps_table.getState().update(
+                    { url: `/admin/api/update-built-app/${app._id}`, body: formData },
+                    { success: "Updated", failure: "Failed to update app", server_error: true },
+                  );
+                  window.notify(result.message, result.ok ? "success" : "error");
+                  if (result.ok) hide_modal(modalRef.current);
+                }}
             />
           </div>
           <div className="modal-footer">

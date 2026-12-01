@@ -39,10 +39,6 @@ interface RoadmapListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 interface ActivityDraft {
   key: string;
   id: string;
@@ -115,10 +111,6 @@ function empty_activity_draft(): ActivityDraft {
   };
 }
 
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
-}
-
 function hide_modal(modal: HTMLElement | null): void {
   if (!modal) return;
   window.bootstrap?.Modal.getInstance(modal)?.hide();
@@ -180,7 +172,8 @@ export function CompanyRoadmapsPanel() {
   const activeFilter = use_company_roadmaps_table((state) => state.filters.is_active);
   const loading = use_company_roadmaps_table((state) => state.loading);
   const failed = use_company_roadmaps_table((state) => state.failed);
-  const reload = use_company_roadmaps_table((state) => state.reload);
+  const create_record = use_company_roadmaps_table((state) => state.create);
+  const remove_record = use_company_roadmaps_table((state) => state.remove);
   const setPage = use_company_roadmaps_table((state) => state.set_page);
   const setPerPage = use_company_roadmaps_table((state) => state.set_per_page);
   const setOrder = use_company_roadmaps_table((state) => state.set_order);
@@ -220,19 +213,14 @@ export function CompanyRoadmapsPanel() {
     window.confirmDelete(
       `Are you sure you want to delete <strong>${company}</strong>${role ? ` (${role})` : ""}?`,
       async () => {
-        const response = await fetch(`/admin/api/delete-company-roadmap/${entry._id}`, {
-          method: "DELETE",
-        });
-        const data = await read_action_response(response);
-        if (!response.ok) {
-          window.notify(data?.message || "Failed to delete entry", "error");
-          return;
-        }
-        window.notify(data?.message || "Deleted", "success");
-        void reload();
+        const result = await remove_record(
+          { url: `/admin/api/delete-company-roadmap/${entry._id}` },
+          { success: "Deleted", failure: "Failed to delete entry", server_error: true },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   const toggleAddFullscreen = useCallback(() => {
     const dialog = addDialogRef.current;
@@ -494,7 +482,6 @@ export function CompanyRoadmapsPanel() {
                   key={`edit-${entry._id}`}
                   entry={entry}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => void reload()}
                 />
               ))}
             </div>
@@ -542,16 +529,18 @@ export function CompanyRoadmapsPanel() {
                 mode="add"
                 formId="addCompanyRoadmapForm"
                 onSave={async (formData) => {
-                  const response = await fetch("/admin/api/add-company-roadmap", {
-                    method: "POST",
-                    body: formData,
-                  });
-                  const data = await read_action_response(response);
-                  if (!response.ok) throw new Error(data?.message || "Failed to add company roadmap entry.");
-                  window.notify(data?.message || "Added", "success");
+                  const result = await create_record(
+                    { url: "/admin/api/add-company-roadmap", body: formData },
+                    {
+                      success: "Added",
+                      failure: "Failed to add company roadmap entry.",
+                      server_error: true,
+                    },
+                  );
+                  window.notify(result.message, result.ok ? "success" : "error");
+                  if (!result.ok) return;
                   hide_modal(addModalRef.current);
                   setAddModalVersion((value) => value + 1);
-                  void reload();
                 }}
               />
             </div>
@@ -1084,15 +1073,7 @@ function RoadmapForm({
   );
 }
 
-function EditRoadmapModal({
-  entry,
-  suffix,
-  onSaved,
-}: {
-  entry: RoadmapItem;
-  suffix: string;
-  onSaved: () => void;
-}) {
+function EditRoadmapModal({ entry, suffix }: { entry: RoadmapItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -1147,17 +1128,18 @@ function EditRoadmapModal({
               formId={formId}
               entry={entry}
               suffix={suffix}
-              onSave={async (formData) => {
-                const response = await fetch(`/admin/api/update-company-roadmap/${entry._id}`, {
-                  method: "PUT",
-                  body: formData,
-                });
-                const data = await read_action_response(response);
-                if (!response.ok) throw new Error(data?.message || "Failed to update company roadmap entry.");
-                window.notify(data?.message || "Updated", "success");
-                hide_modal(modalRef.current);
-                onSaved();
-              }}
+                              onSave={async (formData) => {
+                  const result = await use_company_roadmaps_table.getState().update(
+                    { url: `/admin/api/update-company-roadmap/${entry._id}`, body: formData },
+                    {
+                      success: "Updated",
+                      failure: "Failed to update company roadmap entry.",
+                      server_error: true,
+                    },
+                  );
+                  window.notify(result.message, result.ok ? "success" : "error");
+                  if (result.ok) hide_modal(modalRef.current);
+                }}
             />
           </div>
           <div className="modal-footer">

@@ -16,10 +16,6 @@ interface LoginAttemptListResponse {
   total_pages?: number;
 }
 
-interface DeleteResponse {
-  message?: string;
-}
-
 declare global {
   interface Window {
     notify: (message: string, type?: string, options?: Record<string, unknown>) => void;
@@ -49,7 +45,7 @@ export function LoginAttemptsPanel() {
   const search = use_login_attempts_table((state) => state.search);
   const loading = use_login_attempts_table((state) => state.loading);
   const failed = use_login_attempts_table((state) => state.failed);
-  const reload = use_login_attempts_table((state) => state.reload);
+  const remove_record = use_login_attempts_table((state) => state.remove);
   const setPage = use_login_attempts_table((state) => state.set_page);
   const setPerPage = use_login_attempts_table((state) => state.set_per_page);
   const setOrder = use_login_attempts_table((state) => state.set_order);
@@ -106,19 +102,14 @@ export function LoginAttemptsPanel() {
     window.confirmDelete(
       `Are you sure you want to delete login attempts from <strong>${recordId}</strong>?`,
       async () => {
-        const response = await fetch(`/admin/api/delete-login-attempt/${recordId}`, {
-          method: "DELETE",
-        });
-        const data = (await response.json().catch(() => null)) as DeleteResponse | null;
-        if (response.ok) {
-          window.notify(data?.message || "Deleted.", "success");
-          void reload();
-        } else {
-          window.notify("Failed to delete login attempt.", "error");
-        }
+        const result = await remove_record(
+          { url: `/admin/api/delete-login-attempt/${recordId}` },
+          { success: "Deleted.", failure: "Failed to delete login attempt." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   const currentIpList = currentIp
     ? currentIp.split(",").map((ip) => ip.trim())

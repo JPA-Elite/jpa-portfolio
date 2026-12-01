@@ -19,10 +19,6 @@ interface BookingRequestListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 declare global {
   interface Window {
     notify: (message: string, type?: string, options?: Record<string, unknown>) => void;
@@ -32,10 +28,6 @@ declare global {
 
 const PER_PAGE_OPTIONS = [5, 10, 20, 50];
 const MAX_MESSAGE_LENGTH = 50;
-
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
-}
 
 const use_booking_requests_table = create_table_store<BookingRequestRow>({
   endpoint: "/admin/api/booking-requests",
@@ -57,7 +49,7 @@ export function BookingRequestsPanel() {
   const search = use_booking_requests_table((state) => state.search);
   const loading = use_booking_requests_table((state) => state.loading);
   const failed = use_booking_requests_table((state) => state.failed);
-  const reload = use_booking_requests_table((state) => state.reload);
+  const remove_record = use_booking_requests_table((state) => state.remove);
   const setPage = use_booking_requests_table((state) => state.set_page);
   const setPerPage = use_booking_requests_table((state) => state.set_per_page);
   const setOrder = use_booking_requests_table((state) => state.set_order);
@@ -103,37 +95,27 @@ export function BookingRequestsPanel() {
     window.confirmDelete(
       "Are you sure you want to delete this booking request?",
       async () => {
-        const response = await fetch(`/admin/api/delete-booking-request/${recordId}`, {
-          method: "DELETE",
-        });
-        const data = await read_action_response(response);
-        if (response.ok) {
-          window.notify(data?.message || "Deleted.", "success");
-          void reload();
-        } else {
-          window.notify("Failed to delete booking request.", "error");
-        }
+        const result = await remove_record(
+          { url: `/admin/api/delete-booking-request/${recordId}` },
+          { success: "Deleted.", failure: "Failed to delete booking request." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   const clearAll = useCallback(() => {
     window.confirmDelete(
       "Are you sure you want to delete all booking requests?",
       async () => {
-        const response = await fetch("/admin/api/clear-all-booking-requests", {
-          method: "DELETE",
-        });
-        const data = await read_action_response(response);
-        if (response.ok) {
-          window.notify(data?.message || "All booking requests cleared.", "success");
-          void reload();
-        } else {
-          window.notify("Failed to clear booking requests.", "error");
-        }
+        const result = await remove_record(
+          { url: "/admin/api/clear-all-booking-requests" },
+          { success: "All booking requests cleared.", failure: "Failed to clear booking requests." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   return (
     <div className="app-content">

@@ -48,11 +48,6 @@ interface VisitRecord {
   country?: unknown;
 }
 
-interface ActionResponse {
-  ok?: boolean;
-  message?: string;
-}
-
 declare global {
   interface Window {
     notify: (message: string, type?: string, options?: Record<string, unknown>) => void;
@@ -114,10 +109,6 @@ function activityDetails(item: ActivityRecord): string {
   }
   if (item.status_code) return `Status: ${item.status_code}`;
   return "";
-}
-
-async function read_json<T>(response: Response): Promise<T | null> {
-  return (await response.json().catch(() => null)) as T | null;
 }
 
 const use_activity_table = create_table_store<ActivityRecord>({
@@ -332,7 +323,7 @@ function ActivityTable() {
   const order = use_activity_table((state) => state.order);
   const search = use_activity_table((state) => state.search);
   const loading = use_activity_table((state) => state.loading);
-  const reload = use_activity_table((state) => state.reload);
+  const remove_record = use_activity_table((state) => state.remove);
   const setPage = use_activity_table((state) => state.set_page);
   const setPerPage = use_activity_table((state) => state.set_per_page);
   const setOrder = use_activity_table((state) => state.set_order);
@@ -365,33 +356,27 @@ function ActivityTable() {
 
   const deleteRecord = useCallback((recordId: string) => {
     window.confirmDelete("Are you sure you want to delete this activity record?", async () => {
-      const response = await fetch("/admin/api/delete-activity", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ record_ids: [recordId] }),
-      });
-      const data = await read_json<ActionResponse>(response);
-      if (response.ok && data?.ok !== false) {
-        window.notify(data?.message || "Record deleted.", "success");
-        void reload();
-      } else {
-        window.notify(data?.message || "Delete failed.", "error");
-      }
+      const result = await remove_record(
+        {
+          url: "/admin/api/delete-activity",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ record_ids: [recordId] }),
+        },
+        { success: "Record deleted.", failure: "Delete failed.", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   const clearAll = useCallback(() => {
     window.confirmDelete("Clear all recent activity records?", async () => {
-      const response = await fetch("/admin/api/clear-all-activity", { method: "DELETE" });
-      const data = await read_json<ActionResponse>(response);
-      if (response.ok && data?.ok !== false) {
-        window.notify(data?.message || "All activity cleared.", "success");
-        void reload();
-      } else {
-        window.notify(data?.message || "Failed to clear activity.", "error");
-      }
+      const result = await remove_record(
+        { url: "/admin/api/clear-all-activity" },
+        { success: "All activity cleared.", failure: "Failed to clear activity.", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   return (
     <div className="row mt-3">
@@ -554,7 +539,7 @@ function VisitsTable() {
   const order = use_visits_table((state) => state.order);
   const search = use_visits_table((state) => state.search);
   const loading = use_visits_table((state) => state.loading);
-  const reload = use_visits_table((state) => state.reload);
+  const remove_record = use_visits_table((state) => state.remove);
   const setPage = use_visits_table((state) => state.set_page);
   const setPerPage = use_visits_table((state) => state.set_per_page);
   const setOrder = use_visits_table((state) => state.set_order);
@@ -588,29 +573,23 @@ function VisitsTable() {
   const deleteRecord = useCallback((recordId: string) => {
     if (!recordId) return;
     window.confirmDelete("Are you sure you want to delete this visit record?", async () => {
-      const response = await fetch(`/admin/api/delete-visits/${recordId}`, { method: "DELETE" });
-      const data = await read_json<ActionResponse>(response);
-      if (response.ok && data?.ok !== false) {
-        window.notify("Record deleted.", "success");
-        void reload();
-      } else {
-        window.notify(data?.message || "Delete failed.", "error");
-      }
+      const result = await remove_record(
+        { url: `/admin/api/delete-visits/${recordId}` },
+        { success: "Record deleted.", failure: "Delete failed.", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   const clearAll = useCallback(() => {
     window.confirmDelete("Clear all visitor records?", async () => {
-      const response = await fetch("/admin/api/clear-all-visitors", { method: "DELETE" });
-      const data = await read_json<ActionResponse>(response);
-      if (response.ok && data?.ok !== false) {
-        window.notify(data?.message || "All visitors cleared.", "success");
-        void reload();
-      } else {
-        window.notify(data?.message || "Failed to clear visitors.", "error");
-      }
+      const result = await remove_record(
+        { url: "/admin/api/clear-all-visitors" },
+        { success: "All visitors cleared.", failure: "Failed to clear visitors.", server_error: true },
+      );
+      window.notify(result.message, result.ok ? "success" : "error");
     });
-  }, []);
+  }, [remove_record]);
 
   return (
     <div className="content-wrapper">

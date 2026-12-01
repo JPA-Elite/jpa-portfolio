@@ -19,10 +19,6 @@ interface MusicListResponse {
   total_pages?: number;
 }
 
-interface ActionResponse {
-  message?: string;
-}
-
 interface LyricsLine {
   time: number | null;
   text: string;
@@ -107,10 +103,6 @@ function lines_to_lrc(lines: LyricsLine[]): string {
     .join("\n");
 }
 
-async function read_action_response(response: Response): Promise<ActionResponse | null> {
-  return (await response.json().catch(() => null)) as ActionResponse | null;
-}
-
 function hide_modal(modal: HTMLElement | null): void {
   if (!modal) return;
   window.bootstrap?.Modal.getInstance(modal)?.hide();
@@ -136,7 +128,7 @@ export function MusicPanel() {
   const search = use_music_table((state) => state.search);
   const loading = use_music_table((state) => state.loading);
   const failed = use_music_table((state) => state.failed);
-  const reload = use_music_table((state) => state.reload);
+  const remove_record = use_music_table((state) => state.remove);
   const setPage = use_music_table((state) => state.set_page);
   const setPerPage = use_music_table((state) => state.set_per_page);
   const setOrder = use_music_table((state) => state.set_order);
@@ -195,17 +187,14 @@ export function MusicPanel() {
     window.confirmDelete(
       `Are you sure you want to delete <strong>${item.title || ""}</strong> by <em>${item.artist || ""}</em>?`,
       async () => {
-        const response = await fetch(`/admin/api/delete-music/${item._id}`, { method: "DELETE" });
-        const data = await read_action_response(response);
-        if (response.ok) {
-          window.notify(data?.message || "Music deleted.", "success");
-          void reload();
-        } else {
-          window.notify("Failed to delete music.", "error");
-        }
+        const result = await remove_record(
+          { url: `/admin/api/delete-music/${item._id}` },
+          { success: "Music deleted.", failure: "Failed to delete music." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
       }
     );
-  }, []);
+  }, [remove_record]);
 
   const toggleAddFullscreen = useCallback(() => {
     const dialog = addDialogRef.current;
@@ -323,7 +312,6 @@ export function MusicPanel() {
                             onSaved={() => {
                               hide_modal(addModalRef.current);
                               setAddVersion((value) => value + 1);
-                              void reload();
                             }}
                           />
                         </div>
@@ -457,7 +445,6 @@ export function MusicPanel() {
                       key={`edit-${item._id}`}
                       item={item}
                       suffix={`_${page}_${index}`}
-                      onSaved={() => void reload()}
                     />
                   ))}
                 </div>
@@ -534,14 +521,12 @@ function AddMusicForm({ onSaved }: { onSaved: () => void }) {
 
       setSaving(true);
       try {
-        const response = await fetch("/admin/api/add-music", { method: "POST", body: formData });
-        const data = await read_action_response(response);
-        if (!response.ok) {
-          window.notify("Failed to add music.", "error");
-          return;
-        }
-        window.notify(data?.message || "Music added.", "success");
-        onSaved();
+        const result = await use_music_table.getState().create(
+          { url: "/admin/api/add-music", body: formData },
+          { success: "Music added.", failure: "Failed to add music." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
+        if (result.ok) onSaved();
       } catch (error) {
         console.error(error);
         window.notify("Error adding music.", "error");
@@ -668,15 +653,7 @@ function AddMusicForm({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-function EditMusicModal({
-  item,
-  suffix,
-  onSaved,
-}: {
-  item: MusicItem;
-  suffix: string;
-  onSaved: () => void;
-}) {
+function EditMusicModal({ item, suffix }: { item: MusicItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
@@ -798,18 +775,12 @@ function EditMusicModal({
 
       setSaving(true);
       try {
-        const response = await fetch(`/admin/api/update-music/${item._id}`, {
-          method: "PUT",
-          body: formData,
-        });
-        const data = await read_action_response(response);
-        if (!response.ok) {
-          window.notify("Failed to update music.", "error");
-          return;
-        }
-        window.notify(data?.message || "Music updated.", "success");
-        hide_modal(modalRef.current);
-        onSaved();
+        const result = await use_music_table.getState().update(
+          { url: `/admin/api/update-music/${item._id}`, body: formData },
+          { success: "Music updated.", failure: "Failed to update music." },
+        );
+        window.notify(result.message, result.ok ? "success" : "error");
+        if (result.ok) hide_modal(modalRef.current);
       } catch (error) {
         console.error(error);
         window.notify("Error updating music.", "error");
@@ -825,7 +796,6 @@ function EditMusicModal({
       lyrics,
       musicFile,
       musicUrl,
-      onSaved,
       syncLines,
       syncOpen,
       title,

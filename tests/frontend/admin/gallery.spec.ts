@@ -200,6 +200,32 @@ test.describe("Admin gallery", () => {
     await expect(page.locator("#prevPage")).toBeDisabled();
   });
 
+  test("restores page, search, sort, and rows per page after a reload", async ({ page }) => {
+    await open_admin_page(page, PAGE_PATH);
+
+    await page.locator("#perPageSelect").selectOption("5");
+    await expect(page.locator("#pageInfo")).toHaveText("Page 1 | 4");
+    await page.locator("#nextPage").click();
+    await expect(page.locator("#pageInfo")).toHaveText("Page 2 | 4");
+    await expect(page).toHaveURL(/gallery_page=2/);
+
+    await page.reload();
+    await expect(page.locator("#pageInfo")).toHaveText("Page 2 | 4");
+    await expect(page.locator("#perPageSelect")).toHaveValue("5");
+
+    await page.locator("#orderSelect").selectOption("asc");
+    await page.locator("#searchInput").fill("Christmas Celebration");
+    await expect(page.locator("#pageInfo")).toHaveText("Page 1 | 1");
+    await expect(page).toHaveURL(/gallery_search=Christmas/);
+
+    await page.reload();
+    await expect(page.locator("#searchInput")).toHaveValue("Christmas Celebration");
+    await expect(page.locator("#orderSelect")).toHaveValue("asc");
+    await expect(page.locator("#perPageSelect")).toHaveValue("5");
+    await expect(page.locator("#galleryTableBody tr")).toHaveCount(1);
+    await expect(page.locator("#galleryTableBody")).toContainText("Christmas Celebration");
+  });
+
   test("opens the edit modal belonging to the clicked row", async ({ page }) => {
     await open_admin_page(page, PAGE_PATH);
 

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { get_admin_context } from "@/lib/admin-context";
 import { SessionStore } from "@/security/session";
-import { AdminAvatarProvider } from "@/components/admin/AdminAvatarContext";
 import { AdminConfirmDeleteModal } from "@/components/admin/AdminConfirmDeleteModal";
 import { AdminImagePreviewModal } from "@/components/admin/AdminImagePreviewModal";
 import { AdminSessionGuard } from "@/components/admin/AdminSessionGuard";
@@ -33,11 +32,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   return (
     <div className="app-wrapper">
       <AdminSessionGuard />
-      <AdminAvatarProvider initialAvatar={admin.avatar}>
-        <AdminShell username={admin.username} avatar={admin.avatar}>
-          {children}
-        </AdminShell>
-      </AdminAvatarProvider>
+      <AdminShell username={admin.username} avatar={admin.avatar}>
+        {children}
+      </AdminShell>
       <AdminConfirmDeleteModal />
       <AdminImagePreviewModal />
       <AdminVideoPreviewModal />

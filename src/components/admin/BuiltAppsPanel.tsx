@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface BuiltAppItem {
   _id: string;
@@ -156,18 +158,39 @@ function platform_color(platform?: string): string {
   return String(platform).toLowerCase() === "mobile" ? "primary" : "dark";
 }
 
+const use_built_apps_table = create_table_store<
+  BuiltAppItem,
+  { platform: string; is_active: string }
+>({
+  endpoint: "/admin/api/built-app-list",
+  initial_order: "asc",
+  initial_filters: { platform: "", is_active: "" },
+  parse: (data) => {
+    const payload = (data ?? {}) as BuiltAppListResponse;
+    return {
+      rows: Array.isArray(payload.apps) ? payload.apps : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function BuiltAppsPanel() {
-  const [rows, setRows] = useState<BuiltAppItem[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("asc");
-  const [search, setSearch] = useState("");
-  const [platformFilter, setPlatformFilter] = useState("");
-  const [activeFilter, setActiveFilter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_built_apps_table((state) => state.rows);
+  const totalPages = use_built_apps_table((state) => state.total_pages);
+  const page = use_built_apps_table((state) => state.page);
+  const perPage = use_built_apps_table((state) => state.per_page);
+  const order = use_built_apps_table((state) => state.order);
+  const search = use_built_apps_table((state) => state.search);
+  const platformFilter = use_built_apps_table((state) => state.filters.platform);
+  const activeFilter = use_built_apps_table((state) => state.filters.is_active);
+  const loading = use_built_apps_table((state) => state.loading);
+  const failed = use_built_apps_table((state) => state.failed);
+  const reload = use_built_apps_table((state) => state.reload);
+  const setPage = use_built_apps_table((state) => state.set_page);
+  const setPerPage = use_built_apps_table((state) => state.set_per_page);
+  const setOrder = use_built_apps_table((state) => state.set_order);
+  const setSearch = use_built_apps_table((state) => state.set_search);
+  const setFilter = use_built_apps_table((state) => state.set_filter);
   const [addVersion, setAddVersion] = useState(0);
 
   const addModalRef = useRef<HTMLDivElement>(null);
@@ -178,51 +201,15 @@ export function BuiltAppsPanel() {
   const platformRef = useRef<HTMLSelectElement>(null);
   const activeRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
   const [addFullscreen, setAddFullscreen] = useState(false);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    if (search.trim()) params.set("search", search.trim());
-    if (platformFilter) params.set("platform", platformFilter);
-    if (activeFilter) params.set("is_active", activeFilter);
-
-    fetch(`/admin/api/built-app-list?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch built apps");
-        return response.json() as Promise<BuiltAppListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.apps) ? data.apps : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, platformFilter, activeFilter, reloadToken]);
+  use_table_url(use_built_apps_table, "built_apps");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -244,7 +231,7 @@ export function BuiltAppsPanel() {
           return;
         }
         window.notify(data?.message || "Deleted", "success");
-        setReloadToken((value) => value + 1);
+        void reload();
       }
     );
   }, []);
@@ -275,7 +262,7 @@ export function BuiltAppsPanel() {
                     id="perPageSelect"
                     className="form-select form-select-sm admin-table-filter-select"
                     style={{ width: "auto" }}
-                    defaultValue={perPage}
+                    value={perPage}
                     onChange={() => {
                       setPerPage(Number(perPageRef.current?.value) || 10);
                       setPage(1);
@@ -296,6 +283,7 @@ export function BuiltAppsPanel() {
                   className="form-control form-control-sm admin-table-filter-input"
                   style={{ width: "220px" }}
                   placeholder="Search apps, slug, or stack"
+                  defaultValue={search}
                   onInput={handleSearch}
                 />
                 <select
@@ -303,7 +291,7 @@ export function BuiltAppsPanel() {
                   id="orderSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue={order}
+                  value={order}
                   onChange={() => {
                     setOrder(orderRef.current?.value || "asc");
                     setPage(1);
@@ -317,10 +305,9 @@ export function BuiltAppsPanel() {
                   id="platformFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue=""
+                  value={platformFilter}
                   onChange={() => {
-                    setPlatformFilter(platformRef.current?.value || "");
-                    setPage(1);
+                    setFilter("platform", platformRef.current?.value || "");
                   }}
                 >
                   <option value="">All Platforms</option>
@@ -335,10 +322,9 @@ export function BuiltAppsPanel() {
                   id="activeFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue=""
+                  value={activeFilter}
                   onChange={() => {
-                    setActiveFilter(activeRef.current?.value || "");
-                    setPage(1);
+                    setFilter("is_active", activeRef.current?.value || "");
                   }}
                 >
                   <option value="">All Visibility</option>
@@ -506,7 +492,7 @@ export function BuiltAppsPanel() {
                   key={`edit-${app._id}`}
                   app={app}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => setReloadToken((value) => value + 1)}
+                  onSaved={() => void reload()}
                 />
               ))}
             </div>
@@ -557,7 +543,7 @@ export function BuiltAppsPanel() {
                   window.notify(data?.message || "Added", "success");
                   hide_modal(addModalRef.current);
                   setAddVersion((value) => value + 1);
-                  setReloadToken((value) => value + 1);
+                  void reload();
                 }}
               />
             </div>

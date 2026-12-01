@@ -194,6 +194,28 @@ test.describe("Admin key projects", () => {
     await expect.poll(() => new URL(state.last_url).searchParams.get("order")).toBe("desc");
   });
 
+  test("restores filters from the URL after a reload", async ({ page }) => {
+    await open_projects(page);
+
+    await page.locator("#statusFilterSelect").selectOption("building");
+    await expect(page.locator("#keyProjectsTableBody tr")).toHaveCount(4);
+    await expect(page).toHaveURL(/key_projects_status=building/);
+
+    await page.reload();
+    await expect(page.locator("#statusFilterSelect")).toHaveValue("building");
+    await expect(page.locator("#keyProjectsTableBody tr")).toHaveCount(4);
+
+    await page.locator("#statusFilterSelect").selectOption("");
+    await page.locator("#activeFilterSelect").selectOption("false");
+    await expect(page.locator("#keyProjectsTableBody tr")).toHaveCount(3);
+    await expect(page).toHaveURL(/key_projects_is_active=false/);
+
+    await page.reload();
+    await expect(page.locator("#statusFilterSelect")).toHaveValue("");
+    await expect(page.locator("#activeFilterSelect")).toHaveValue("false");
+    await expect(page.locator("#keyProjectsTableBody tr")).toHaveCount(3);
+  });
+
   test("requires an image before adding a project", async ({ page }) => {
     const state = await open_projects(page);
     await page.getByRole("button", { name: /Add Project/ }).click();

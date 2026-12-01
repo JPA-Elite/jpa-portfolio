@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface Activity {
   id?: string;
@@ -151,18 +153,39 @@ function serialize_activities(drafts: ActivityDraft[], formData: FormData): unkn
   return meta;
 }
 
+const use_company_roadmaps_table = create_table_store<
+  RoadmapItem,
+  { employment_type: string; is_active: string }
+>({
+  endpoint: "/admin/api/company-roadmap-list",
+  initial_order: "asc",
+  initial_filters: { employment_type: "", is_active: "" },
+  parse: (data) => {
+    const payload = (data ?? {}) as RoadmapListResponse;
+    return {
+      rows: Array.isArray(payload.roadmaps) ? payload.roadmaps : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function CompanyRoadmapsPanel() {
-  const [rows, setRows] = useState<RoadmapItem[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("asc");
-  const [search, setSearch] = useState("");
-  const [employmentType, setEmploymentType] = useState("");
-  const [activeFilter, setActiveFilter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_company_roadmaps_table((state) => state.rows);
+  const totalPages = use_company_roadmaps_table((state) => state.total_pages);
+  const page = use_company_roadmaps_table((state) => state.page);
+  const perPage = use_company_roadmaps_table((state) => state.per_page);
+  const order = use_company_roadmaps_table((state) => state.order);
+  const search = use_company_roadmaps_table((state) => state.search);
+  const employmentType = use_company_roadmaps_table((state) => state.filters.employment_type);
+  const activeFilter = use_company_roadmaps_table((state) => state.filters.is_active);
+  const loading = use_company_roadmaps_table((state) => state.loading);
+  const failed = use_company_roadmaps_table((state) => state.failed);
+  const reload = use_company_roadmaps_table((state) => state.reload);
+  const setPage = use_company_roadmaps_table((state) => state.set_page);
+  const setPerPage = use_company_roadmaps_table((state) => state.set_per_page);
+  const setOrder = use_company_roadmaps_table((state) => state.set_order);
+  const setSearch = use_company_roadmaps_table((state) => state.set_search);
+  const setFilter = use_company_roadmaps_table((state) => state.set_filter);
   const [addModalVersion, setAddModalVersion] = useState(0);
 
   const addModalRef = useRef<HTMLDivElement>(null);
@@ -172,52 +195,16 @@ export function CompanyRoadmapsPanel() {
   const employmentRef = useRef<HTMLSelectElement>(null);
   const activeRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
   const addDialogRef = useRef<HTMLDivElement>(null);
   const [addFullscreen, setAddFullscreen] = useState(false);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    if (search.trim()) params.set("search", search.trim());
-    if (employmentType) params.set("employment_type", employmentType);
-    if (activeFilter) params.set("is_active", activeFilter);
-
-    fetch(`/admin/api/company-roadmap-list?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch company roadmaps");
-        return response.json() as Promise<RoadmapListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.roadmaps) ? data.roadmaps : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, employmentType, activeFilter, reloadToken]);
+  use_table_url(use_company_roadmaps_table, "roadmaps");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -242,7 +229,7 @@ export function CompanyRoadmapsPanel() {
           return;
         }
         window.notify(data?.message || "Deleted", "success");
-        setReloadToken((value) => value + 1);
+        void reload();
       }
     );
   }, []);
@@ -273,7 +260,7 @@ export function CompanyRoadmapsPanel() {
                     id="perPageSelect"
                     className="form-select form-select-sm admin-table-filter-select"
                     style={{ width: "auto" }}
-                    defaultValue={perPage}
+                    value={perPage}
                     onChange={() => {
                       setPerPage(Number(perPageRef.current?.value) || 10);
                       setPage(1);
@@ -294,6 +281,7 @@ export function CompanyRoadmapsPanel() {
                   className="form-control form-control-sm admin-table-filter-input"
                   style={{ width: "220px" }}
                   placeholder="Search company, role, or period"
+                  defaultValue={search}
                   onInput={handleSearch}
                 />
                 <select
@@ -301,7 +289,7 @@ export function CompanyRoadmapsPanel() {
                   id="orderSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue={order}
+                  value={order}
                   onChange={() => {
                     setOrder(orderRef.current?.value || "asc");
                     setPage(1);
@@ -315,10 +303,9 @@ export function CompanyRoadmapsPanel() {
                   id="employmentTypeFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "170px" }}
-                  defaultValue=""
+                  value={employmentType}
                   onChange={() => {
-                    setEmploymentType(employmentRef.current?.value || "");
-                    setPage(1);
+                    setFilter("employment_type", employmentRef.current?.value || "");
                   }}
                 >
                   <option value="">All Employment Types</option>
@@ -333,10 +320,9 @@ export function CompanyRoadmapsPanel() {
                   id="activeFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue=""
+                  value={activeFilter}
                   onChange={() => {
-                    setActiveFilter(activeRef.current?.value || "");
-                    setPage(1);
+                    setFilter("is_active", activeRef.current?.value || "");
                   }}
                 >
                   <option value="">All Visibility</option>
@@ -508,7 +494,7 @@ export function CompanyRoadmapsPanel() {
                   key={`edit-${entry._id}`}
                   entry={entry}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => setReloadToken((value) => value + 1)}
+                  onSaved={() => void reload()}
                 />
               ))}
             </div>
@@ -565,7 +551,7 @@ export function CompanyRoadmapsPanel() {
                   window.notify(data?.message || "Added", "success");
                   hide_modal(addModalRef.current);
                   setAddModalVersion((value) => value + 1);
-                  setReloadToken((value) => value + 1);
+                  void reload();
                 }}
               />
             </div>

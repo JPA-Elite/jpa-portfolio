@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface BookingRequestRow {
   _id: string;
@@ -35,65 +37,45 @@ async function read_action_response(response: Response): Promise<ActionResponse 
   return (await response.json().catch(() => null)) as ActionResponse | null;
 }
 
+const use_booking_requests_table = create_table_store<BookingRequestRow>({
+  endpoint: "/admin/api/booking-requests",
+  parse: (data) => {
+    const payload = (data ?? {}) as BookingRequestListResponse;
+    return {
+      rows: Array.isArray(payload.booking_requests) ? payload.booking_requests : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function BookingRequestsPanel() {
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("desc");
-  const [search, setSearch] = useState("");
-  const [rows, setRows] = useState<BookingRequestRow[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const rows = use_booking_requests_table((state) => state.rows);
+  const totalPages = use_booking_requests_table((state) => state.total_pages);
+  const page = use_booking_requests_table((state) => state.page);
+  const perPage = use_booking_requests_table((state) => state.per_page);
+  const order = use_booking_requests_table((state) => state.order);
+  const search = use_booking_requests_table((state) => state.search);
+  const loading = use_booking_requests_table((state) => state.loading);
+  const failed = use_booking_requests_table((state) => state.failed);
+  const reload = use_booking_requests_table((state) => state.reload);
+  const setPage = use_booking_requests_table((state) => state.set_page);
+  const setPerPage = use_booking_requests_table((state) => state.set_per_page);
+  const setOrder = use_booking_requests_table((state) => state.set_order);
+  const setSearch = use_booking_requests_table((state) => state.set_search);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [reloadToken, setReloadToken] = useState(0);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const perPageRef = useRef<HTMLSelectElement>(null);
   const orderRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    const normalizedSearch = search.trim();
-    if (normalizedSearch) params.set("search", normalizedSearch);
-
-    fetch(`/admin/api/booking-requests?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch booking requests");
-        return response.json() as Promise<BookingRequestListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.booking_requests) ? data.booking_requests : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, reloadToken]);
+  use_table_url(use_booking_requests_table, "booking");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -127,7 +109,7 @@ export function BookingRequestsPanel() {
         const data = await read_action_response(response);
         if (response.ok) {
           window.notify(data?.message || "Deleted.", "success");
-          setReloadToken((value) => value + 1);
+          void reload();
         } else {
           window.notify("Failed to delete booking request.", "error");
         }
@@ -145,8 +127,7 @@ export function BookingRequestsPanel() {
         const data = await read_action_response(response);
         if (response.ok) {
           window.notify(data?.message || "All booking requests cleared.", "success");
-          setPage(1);
-          setReloadToken((value) => value + 1);
+          void reload();
         } else {
           window.notify("Failed to clear booking requests.", "error");
         }
@@ -172,7 +153,7 @@ export function BookingRequestsPanel() {
                         id="perPageSelect"
                         className="form-select form-select-sm admin-table-filter-select"
                         style={{ width: "auto" }}
-                        defaultValue={perPage}
+                        value={perPage}
                         onChange={handlePerPageChange}
                       >
                         {PER_PAGE_OPTIONS.map((value) => (
@@ -190,6 +171,7 @@ export function BookingRequestsPanel() {
                       className="form-control form-control-sm admin-table-filter-input"
                       style={{ width: "220px" }}
                       placeholder="Search by name or email"
+                      defaultValue={search}
                       onInput={handleSearch}
                     />
                     <select
@@ -197,7 +179,7 @@ export function BookingRequestsPanel() {
                       id="orderSelect"
                       className="form-select form-select-sm admin-table-filter-select"
                       style={{ width: "150px" }}
-                      defaultValue={order}
+                      value={order}
                       onChange={handleOrderChange}
                     >
                       <option value="desc">Newest First</option>

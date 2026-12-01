@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { create } from "zustand";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface DeviceBreakdownEntry {
   label?: string;
@@ -117,26 +120,60 @@ async function read_json<T>(response: Response): Promise<T | null> {
   return (await response.json().catch(() => null)) as T | null;
 }
 
+const use_activity_table = create_table_store<ActivityRecord>({
+  endpoint: "/admin/api/recent-activity",
+  per_page_param: "perPage",
+  parse: (data, state) => {
+    const payload = (data ?? {}) as { data?: ActivityRecord[]; total?: number };
+    const total = Number(payload.total || 0);
+    return {
+      rows: Array.isArray(payload.data) ? payload.data : [],
+      total_pages: Math.max(1, Math.ceil(total / state.per_page)),
+      total,
+    };
+  },
+});
+
+const use_visits_table = create_table_store<VisitRecord>({
+  endpoint: "/admin/api/visits-list",
+  per_page_param: "perPage",
+  parse: (data, state) => {
+    const payload = (data ?? {}) as { data?: VisitRecord[]; total?: number };
+    const total = Number(payload.total || 0);
+    return {
+      rows: Array.isArray(payload.data) ? payload.data : [],
+      total_pages: Math.max(1, Math.ceil(total / state.per_page)),
+      total,
+    };
+  },
+});
+
+interface DashboardSummaryState {
+  summary: DashboardSummary | null;
+  load: () => Promise<void>;
+}
+
+const use_dashboard_summary = create<DashboardSummaryState>((set) => ({
+  summary: null,
+  load: async () => {
+    try {
+      const response = await fetch("/admin/api/dashboard-summary?recent_limit=0");
+      if (!response.ok) throw new Error("Failed to fetch dashboard summary");
+      const data = (await response.json()) as DashboardSummary;
+      set({ summary: data });
+    } catch {
+      set({ summary: null });
+    }
+  },
+}));
+
 export function DashboardPanel() {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const summary = use_dashboard_summary((state) => state.summary);
+  const load_summary = use_dashboard_summary((state) => state.load);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/admin/api/dashboard-summary?recent_limit=0")
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch dashboard summary");
-        return response.json() as Promise<DashboardSummary>;
-      })
-      .then((data) => {
-        if (!cancelled) setSummary(data);
-      })
-      .catch(() => {
-        if (!cancelled) setSummary(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void load_summary();
+  }, [load_summary]);
 
   return (
     <div className="app-content">
@@ -288,48 +325,25 @@ function DeviceBreakdown({ items }: { items?: DeviceBreakdownEntry[] }) {
 }
 
 function ActivityTable() {
-  const [rows, setRows] = useState<ActivityRecord[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("desc");
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_activity_table((state) => state.rows);
+  const total = use_activity_table((state) => state.total);
+  const page = use_activity_table((state) => state.page);
+  const perPage = use_activity_table((state) => state.per_page);
+  const order = use_activity_table((state) => state.order);
+  const search = use_activity_table((state) => state.search);
+  const loading = use_activity_table((state) => state.loading);
+  const reload = use_activity_table((state) => state.reload);
+  const setPage = use_activity_table((state) => state.set_page);
+  const setPerPage = use_activity_table((state) => state.set_per_page);
+  const setOrder = use_activity_table((state) => state.set_order);
+  const setSearch = use_activity_table((state) => state.set_search);
 
   const perPageRef = useRef<HTMLSelectElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const orderRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    const params = new URLSearchParams({
-      page: String(page),
-      perPage: String(perPage),
-      order,
-      search: search.trim(),
-    });
-    fetch(`/admin/api/recent-activity?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch recent activity");
-        return response.json() as Promise<{ data?: ActivityRecord[]; total?: number }>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.data) ? data.data : []);
-        setTotal(Number(data.total || 0));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setTotal(0);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, reloadToken]);
+  use_table_url(use_activity_table, "activity");
 
   useEffect(() => {
     return () => {
@@ -349,10 +363,6 @@ function ActivityTable() {
   const start = (page - 1) * perPage + 1;
   const end = start + rows.length - 1;
 
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
-
   const deleteRecord = useCallback((recordId: string) => {
     window.confirmDelete("Are you sure you want to delete this activity record?", async () => {
       const response = await fetch("/admin/api/delete-activity", {
@@ -363,7 +373,7 @@ function ActivityTable() {
       const data = await read_json<ActionResponse>(response);
       if (response.ok && data?.ok !== false) {
         window.notify(data?.message || "Record deleted.", "success");
-        setReloadToken((value) => value + 1);
+        void reload();
       } else {
         window.notify(data?.message || "Delete failed.", "error");
       }
@@ -376,8 +386,7 @@ function ActivityTable() {
       const data = await read_json<ActionResponse>(response);
       if (response.ok && data?.ok !== false) {
         window.notify(data?.message || "All activity cleared.", "success");
-        setPage(1);
-        setReloadToken((value) => value + 1);
+        void reload();
       } else {
         window.notify(data?.message || "Failed to clear activity.", "error");
       }
@@ -400,7 +409,7 @@ function ActivityTable() {
                   id="activityPerPage"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "auto" }}
-                  defaultValue={perPage}
+                  value={perPage}
                   onChange={() => {
                     setPerPage(Number(perPageRef.current?.value) || 10);
                     setPage(1);
@@ -420,6 +429,7 @@ function ActivityTable() {
                 className="form-control form-control-sm admin-table-filter-input"
                 style={{ width: "220px" }}
                 placeholder="Search user, method, path, details"
+                defaultValue={search}
                 onInput={handleSearch}
               />
               <select
@@ -427,7 +437,7 @@ function ActivityTable() {
                 id="activityOrderSelect"
                 className="form-select form-select-sm admin-table-filter-select"
                 style={{ width: "150px" }}
-                defaultValue={order}
+                value={order}
                 onChange={() => {
                   setOrder(orderRef.current?.value || "desc");
                   setPage(1);
@@ -537,48 +547,25 @@ function ActivityTable() {
 }
 
 function VisitsTable() {
-  const [rows, setRows] = useState<VisitRecord[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("desc");
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_visits_table((state) => state.rows);
+  const total = use_visits_table((state) => state.total);
+  const page = use_visits_table((state) => state.page);
+  const perPage = use_visits_table((state) => state.per_page);
+  const order = use_visits_table((state) => state.order);
+  const search = use_visits_table((state) => state.search);
+  const loading = use_visits_table((state) => state.loading);
+  const reload = use_visits_table((state) => state.reload);
+  const setPage = use_visits_table((state) => state.set_page);
+  const setPerPage = use_visits_table((state) => state.set_per_page);
+  const setOrder = use_visits_table((state) => state.set_order);
+  const setSearch = use_visits_table((state) => state.set_search);
 
   const perPageRef = useRef<HTMLSelectElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const orderRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    const params = new URLSearchParams({
-      page: String(page),
-      perPage: String(perPage),
-      order,
-      search: search.trim(),
-    });
-    fetch(`/admin/api/visits-list?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch visits");
-        return response.json() as Promise<{ data?: VisitRecord[]; total?: number }>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.data) ? data.data : []);
-        setTotal(Number(data.total || 0));
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setTotal(0);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, reloadToken]);
+  use_table_url(use_visits_table, "visits");
 
   useEffect(() => {
     return () => {
@@ -598,10 +585,6 @@ function VisitsTable() {
   const start = (page - 1) * perPage + 1;
   const end = start + rows.length - 1;
 
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
-
   const deleteRecord = useCallback((recordId: string) => {
     if (!recordId) return;
     window.confirmDelete("Are you sure you want to delete this visit record?", async () => {
@@ -609,7 +592,7 @@ function VisitsTable() {
       const data = await read_json<ActionResponse>(response);
       if (response.ok && data?.ok !== false) {
         window.notify("Record deleted.", "success");
-        setReloadToken((value) => value + 1);
+        void reload();
       } else {
         window.notify(data?.message || "Delete failed.", "error");
       }
@@ -622,8 +605,7 @@ function VisitsTable() {
       const data = await read_json<ActionResponse>(response);
       if (response.ok && data?.ok !== false) {
         window.notify(data?.message || "All visitors cleared.", "success");
-        setPage(1);
-        setReloadToken((value) => value + 1);
+        void reload();
       } else {
         window.notify(data?.message || "Failed to clear visitors.", "error");
       }
@@ -647,7 +629,7 @@ function VisitsTable() {
                     id="visitsPerPage"
                     className="form-select form-select-sm admin-table-filter-select"
                     style={{ width: "auto" }}
-                    defaultValue={perPage}
+                    value={perPage}
                     onChange={() => {
                       setPerPage(Number(perPageRef.current?.value) || 10);
                       setPage(1);
@@ -667,6 +649,7 @@ function VisitsTable() {
                   className="form-control form-control-sm admin-table-filter-input"
                   style={{ width: "220px" }}
                   placeholder="Search system, device, browser, page, source, ip..."
+                  defaultValue={search}
                   onInput={handleSearch}
                 />
                 <select
@@ -674,7 +657,7 @@ function VisitsTable() {
                   id="visitsOrderSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue={order}
+                  value={order}
                   onChange={() => {
                     setOrder(orderRef.current?.value || "desc");
                     setPage(1);

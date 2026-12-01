@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface LocalizedText {
   en: string;
@@ -157,18 +159,39 @@ function status_label(status?: string): string {
   return "Planned";
 }
 
+const use_key_projects_table = create_table_store<
+  KeyProjectItem,
+  { status: string; is_active: string }
+>({
+  endpoint: "/admin/api/key-project-list",
+  initial_order: "asc",
+  initial_filters: { status: "", is_active: "" },
+  parse: (data) => {
+    const payload = (data ?? {}) as KeyProjectListResponse;
+    return {
+      rows: Array.isArray(payload.projects) ? payload.projects : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function KeyProjectsPanel() {
-  const [rows, setRows] = useState<KeyProjectItem[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("asc");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [activeFilter, setActiveFilter] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_key_projects_table((state) => state.rows);
+  const totalPages = use_key_projects_table((state) => state.total_pages);
+  const page = use_key_projects_table((state) => state.page);
+  const perPage = use_key_projects_table((state) => state.per_page);
+  const order = use_key_projects_table((state) => state.order);
+  const search = use_key_projects_table((state) => state.search);
+  const statusFilter = use_key_projects_table((state) => state.filters.status);
+  const activeFilter = use_key_projects_table((state) => state.filters.is_active);
+  const loading = use_key_projects_table((state) => state.loading);
+  const failed = use_key_projects_table((state) => state.failed);
+  const reload = use_key_projects_table((state) => state.reload);
+  const setPage = use_key_projects_table((state) => state.set_page);
+  const setPerPage = use_key_projects_table((state) => state.set_per_page);
+  const setOrder = use_key_projects_table((state) => state.set_order);
+  const setSearch = use_key_projects_table((state) => state.set_search);
+  const setFilter = use_key_projects_table((state) => state.set_filter);
   const [addSlides, setAddSlides] = useState<SlideDraft[]>([]);
   const [addFullscreen, setAddFullscreen] = useState(false);
 
@@ -197,50 +220,14 @@ export function KeyProjectsPanel() {
   const statusRef = useRef<HTMLSelectElement>(null);
   const activeRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    if (search.trim()) params.set("search", search.trim());
-    if (statusFilter) params.set("status", statusFilter);
-    if (activeFilter) params.set("is_active", activeFilter);
-
-    fetch(`/admin/api/key-project-list?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch key projects");
-        return response.json() as Promise<KeyProjectListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.projects) ? data.projects : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, statusFilter, activeFilter, reloadToken]);
+  use_table_url(use_key_projects_table, "key_projects");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -293,7 +280,7 @@ export function KeyProjectsPanel() {
       hide_modal(addModalRef.current);
       addFormRef.current?.reset();
       setAddSlides([]);
-      setReloadToken((value) => value + 1);
+      void reload();
     } catch (error) {
       console.error(error);
       window.notify(error instanceof Error ? error.message : "Failed to add key project", "error");
@@ -311,7 +298,7 @@ export function KeyProjectsPanel() {
         return;
       }
       window.notify(data?.message || "Deleted", "success");
-      setReloadToken((value) => value + 1);
+      void reload();
     });
   }, []);
 
@@ -341,7 +328,7 @@ export function KeyProjectsPanel() {
                     id="perPageSelect"
                     className="form-select form-select-sm admin-table-filter-select"
                     style={{ width: "auto" }}
-                    defaultValue={perPage}
+                    value={perPage}
                     onChange={() => {
                       setPerPage(Number(perPageRef.current?.value) || 10);
                       setPage(1);
@@ -362,6 +349,7 @@ export function KeyProjectsPanel() {
                   className="form-control form-control-sm admin-table-filter-input"
                   style={{ width: "220px" }}
                   placeholder="Search projects, stack, or status"
+                  defaultValue={search}
                   onInput={handleSearch}
                 />
                 <select
@@ -369,7 +357,7 @@ export function KeyProjectsPanel() {
                   id="orderSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue={order}
+                  value={order}
                   onChange={() => {
                     setOrder(orderRef.current?.value || "asc");
                     setPage(1);
@@ -383,10 +371,9 @@ export function KeyProjectsPanel() {
                   id="statusFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue=""
+                  value={statusFilter}
                   onChange={() => {
-                    setStatusFilter(statusRef.current?.value || "");
-                    setPage(1);
+                    setFilter("status", statusRef.current?.value || "");
                   }}
                 >
                   <option value="">All Status</option>
@@ -401,10 +388,9 @@ export function KeyProjectsPanel() {
                   id="activeFilterSelect"
                   className="form-select form-select-sm admin-table-filter-select"
                   style={{ width: "150px" }}
-                  defaultValue=""
+                  value={activeFilter}
                   onChange={() => {
-                    setActiveFilter(activeRef.current?.value || "");
-                    setPage(1);
+                    setFilter("is_active", activeRef.current?.value || "");
                   }}
                 >
                   <option value="">All Visibility</option>
@@ -587,7 +573,7 @@ export function KeyProjectsPanel() {
                   key={`edit-${item._id}`}
                   item={item}
                   suffix={`_${page}_${index}`}
-                  onSaved={() => setReloadToken((value) => value + 1)}
+                  onSaved={() => void reload()}
                 />
               ))}
             </div>

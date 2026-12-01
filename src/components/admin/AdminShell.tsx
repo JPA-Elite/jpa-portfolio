@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
-import { useAdminAvatar } from "@/components/admin/AdminAvatarContext";
+import { use_admin_ui } from "@/stores/admin-ui";
 
 const PRIMARY_ITEMS: Array<[string, string, string]> = [
   ["/admin/dashboard", "Dashboard", "bi-speedometer"],
@@ -24,32 +24,12 @@ const SETTINGS_ITEMS: Array<[string, string, string]> = [
   ["/admin/settings", "Settings", "bi-gear"],
 ];
 
-const THEME_STORAGE_KEY = "admin.theme";
-const SIDEBAR_STORAGE_KEY = "admin.sidebar.collapsed";
 const MOBILE_BREAKPOINT = 992;
 
 interface TooltipState {
   text: string;
   top: number;
   left: number;
-}
-
-type Theme = "light" | "dark";
-
-function read_storage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write_storage(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    return;
-  }
 }
 
 function normalize_path(value: string): string {
@@ -68,126 +48,66 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [pending_path, set_pending_path] = useState<string | null>(null);
+  const pending_path = use_admin_ui((state) => state.pending_path);
+  const theme = use_admin_ui((state) => state.theme);
+  const hydrated = use_admin_ui((state) => state.hydrated);
+  const collapsed = use_admin_ui((state) => state.collapsed);
+  const mobile_open = use_admin_ui((state) => state.mobile_open);
+  const is_mobile = use_admin_ui((state) => state.is_mobile);
+  const avatar_src = use_admin_ui((state) => state.avatar) || avatar;
+  const set_avatar = use_admin_ui((state) => state.set_avatar);
+  const set_pending_path = use_admin_ui((state) => state.set_pending_path);
+  const hydrate = use_admin_ui((state) => state.hydrate);
+  const apply_viewport = use_admin_ui((state) => state.apply_viewport);
+  const toggle_theme = use_admin_ui((state) => state.toggle_theme);
+  const toggle_sidebar = use_admin_ui((state) => state.toggle_sidebar);
+  const close_mobile_sidebar = use_admin_ui((state) => state.close_mobile_sidebar);
   const active_path = normalize_path(pending_path ?? pathname);
   const sidebarRef = useRef<HTMLElement>(null);
-  const [theme, setTheme] = useState<Theme>("light");
-  const [theme_ready, set_theme_ready] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-  const { avatar: avatarSrc, setAvatar: setAvatarSrc } = useAdminAvatar();
-
-  const sync_from_body = useCallback(() => {
-    const body = document.body;
-    setCollapsed(body.classList.contains("sidebar-collapse"));
-    setMobileOpen(body.classList.contains("sidebar-open") && !body.classList.contains("sidebar-collapse"));
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-  }, []);
-
-  
 
   useEffect(() => {
-    const handleProfileUpdate = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (detail?.profile_image) setAvatarSrc(detail.profile_image);
-    };
-    window.addEventListener("admin:profile-image-updated", handleProfileUpdate);
-    return () => window.removeEventListener("admin:profile-image-updated", handleProfileUpdate);
-  }, []);
+    set_avatar(avatar);
+  }, [avatar, set_avatar]);
 
   useEffect(() => {
-    const storedTheme = read_storage(THEME_STORAGE_KEY);
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    setTheme(storedTheme === "dark" || storedTheme === "light" ? storedTheme : prefersDark ? "dark" : "light");
-    set_theme_ready(true);
-
-    const mobile = window.innerWidth < MOBILE_BREAKPOINT;
-    const storedCollapsed = read_storage(SIDEBAR_STORAGE_KEY) === "true";
-    const body = document.body;
-    if (mobile) {
-      body.classList.remove("sidebar-open");
-      body.classList.add("sidebar-collapse");
-    } else {
-      body.classList.toggle("sidebar-collapse", storedCollapsed);
-      body.classList.toggle("sidebar-open", !storedCollapsed);
-    }
-    sync_from_body();
-
-    const observer = new MutationObserver(sync_from_body);
-    observer.observe(body, { attributes: true, attributeFilter: ["class"] });
-
-    const onResize = () => {
-      const nextMobile = window.innerWidth < MOBILE_BREAKPOINT;
-      setIsMobile(nextMobile);
-      if (nextMobile) {
-        body.classList.remove("sidebar-open");
-        body.classList.add("sidebar-collapse");
-      }
-      sync_from_body();
-    };
+    hydrate(window.innerWidth < MOBILE_BREAKPOINT);
+    const onResize = () => apply_viewport(window.innerWidth < MOBILE_BREAKPOINT);
     window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [hydrate, apply_viewport]);
 
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", onResize);
-    };
-  }, [sync_from_body]);
+  useEffect(() => {
+    if (!hydrated) return;
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    sidebarRef.current?.setAttribute("data-bs-theme", theme);
+  }, [theme, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const body = document.body;
+    if (is_mobile) {
+      body.classList.toggle("sidebar-open", mobile_open);
+      body.classList.toggle("sidebar-collapse", !mobile_open);
+      return;
+    }
+    body.classList.toggle("sidebar-open", !collapsed);
+    body.classList.toggle("sidebar-collapse", collapsed);
+  }, [hydrated, is_mobile, mobile_open, collapsed]);
 
   useEffect(() => {
     set_pending_path(null);
+    close_mobile_sidebar();
     document
       .querySelectorAll("#navigation .nav-item.menu-open")
       .forEach((item) => item.classList.remove("menu-open"));
-  }, [pathname]);
+  }, [pathname, set_pending_path, close_mobile_sidebar]);
 
   useEffect(() => {
     if (!pending_path) return;
     const timer = window.setTimeout(() => set_pending_path(null), 8000);
     return () => window.clearTimeout(timer);
-  }, [pending_path]);
-
-  useEffect(() => {
-    if (!theme_ready) return;
-    document.documentElement.setAttribute("data-bs-theme", theme);
-    sidebarRef.current?.setAttribute("data-bs-theme", theme);
-  }, [theme, theme_ready]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next: Theme = current === "dark" ? "light" : "dark";
-      write_storage(THEME_STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
-
-  const apply_sidebar_state = useCallback((nextCollapsed: boolean) => {
-    const body = document.body;
-    if (window.innerWidth < MOBILE_BREAKPOINT) {
-      body.classList.toggle("sidebar-open", !nextCollapsed);
-      body.classList.toggle("sidebar-collapse", nextCollapsed);
-      return;
-    }
-    body.classList.toggle("sidebar-collapse", nextCollapsed);
-    body.classList.toggle("sidebar-open", !nextCollapsed);
-    write_storage(SIDEBAR_STORAGE_KEY, String(nextCollapsed));
-  }, []);
-
-  const toggle_sidebar = useCallback(() => {
-    const nextCollapsed = !document.body.classList.contains("sidebar-collapse");
-    apply_sidebar_state(nextCollapsed);
-    sync_from_body();
-  }, [apply_sidebar_state, sync_from_body]);
-
-  const close_mobile_sidebar = useCallback(() => {
-    if (window.innerWidth >= MOBILE_BREAKPOINT) return;
-    window.setTimeout(() => {
-      document.body.classList.remove("sidebar-open");
-      document.body.classList.add("sidebar-collapse");
-      sync_from_body();
-    }, 0);
-  }, [sync_from_body]);
+  }, [pending_path, set_pending_path]);
 
   const show_tooltip = useCallback(
     (element: HTMLElement, text?: string) => {
@@ -200,20 +120,20 @@ export function AdminShell({
         left: rect.right + 12,
       });
     },
-    []
+    [],
   );
 
   const hide_tooltip = useCallback(() => setTooltip(null), []);
 
-  const collapse_label = isMobile
-    ? mobileOpen
+  const collapse_label = is_mobile
+    ? mobile_open
       ? "Close Menu"
       : "Open Menu"
     : collapsed
       ? "Expand Sidebar"
       : "Collapse Sidebar";
-  const collapse_icon = isMobile
-    ? mobileOpen
+  const collapse_icon = is_mobile
+    ? mobile_open
       ? "bi-x-lg"
       : "bi-list"
     : collapsed
@@ -255,17 +175,17 @@ export function AdminShell({
                   role="switch"
                   id="adminThemeToggle"
                   checked={theme === "dark"}
-                  onChange={toggleTheme}
+                  onChange={toggle_theme}
                 />
               </label>
             </li>
             <li className="nav-item dropdown user-menu">
               <a href="#" className="nav-link dropdown-toggle" data-bs-toggle="dropdown">
-                <img src={avatarSrc} className="user-image rounded-circle" alt="User Image" />
+                <img src={avatar_src} className="user-image rounded-circle" alt="User Image" />
               </a>
               <ul className="dropdown-menu dropdown-menu-lg dropdown-menu-end">
                 <li className="user-header text-bg-primary">
-                  <img src={avatarSrc} className="rounded-circle" alt="User Image" />
+                  <img src={avatar_src} className="rounded-circle" alt="User Image" />
                   <p>
                     {username}
                     <small>Administrator</small>
@@ -289,7 +209,7 @@ export function AdminShell({
         ref={sidebarRef}
         id="adminSidebar"
         className="app-sidebar bg-body-secondary"
-        data-bs-theme={theme_ready ? theme : undefined}
+        data-bs-theme={hydrated ? theme : undefined}
         onMouseOver={(event) => {
           const link = (event.target as HTMLElement).closest<HTMLElement>("[data-sidebar-tooltip]");
           if (link) show_tooltip(link, link.dataset.sidebarTooltip);
@@ -405,7 +325,7 @@ export function AdminShell({
       <div
         id="adminMiniSidebarTooltip"
         role="tooltip"
-        data-bs-theme={theme_ready ? theme : undefined}
+        data-bs-theme={hydrated ? theme : undefined}
         style={{
           position: "fixed",
           zIndex: 100000,

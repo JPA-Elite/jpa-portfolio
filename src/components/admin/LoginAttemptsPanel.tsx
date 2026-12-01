@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface LoginAttemptRow {
   _id: string;
@@ -27,23 +29,37 @@ declare global {
 
 const PER_PAGE_OPTIONS = [5, 10, 20, 50];
 
+const use_login_attempts_table = create_table_store<LoginAttemptRow>({
+  endpoint: "/admin/api/login-attempts",
+  parse: (data) => {
+    const payload = (data ?? {}) as LoginAttemptListResponse;
+    return {
+      rows: Array.isArray(payload.login_attempt) ? payload.login_attempt : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function LoginAttemptsPanel() {
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("desc");
-  const [search, setSearch] = useState("");
-  const [rows, setRows] = useState<LoginAttemptRow[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
+  const rows = use_login_attempts_table((state) => state.rows);
+  const totalPages = use_login_attempts_table((state) => state.total_pages);
+  const page = use_login_attempts_table((state) => state.page);
+  const perPage = use_login_attempts_table((state) => state.per_page);
+  const order = use_login_attempts_table((state) => state.order);
+  const search = use_login_attempts_table((state) => state.search);
+  const loading = use_login_attempts_table((state) => state.loading);
+  const failed = use_login_attempts_table((state) => state.failed);
+  const reload = use_login_attempts_table((state) => state.reload);
+  const setPage = use_login_attempts_table((state) => state.set_page);
+  const setPerPage = use_login_attempts_table((state) => state.set_per_page);
+  const setOrder = use_login_attempts_table((state) => state.set_order);
+  const setSearch = use_login_attempts_table((state) => state.set_search);
   const [currentIp, setCurrentIp] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const perPageRef = useRef<HTMLSelectElement>(null);
   const orderRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,47 +76,13 @@ export function LoginAttemptsPanel() {
     };
   }, []);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    const normalizedSearch = search.trim();
-    if (normalizedSearch) params.set("search", normalizedSearch);
-
-    fetch(`/admin/api/login-attempts?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch login attempts");
-        return response.json() as Promise<LoginAttemptListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.login_attempt) ? data.login_attempt : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, reloadToken]);
+  use_table_url(use_login_attempts_table, "login_attempts");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -130,7 +112,7 @@ export function LoginAttemptsPanel() {
         const data = (await response.json().catch(() => null)) as DeleteResponse | null;
         if (response.ok) {
           window.notify(data?.message || "Deleted.", "success");
-          setReloadToken((value) => value + 1);
+          void reload();
         } else {
           window.notify("Failed to delete login attempt.", "error");
         }
@@ -160,7 +142,7 @@ export function LoginAttemptsPanel() {
                         id="perPageSelect"
                         className="form-select form-select-sm admin-table-filter-select"
                         style={{ width: "auto" }}
-                        defaultValue={perPage}
+                        value={perPage}
                         onChange={handlePerPageChange}
                       >
                         {PER_PAGE_OPTIONS.map((value) => (
@@ -178,6 +160,7 @@ export function LoginAttemptsPanel() {
                       className="form-control form-control-sm admin-table-filter-input"
                       style={{ width: "220px" }}
                       placeholder="Search by IP, device or attempts"
+                      defaultValue={search}
                       onInput={handleSearch}
                     />
                     <select
@@ -185,7 +168,7 @@ export function LoginAttemptsPanel() {
                       id="orderSelect"
                       className="form-select form-select-sm admin-table-filter-select"
                       style={{ width: "150px" }}
-                      defaultValue={order}
+                      value={order}
                       onChange={handleOrderChange}
                     >
                       <option value="desc">Newest First</option>

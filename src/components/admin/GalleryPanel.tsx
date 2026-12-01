@@ -1,6 +1,8 @@
 "use client";
 
 import { DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { create_table_store } from "@/stores/table-store";
+import { use_table_url } from "@/stores/use-table-url";
 
 interface LocalizedText {
   en: string;
@@ -77,16 +79,31 @@ function hide_modal(modal: HTMLElement | null): void {
   window.bootstrap?.Modal.getInstance(modal)?.hide();
 }
 
+const use_gallery_table = create_table_store<GalleryItem>({
+  endpoint: "/admin/api/gallery-list",
+  parse: (data) => {
+    const payload = (data ?? {}) as GalleryListResponse;
+    return {
+      rows: Array.isArray(payload.gallery) ? payload.gallery : [],
+      total_pages: Number(payload.total_pages) || 1,
+    };
+  },
+});
+
 export function GalleryPanel() {
-  const [rows, setRows] = useState<GalleryItem[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [order, setOrder] = useState("desc");
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
+  const rows = use_gallery_table((state) => state.rows);
+  const totalPages = use_gallery_table((state) => state.total_pages);
+  const page = use_gallery_table((state) => state.page);
+  const perPage = use_gallery_table((state) => state.per_page);
+  const order = use_gallery_table((state) => state.order);
+  const search = use_gallery_table((state) => state.search);
+  const loading = use_gallery_table((state) => state.loading);
+  const failed = use_gallery_table((state) => state.failed);
+  const reload = use_gallery_table((state) => state.reload);
+  const setPage = use_gallery_table((state) => state.set_page);
+  const setPerPage = use_gallery_table((state) => state.set_per_page);
+  const setOrder = use_gallery_table((state) => state.set_order);
+  const setSearch = use_gallery_table((state) => state.set_search);
   const [addFileName, setAddFileName] = useState(DROP_ZONE_PROMPT);
   const [addFullscreen, setAddFullscreen] = useState(false);
 
@@ -109,49 +126,14 @@ export function GalleryPanel() {
   const searchRef = useRef<HTMLInputElement>(null);
   const orderRef = useRef<HTMLSelectElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const requestTokenRef = useRef(0);
 
-  useEffect(() => {
-    const token = ++requestTokenRef.current;
-    setLoading(true);
-    setFailed(false);
-
-    const params = new URLSearchParams({
-      page: String(page),
-      per_page: String(perPage),
-      order,
-    });
-    const normalizedSearch = search.trim();
-    if (normalizedSearch) params.set("search", normalizedSearch);
-
-    fetch(`/admin/api/gallery-list?${params.toString()}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to fetch gallery");
-        return response.json() as Promise<GalleryListResponse>;
-      })
-      .then((data) => {
-        if (token !== requestTokenRef.current) return;
-        setRows(Array.isArray(data.gallery) ? data.gallery : []);
-        setTotalPages(Number(data.total_pages) || 1);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (token !== requestTokenRef.current) return;
-        setRows([]);
-        setFailed(true);
-        setLoading(false);
-      });
-  }, [page, perPage, order, search, reloadToken]);
+  use_table_url(use_gallery_table, "gallery");
 
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages);
-  }, [page, totalPages]);
 
   const handleSearch = useCallback(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -236,8 +218,7 @@ export function GalleryPanel() {
       const data = await read_action_response(response);
       if (response.ok) {
         hide_modal(addModalRef.current);
-        setPage((value) => value);
-        setReloadToken((value) => value + 1);
+        void reload();
         window.notify(data?.message || "Gallery added.", "success");
       } else {
         window.notify("Failed to add gallery.", "error");
@@ -256,7 +237,7 @@ export function GalleryPanel() {
       const data = await read_action_response(response);
       if (response.ok) {
         window.notify(data?.message || "Gallery deleted.", "success");
-        setReloadToken((value) => value + 1);
+        void reload();
       } else {
         window.notify("Failed to delete gallery.", "error");
       }
@@ -295,7 +276,7 @@ export function GalleryPanel() {
                         id="perPageSelect"
                         className="form-select form-select-sm admin-table-filter-select"
                         style={{ width: "auto" }}
-                        defaultValue={perPage}
+                        value={perPage}
                         onChange={() => {
                           setPerPage(Number(perPageRef.current?.value) || 10);
                           setPage(1);
@@ -316,6 +297,7 @@ export function GalleryPanel() {
                       className="form-control form-control-sm admin-table-filter-input"
                       style={{ width: "220px" }}
                       placeholder="Search title, description, or tags"
+                      defaultValue={search}
                       onInput={handleSearch}
                     />
                     <select
@@ -323,7 +305,7 @@ export function GalleryPanel() {
                       id="orderSelect"
                       className="form-select form-select-sm admin-table-filter-select"
                       style={{ width: "150px" }}
-                      defaultValue={order}
+                      value={order}
                       onChange={() => {
                         setOrder(orderRef.current?.value || "desc");
                         setPage(1);
@@ -665,7 +647,7 @@ export function GalleryPanel() {
                       key={`edit-${item._id}`}
                       item={item}
                       suffix={`_${page}_${index}`}
-                      onSaved={() => setReloadToken((value) => value + 1)}
+                      onSaved={() => void reload()}
                     />
                   ))}
                 </div>

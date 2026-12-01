@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { useAdminAvatar } from "@/components/admin/AdminAvatarContext";
+import { create } from "zustand";
+import { use_admin_ui } from "@/stores/admin-ui";
+import { OtpEmailResponse, use_otp_email } from "@/stores/admin-settings";
 
 interface FormErrors {
   username?: string;
@@ -13,12 +15,6 @@ interface FormErrors {
 interface ProfileUpdateResponse {
   message?: string;
   profile_image?: string;
-}
-
-interface OtpEmailResponse {
-  ok?: boolean;
-  email?: string;
-  message?: string;
 }
 
 interface AdminSessionItem {
@@ -50,13 +46,36 @@ function shorten_user_agent(value: string): string {
   return value.length > 80 ? `${value.slice(0, 77)}...` : value;
 }
 
+interface AdminSessionsState {
+  sessions: AdminSessionItem[];
+  loading: boolean;
+  load: () => Promise<void>;
+  remove: (jti: string) => void;
+}
+
+const use_admin_sessions = create<AdminSessionsState>((set) => ({
+  sessions: [],
+  loading: true,
+  load: async () => {
+    try {
+      const response = await fetch("/admin/api/sessions", { credentials: "include" });
+      const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
+      if (response.ok && payload?.ok === true) set({ sessions: payload.sessions ?? [] });
+    } catch {
+      set({ sessions: [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+  remove: (jti) =>
+    set((state) => ({ sessions: state.sessions.filter((item) => item.jti !== jti) })),
+}));
+
 declare global {
   interface Window {
     notify: (message: string, type?: string, options?: Record<string, unknown>) => void;
   }
 }
-
-const OTP_LOADING_MIN_MS = 1500;
 
 function isValidEmail(value: string): boolean {
   if (!value) return false;
@@ -72,7 +91,7 @@ export function SettingsPanel({
   initialAvatar: string;
   initialUserId: string;
 }) {
-  const { setAvatar } = useAdminAvatar();
+  const setAvatar = use_admin_ui((state) => state.set_avatar);
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
@@ -85,70 +104,28 @@ export function SettingsPanel({
 
   const userId = initialUserId || "";
 
-  const [otpLoading, setOtpLoading] = useState(true);
+  const otpEmail = use_otp_email((state) => state.email);
+  const otpLoading = use_otp_email((state) => state.loading);
+  const otpError = use_otp_email((state) => state.error);
+  const load_otp_email = use_otp_email((state) => state.load);
+  const set_otp_email = use_otp_email((state) => state.set_email);
+  const set_otp_error = use_otp_email((state) => state.set_error);
   const [otpSaving, setOtpSaving] = useState(false);
-  const [otpError, setOtpError] = useState("");
   const [otpStatus, setOtpStatus] = useState<{ message: string; type: string } | null>(null);
 
-  const [sessions, setSessions] = useState<AdminSessionItem[]>([]);
-  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const sessions = use_admin_sessions((state) => state.sessions);
+  const sessionsLoading = use_admin_sessions((state) => state.loading);
+  const load_sessions = use_admin_sessions((state) => state.load);
+  const remove_session = use_admin_sessions((state) => state.remove);
   const [revokingJti, setRevokingJti] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
-    const startedAt = Date.now();
-
-    fetch("/admin/api/otp/email", {
-      credentials: "include",
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error("Failed to load OTP email.");
-        return response.json() as Promise<OtpEmailResponse>;
-      })
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.ok !== true) {
-          setOtpError(data?.message || "Failed to load OTP email.");
-          return;
-        }
-        setOtpError("");
-        if (otpEmailRef.current) otpEmailRef.current.value = data.email || "";
-      })
-      .catch(() => {
-        if (!cancelled) setOtpError("Failed to load OTP email.");
-      })
-      .finally(() => {
-        const elapsed = Date.now() - startedAt;
-        const remaining = Math.max(0, OTP_LOADING_MIN_MS - elapsed);
-        setTimeout(() => {
-          if (!cancelled) setOtpLoading(false);
-        }, remaining);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const loadSessions = useCallback(async () => {
-    try {
-      const response = await fetch("/admin/api/sessions", {
-        credentials: "include",
-      });
-      const payload = (await response.json().catch(() => null)) as SessionsResponse | null;
-      if (response.ok && payload?.ok === true) {
-        setSessions(payload.sessions ?? []);
-      }
-    } catch {
-      setSessions([]);
-    } finally {
-      setSessionsLoading(false);
-    }
-  }, []);
+    void load_otp_email();
+  }, [load_otp_email]);
 
   useEffect(() => {
-    void loadSessions();
-  }, [loadSessions]);
+    void load_sessions();
+  }, [load_sessions]);
 
   const revokeSession = useCallback(
     async (session: AdminSessionItem) => {
@@ -170,14 +147,14 @@ export function SettingsPanel({
           window.location.assign("/admin/login");
           return;
         }
-        setSessions((current) => current.filter((item) => item.jti !== session.jti));
+        remove_session(session.jti);
       } catch {
         window.notify("Something went wrong while revoking the session.", "error");
       } finally {
         setRevokingJti("");
       }
     },
-    [],
+    [remove_session],
   );
 
   const handleImageChange = useCallback(() => {
@@ -241,9 +218,6 @@ export function SettingsPanel({
         if (payload?.profile_image) {
           setPreviewSrc(payload.profile_image);
           setAvatar(payload.profile_image);
-          window.dispatchEvent(new CustomEvent("admin:profile-image-updated", {
-            detail: { profile_image: payload.profile_image },
-          }));
         }
         if (profileImageRef.current) profileImageRef.current.value = "";
         keepLoading = false;
@@ -263,11 +237,10 @@ export function SettingsPanel({
 
   const saveOtpEmail = useCallback(async () => {
     const email = (otpEmailRef.current?.value || "").trim();
-    setOtpError("");
     setOtpStatus(null);
 
     if (!isValidEmail(email)) {
-      setOtpError("Please enter a valid email address.");
+      set_otp_error("Please enter a valid email address.");
       setOtpStatus({ message: "Invalid email.", type: "danger" });
       return;
     }
@@ -284,22 +257,23 @@ export function SettingsPanel({
 
       if (!response.ok || payload?.ok !== true) {
         const message = payload?.message || "Failed to save OTP email.";
-        setOtpError(message);
+        set_otp_error(message);
         window.notify(message, "error");
         return;
       }
 
-      setOtpError("");
+      set_otp_error("");
+      set_otp_email(email);
       setOtpStatus(null);
       window.notify("OTP email updated successfully.", "success");
     } catch {
       const message = "Something went wrong while saving OTP email.";
-      setOtpError(message);
+      set_otp_error(message);
       window.notify(message, "error");
     } finally {
       setOtpSaving(false);
     }
-  }, []);
+  }, [set_otp_email, set_otp_error]);
 
   return (
     <div className="app-content">
@@ -486,6 +460,7 @@ export function SettingsPanel({
                         className="form-control"
                         placeholder="you@example.com"
                         autoComplete="email"
+                        defaultValue={otpEmail}
                       />
                       <div
                         id="otpEmailError"
@@ -525,7 +500,7 @@ export function SettingsPanel({
                   type="button"
                   className="btn btn-outline-secondary btn-sm ms-auto"
                   disabled={sessionsLoading}
-                  onClick={() => void loadSessions()}
+                  onClick={() => void load_sessions()}
                 >
                   <i className="bi bi-arrow-clockwise me-2" />
                   Refresh

@@ -53,6 +53,20 @@ type ProfileState = {
   avatar_url: string | null;
 };
 
+type GallerySlide = {
+  src: string;
+  title: string;
+  description: string;
+};
+
+type StoryMeta = {
+  title: string;
+  description: string;
+  stack: string[];
+  demo_url: string;
+  repo_url: string;
+};
+
 type ImageModalState = {
   open: boolean;
   src: string;
@@ -60,6 +74,9 @@ type ImageModalState = {
   description: string;
   enable_comments: boolean;
   selected_id: string;
+  gallery: GallerySlide[];
+  gallery_index: number;
+  story: StoryMeta | null;
 };
 
 function create_visibility_store() {
@@ -93,6 +110,9 @@ const CLOSED_IMAGE_MODAL: ImageModalState = {
   description: "",
   enable_comments: false,
   selected_id: "",
+  gallery: [],
+  gallery_index: 0,
+  story: null,
 };
 
 let image_modal_state: ImageModalState = CLOSED_IMAGE_MODAL;
@@ -114,6 +134,68 @@ function get_image_modal(): ImageModalState {
   return image_modal_state;
 }
 
+function localized_slide_text(value: unknown, locale: string, fallback: string): string {
+  if (value && typeof value === "object") {
+    const map = value as Record<string, unknown>;
+    const direct = map[locale] ?? map[locale.toLowerCase()] ?? map.en;
+    if (typeof direct === "string" && direct.trim()) return direct.trim();
+    return fallback;
+  }
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return fallback;
+}
+
+function normalize_gallery_items(items: unknown): GallerySlide[] {
+  if (!Array.isArray(items)) return [];
+  const slides: GallerySlide[] = [];
+  for (const raw of items) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const src = String(item.image_url ?? item.src ?? "").trim();
+    if (!src) continue;
+    slides.push({
+      src,
+      title: String(item.title ?? "").trim(),
+      description: String(item.caption ?? item.description ?? "").trim(),
+    });
+  }
+  return slides;
+}
+
+function normalize_slides(slides: unknown): GallerySlide[] {
+  if (!Array.isArray(slides)) return [];
+  const locale = (window as unknown as { pageLocale?: string }).pageLocale ?? "en";
+  const result: GallerySlide[] = [];
+  for (const raw of slides) {
+    if (!raw || typeof raw !== "object") continue;
+    const slide = raw as Record<string, unknown>;
+    const src = String(slide.src ?? slide.image_url ?? "").trim();
+    if (!src) continue;
+    result.push({
+      src,
+      title: localized_slide_text(slide.titles ?? slide.title, locale, ""),
+      description: localized_slide_text(slide.descriptions ?? slide.description, locale, ""),
+    });
+  }
+  return result;
+}
+
+function normalize_story_meta(meta: unknown): StoryMeta | null {
+  if (!meta || typeof meta !== "object") return null;
+  const value = meta as Record<string, unknown>;
+  const title = String(value.title ?? "").trim();
+  const description = String(value.description ?? "").trim();
+  const stack = String(value.stack ?? "")
+    .split("•")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  const demo_url = String(value.demo_url ?? "").trim();
+  const repo_url = String(value.repo_url ?? "").trim();
+  if (!title && !description && !stack.length && !demo_url && !repo_url) return null;
+  return { title, description, stack, demo_url, repo_url };
+}
+
 export function open_image_modal(
   cover_image: unknown,
   title: unknown,
@@ -129,6 +211,66 @@ export function open_image_modal(
     description: String(subtitle ?? ""),
     enable_comments: Boolean(open_slides),
     selected_id: slides_data === null || slides_data === undefined ? "" : String(slides_data),
+    gallery: [],
+    gallery_index: 0,
+    story: null,
+  });
+}
+
+export function move_image_gallery(direction = 1): void {
+  const gallery = image_modal_state.gallery;
+  if (gallery.length < 2) return;
+  const index = (image_modal_state.gallery_index + (Number(direction) || 0) + gallery.length) % gallery.length;
+  const slide = gallery[index];
+  set_image_modal({
+    gallery_index: index,
+    src: slide.src,
+    title: slide.title,
+    description: slide.description,
+  });
+}
+
+export function open_image_gallery(
+  items: unknown,
+  start_index = 0,
+  meta: unknown = null,
+): void {
+  const gallery = normalize_gallery_items(items);
+  if (!gallery.length) return;
+  const index = Math.max(0, Math.min(Number(start_index) || 0, gallery.length - 1));
+  const slide = gallery[index];
+  set_image_modal({
+    open: true,
+    src: slide.src,
+    title: slide.title,
+    description: slide.description,
+    enable_comments: false,
+    selected_id: "",
+    gallery,
+    gallery_index: index,
+    story: normalize_story_meta(meta),
+  });
+}
+
+export function open_project_slides(
+  slides: unknown,
+  start_index = 0,
+  meta: unknown = null,
+): void {
+  const gallery = normalize_slides(slides);
+  if (!gallery.length) return;
+  const index = Math.max(0, Math.min(Number(start_index) || 0, gallery.length - 1));
+  const slide = gallery[index];
+  set_image_modal({
+    open: true,
+    src: slide.src,
+    title: slide.title,
+    description: slide.description,
+    enable_comments: false,
+    selected_id: "",
+    gallery,
+    gallery_index: index,
+    story: normalize_story_meta(meta),
   });
 }
 
@@ -304,11 +446,28 @@ export function ImageModal({ t }: { t: Translate }) {
       set_emoji_open(false);
       set_image_modal({ open: false, enable_comments: false, selected_id: "" });
     };
-    window.moveImageModalSlide = () => {};
+    window.moveImageModalSlide = (direction = 1) => move_image_gallery(direction);
     window.moveSlide = () => {};
-    window.openImageGalleryModal = () => {};
-    window.openProjectSlidesModal = () => {};
+    window.openImageGalleryModal = (items, start_index = 0, meta) =>
+      open_image_gallery(items, start_index, meta);
+    window.openProjectSlidesModal = (slides, start_index = 0, meta) =>
+      open_project_slides(slides, start_index, meta);
   }, []);
+
+  useEffect(() => {
+    if (!modal.open || modal.gallery.length < 2) return;
+    const on_keydown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        move_image_gallery(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        move_image_gallery(1);
+      }
+    };
+    document.addEventListener("keydown", on_keydown);
+    return () => document.removeEventListener("keydown", on_keydown);
+  }, [modal.open, modal.gallery.length]);
 
   useEffect(() => {
     if (!modal.open) return;
@@ -463,6 +622,7 @@ export function ImageModal({ t }: { t: Translate }) {
   }, []);
 
   const video = is_video_file(modal.src);
+  const show_gallery_nav = modal.open && !video && modal.gallery.length > 1;
   const commenter_avatar = profile.avatar_url || DEFAULT_AVATAR;
 
   return (
@@ -471,8 +631,8 @@ export function ImageModal({ t }: { t: Translate }) {
         type="button"
         id="imageModalPrev"
         className="image-modal-nav image-modal-nav--prev"
-        onAction={(e) => { e.preventDefault(); }}
-        hidden
+        onAction={(e) => { e.preventDefault(); move_image_gallery(-1); }}
+        hidden={!show_gallery_nav}
         aria-label="Previous image"
       >
         <ion-icon name="chevron-back-outline" />
@@ -481,14 +641,14 @@ export function ImageModal({ t }: { t: Translate }) {
         type="button"
         id="imageModalNext"
         className="image-modal-nav image-modal-nav--next"
-        onAction={(e) => { e.preventDefault(); }}
-        hidden
+        onAction={(e) => { e.preventDefault(); move_image_gallery(1); }}
+        hidden={!show_gallery_nav}
         aria-label="Next image"
       >
         <ion-icon name="chevron-forward-outline" />
       </Clickable>
       <div
-        className="modal-content-container"
+        className={modal.story ? "modal-content-container has-story" : "modal-content-container"}
         style={{ width: modal.enable_comments ? "50%" : "100%" }}
       >
         <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); window.closeModal?.(); }}>
@@ -510,23 +670,40 @@ export function ImageModal({ t }: { t: Translate }) {
           muted
           playsInline
         />
-        <div id="caption">
+        <div id="caption" style={{ display: modal.story ? "none" : undefined }}>
           {modal.title ? <h3>{modal.title}</h3> : null}
           {modal.description ? <p>{modal.description}</p> : null}
         </div>
-        <div id="imageModalGalleryCounter" className="image-modal-gallery-counter" hidden />
-        <aside className="modal-story" id="modalStory" hidden>
+        <div
+          id="imageModalGalleryCounter"
+          className="image-modal-gallery-counter"
+          hidden={!show_gallery_nav}
+        >
+          {show_gallery_nav ? `${modal.gallery_index + 1} / ${modal.gallery.length}` : ""}
+        </div>
+        <aside className="modal-story" id="modalStory" hidden={!modal.story}>
           <p className="modal-story__eyebrow">{t("Built_Apps_Eyebrow")}</p>
-          <h3 id="modalStoryTitle" />
-          <p id="modalStoryDescription" />
-          <div className="modal-story__stack" id="modalStoryStack" hidden />
+          <h3 id="modalStoryTitle">{modal.story?.title}</h3>
+          <p id="modalStoryDescription">{modal.story?.description}</p>
+          <div
+            className="modal-story__stack"
+            id="modalStoryStack"
+            hidden={!modal.story?.stack.length}
+          >
+            {modal.story?.stack.map((tech) => (
+              <span key={tech} className="modal-story__pill">
+                {tech}
+              </span>
+            ))}
+          </div>
           <div className="modal-story__actions">
             <a
               id="modalStoryDemo"
               className="modal-story__btn"
+              href={modal.story?.demo_url || undefined}
               target="_blank"
               rel="noopener noreferrer"
-              hidden
+              hidden={!modal.story?.demo_url}
             >
               <ion-icon name="open-outline" />
               <span>{t("KP_Action_Demo")}</span>
@@ -534,9 +711,10 @@ export function ImageModal({ t }: { t: Translate }) {
             <a
               id="modalStoryRepo"
               className="modal-story__btn modal-story__btn--secondary"
+              href={modal.story?.repo_url || undefined}
               target="_blank"
               rel="noopener noreferrer"
-              hidden
+              hidden={!modal.story?.repo_url}
             >
               <ion-icon name="logo-github" />
               <span>{t("KP_Action_Repo")}</span>

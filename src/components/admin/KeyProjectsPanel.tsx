@@ -187,6 +187,7 @@ export function KeyProjectsPanel() {
   const setFilter = use_key_projects_table((state) => state.set_filter);
   const [addSlides, setAddSlides] = useState<SlideDraft[]>([]);
   const [addFullscreen, setAddFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const addModalRef = useRef<HTMLDivElement>(null);
   const addDialogRef = useRef<HTMLDivElement>(null);
@@ -252,6 +253,7 @@ export function KeyProjectsPanel() {
 
     const button = addButtonRef.current;
     if (button) button.disabled = true;
+    setSaving(true);
     try {
       const formData = new FormData();
       formData.append("title", JSON.stringify(titles));
@@ -279,6 +281,7 @@ export function KeyProjectsPanel() {
       console.error(error);
       window.notify(error instanceof Error ? error.message : "Failed to add key project", "error");
     } finally {
+      setSaving(false);
       if (button) button.disabled = false;
     }
   }, [addSlides, create_record]);
@@ -710,8 +713,19 @@ export function KeyProjectsPanel() {
               <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
                 Cancel
               </button>
-              <button ref={addButtonRef} type="button" className="btn btn-success" id="addProjectBtn" onClick={addKeyProject}>
-                Save
+              <button ref={addButtonRef} type="button" className="btn btn-success" id="addProjectBtn" onClick={addKeyProject} disabled={saving}>
+                {saving ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    />{" "}
+                    Saving...
+                  </>
+                ) : (
+                  "Save"
+                )}
               </button>
             </div>
           </div>
@@ -834,6 +848,7 @@ function EditProjectModal({ item, suffix }: { item: KeyProjectItem; suffix: stri
   const saveButtonRef = useRef<HTMLButtonElement>(null);
   const [slides, setSlides] = useState<SlideDraft[]>(() => slide_drafts_from(item));
   const [fullscreen, setFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const toggleFullscreen = useCallback(() => {
     const dialog = dialogRef.current;
@@ -861,6 +876,7 @@ function EditProjectModal({ item, suffix }: { item: KeyProjectItem; suffix: stri
 
     const button = saveButtonRef.current;
     if (button) button.disabled = true;
+    setSaving(true);
     try {
       const formData = new FormData();
       formData.append("title", JSON.stringify(titles));
@@ -887,6 +903,7 @@ function EditProjectModal({ item, suffix }: { item: KeyProjectItem; suffix: stri
       console.error(error);
       window.notify(error instanceof Error ? error.message : "Failed to update key project", "error");
     } finally {
+      setSaving(false);
       if (button) button.disabled = false;
     }
   }, [item._id, slides]);
@@ -1025,8 +1042,19 @@ function EditProjectModal({ item, suffix }: { item: KeyProjectItem; suffix: stri
             <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
               Cancel
             </button>
-            <button ref={saveButtonRef} type="button" className="btn btn-primary" id={`editProjectBtn_${item._id}`} onClick={save}>
-              Save changes
+            <button ref={saveButtonRef} type="button" className="btn btn-primary" id={`editProjectBtn_${item._id}`} onClick={save} disabled={saving}>
+              {saving ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    role="status"
+                    aria-hidden="true"
+                  />{" "}
+                  Saving...
+                </>
+              ) : (
+                "Save changes"
+              )}
             </button>
           </div>
         </div>

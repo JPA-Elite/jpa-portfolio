@@ -180,6 +180,7 @@ export function CompanyRoadmapsPanel() {
   const setSearch = use_company_roadmaps_table((state) => state.set_search);
   const setFilter = use_company_roadmaps_table((state) => state.set_filter);
   const [addModalVersion, setAddModalVersion] = useState(0);
+  const [addSaving, setAddSaving] = useState(false);
 
   const addModalRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -528,6 +529,7 @@ export function CompanyRoadmapsPanel() {
                 key={`add-${addModalVersion}`}
                 mode="add"
                 formId="addCompanyRoadmapForm"
+                onSavingChange={setAddSaving}
                 onSave={async (formData) => {
                   const result = await create_record(
                     { url: "/admin/api/add-company-roadmap", body: formData },
@@ -548,8 +550,25 @@ export function CompanyRoadmapsPanel() {
               <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
                 Cancel
               </button>
-              <button type="submit" className="btn btn-success" id="addRoadmapBtn" form="addCompanyRoadmapForm">
-                Save
+              <button
+                type="submit"
+                className="btn btn-success"
+                id="addRoadmapBtn"
+                form="addCompanyRoadmapForm"
+                disabled={addSaving}
+              >
+                {addSaving ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    />{" "}
+                    Saving...
+                  </>
+                ) : (
+                  "Save"
+                )}
               </button>
             </div>
           </div>
@@ -565,12 +584,14 @@ function RoadmapForm({
   entry,
   suffix = "",
   onSave,
+  onSavingChange,
 }: {
   mode: "add" | "edit";
   formId: string;
   entry?: RoadmapItem;
   suffix?: string;
   onSave: (formData: FormData) => Promise<void>;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const [values, setValues] = useState({
     company_name: entry?.company_name || "",
@@ -645,6 +666,7 @@ function RoadmapForm({
       if (coverFile) formData.append("cover_image_file", coverFile);
 
       setSaving(true);
+      onSavingChange?.(true);
       try {
         formData.append("activities_meta", JSON.stringify(serialize_activities(activities, formData)));
         await onSave(formData);
@@ -656,9 +678,10 @@ function RoadmapForm({
         );
       } finally {
         setSaving(false);
+        onSavingChange?.(false);
       }
     },
-    [activities, coverFile, mode, onSave, values]
+    [activities, coverFile, mode, onSave, onSavingChange, values]
   );
 
   return (
@@ -1077,6 +1100,7 @@ function EditRoadmapModal({ entry, suffix }: { entry: RoadmapItem; suffix: strin
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const formId = `editRoadmapForm${suffix}`;
 
   const toggleFullscreen = useCallback(() => {
@@ -1128,6 +1152,7 @@ function EditRoadmapModal({ entry, suffix }: { entry: RoadmapItem; suffix: strin
               formId={formId}
               entry={entry}
               suffix={suffix}
+              onSavingChange={setSaving}
                               onSave={async (formData) => {
                   const result = await use_company_roadmaps_table.getState().update(
                     { url: `/admin/api/update-company-roadmap/${entry._id}`, body: formData },
@@ -1151,8 +1176,20 @@ function EditRoadmapModal({ entry, suffix }: { entry: RoadmapItem; suffix: strin
               className="btn btn-primary"
               id={`editRoadmapBtn_${entry._id}`}
               form={formId}
+              disabled={saving}
             >
-              Save changes
+              {saving ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    role="status"
+                    aria-hidden="true"
+                  />{" "}
+                  Saving...
+                </>
+              ) : (
+                "Save changes"
+              )}
             </button>
           </div>
         </div>

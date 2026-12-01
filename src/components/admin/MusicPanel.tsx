@@ -646,7 +646,18 @@ function AddMusicForm({ onSaved }: { onSaved: () => void }) {
           Cancel
         </button>
         <button type="submit" className="btn btn-success" id="addMusicBtn" disabled={saving}>
-          {saving ? "Saving..." : "Save"}
+          {saving ? (
+            <>
+              <span
+                className="spinner-border spinner-border-sm"
+                role="status"
+                aria-hidden="true"
+              />{" "}
+              Saving...
+            </>
+          ) : (
+            "Save"
+          )}
         </button>
       </div>
     </form>
@@ -1001,7 +1012,18 @@ function EditMusicModal({ item, suffix }: { item: MusicItem; suffix: string }) {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary" id={`editMusicBtn_${item._id}`} disabled={saving}>
-                  {saving ? "Saving..." : "Save changes"}
+                  {saving ? (
+                    <>
+                      <span
+                        className="spinner-border spinner-border-sm"
+                        role="status"
+                        aria-hidden="true"
+                      />{" "}
+                      Saving...
+                    </>
+                  ) : (
+                    "Save changes"
+                  )}
                 </button>
               </div>
             </form>

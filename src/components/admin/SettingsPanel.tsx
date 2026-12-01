@@ -408,8 +408,21 @@ export function SettingsPanel({
                     disabled={otpLoading || otpSaving}
                     onClick={saveOtpEmail}
                   >
-                    <i className="bi bi-save me-2" />
-                    {otpSaving ? "Saving..." : "Save OTP Email"}
+                    {otpSaving ? (
+                      <>
+                        <span
+                          className="spinner-border spinner-border-sm me-2"
+                          role="status"
+                          aria-hidden="true"
+                        />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-save me-2" />
+                        Save OTP Email
+                      </>
+                    )}
                   </button>
                 </div>
               </div>

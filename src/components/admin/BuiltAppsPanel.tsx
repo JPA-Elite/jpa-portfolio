@@ -185,6 +185,7 @@ export function BuiltAppsPanel() {
   const setSearch = use_built_apps_table((state) => state.set_search);
   const setFilter = use_built_apps_table((state) => state.set_filter);
   const [addVersion, setAddVersion] = useState(0);
+  const [addSaving, setAddSaving] = useState(false);
 
   const addModalRef = useRef<HTMLDivElement>(null);
   const addDialogRef = useRef<HTMLDivElement>(null);
@@ -522,6 +523,7 @@ export function BuiltAppsPanel() {
                 key={`add-${addVersion}`}
                 mode="add"
                 formId="addBuiltAppForm"
+                onSavingChange={setAddSaving}
                 onSave={async (formData) => {
                   const result = await create_record(
                     { url: "/admin/api/add-built-app", body: formData },
@@ -538,8 +540,25 @@ export function BuiltAppsPanel() {
               <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
                 Cancel
               </button>
-              <button type="submit" className="btn btn-success" id="addAppBtn" form="addBuiltAppForm">
-                Save
+              <button
+                type="submit"
+                className="btn btn-success"
+                id="addAppBtn"
+                form="addBuiltAppForm"
+                disabled={addSaving}
+              >
+                {addSaving ? (
+                  <>
+                    <span
+                      className="spinner-border spinner-border-sm"
+                      role="status"
+                      aria-hidden="true"
+                    />{" "}
+                    Saving...
+                  </>
+                ) : (
+                  "Save"
+                )}
               </button>
             </div>
           </div>
@@ -555,12 +574,14 @@ function AppForm({
   app,
   suffix = "",
   onSave,
+  onSavingChange,
 }: {
   mode: "add" | "edit";
   formId: string;
   app?: BuiltAppItem;
   suffix?: string;
   onSave: (formData: FormData) => Promise<void>;
+  onSavingChange?: (saving: boolean) => void;
 }) {
   const [name, setName] = useState({
     en: app?.name?.en || "",
@@ -660,6 +681,7 @@ function AppForm({
       }
 
       setSaving(true);
+      onSavingChange?.(true);
       try {
         await onSave(formData);
       } catch (error) {
@@ -667,6 +689,7 @@ function AppForm({
         window.notify(error instanceof Error ? error.message : "Failed to save app", "error");
       } finally {
         setSaving(false);
+        onSavingChange?.(false);
       }
     },
     [
@@ -686,6 +709,7 @@ function AppForm({
       techRows,
       version,
       onSave,
+      onSavingChange,
     ]
   );
 
@@ -1079,6 +1103,7 @@ function EditAppModal({ app, suffix }: { app: BuiltAppItem; suffix: string }) {
   const modalRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const formId = `editAppForm${suffix}`;
 
   const toggleFullscreen = useCallback(() => {
@@ -1129,6 +1154,7 @@ function EditAppModal({ app, suffix }: { app: BuiltAppItem; suffix: string }) {
               mode="edit"
               formId={formId}
               app={app}
+              onSavingChange={setSaving}
               suffix={suffix}
                               onSave={async (formData) => {
                   const result = await use_built_apps_table.getState().update(
@@ -1149,8 +1175,20 @@ function EditAppModal({ app, suffix }: { app: BuiltAppItem; suffix: string }) {
               className="btn btn-primary"
               id={`editAppBtn_${app._id}`}
               form={formId}
+              disabled={saving}
             >
-              Save changes
+              {saving ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    role="status"
+                    aria-hidden="true"
+                  />{" "}
+                  Saving...
+                </>
+              ) : (
+                "Save changes"
+              )}
             </button>
           </div>
         </div>

@@ -94,6 +94,7 @@ export function VideoPanel() {
   const setOrder = use_video_table((state) => state.set_order);
   const setSearch = use_video_table((state) => state.set_search);
   const [addFullscreen, setAddFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const addModalRef = useRef<HTMLDivElement>(null);
   const addDialogRef = useRef<HTMLDivElement>(null);
@@ -166,6 +167,7 @@ export function VideoPanel() {
 
     const button = addButtonRef.current;
     if (button) button.disabled = true;
+    setSaving(true);
     const formData = new FormData();
     formData.append("title", JSON.stringify(titles));
     formData.append("description", JSON.stringify(descriptions));
@@ -183,6 +185,7 @@ export function VideoPanel() {
       console.error(error);
       window.notify("Error adding video.", "error");
     } finally {
+      setSaving(false);
       if (button) button.disabled = false;
     }
   }, [create_record]);
@@ -406,8 +409,20 @@ export function VideoPanel() {
                             className="btn btn-success"
                             id="addVideoBtn"
                             onClick={addVideo}
+                            disabled={saving}
                           >
-                            Save
+                            {saving ? (
+                              <>
+                                <span
+                                  className="spinner-border spinner-border-sm"
+                                  role="status"
+                                  aria-hidden="true"
+                                />{" "}
+                                Saving...
+                              </>
+                            ) : (
+                              "Save"
+                            )}
                           </button>
                         </div>
                       </div>
@@ -587,6 +602,7 @@ function EditVideoModal({ item, suffix }: { item: VideoItem; suffix: string }) {
   const tagsRef = useRef<HTMLInputElement>(null);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const toggleFullscreen = useCallback(() => {
     const dialog = dialogRef.current;
@@ -633,6 +649,7 @@ function EditVideoModal({ item, suffix }: { item: VideoItem; suffix: string }) {
 
     const button = saveButtonRef.current;
     if (button) button.disabled = true;
+    setSaving(true);
     const formData = new FormData();
     formData.append("title", JSON.stringify(titles));
     formData.append("description", JSON.stringify(descriptions));
@@ -650,6 +667,7 @@ function EditVideoModal({ item, suffix }: { item: VideoItem; suffix: string }) {
       console.error(error);
       window.notify("Error updating video.", "error");
     } finally {
+      setSaving(false);
       if (button) button.disabled = false;
     }
   }, [item._id]);
@@ -777,8 +795,19 @@ function EditVideoModal({ item, suffix }: { item: VideoItem; suffix: string }) {
             <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
               Cancel
             </button>
-            <button ref={saveButtonRef} type="button" className="btn btn-primary" id={`editVideoBtn_${item._id}`} onClick={save}>
-              Save changes
+            <button ref={saveButtonRef} type="button" className="btn btn-primary" id={`editVideoBtn_${item._id}`} onClick={save} disabled={saving}>
+              {saving ? (
+                <>
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    role="status"
+                    aria-hidden="true"
+                  />{" "}
+                  Saving...
+                </>
+              ) : (
+                "Save changes"
+              )}
             </button>
           </div>
         </div>

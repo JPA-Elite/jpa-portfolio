@@ -101,7 +101,7 @@ export function AdminConfirmDeleteModal() {
             dangerouslySetInnerHTML={{ __html: body }}
           />
           <div className="modal-footer">
-            <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">
+            <button type="button" className="btn btn-secondary" data-bs-dismiss="modal" onClick={hide}>
               Cancel
             </button>
             <button

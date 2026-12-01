@@ -498,7 +498,7 @@ export function ImageModal({ t }: { t: Translate }) {
           className="modal-content"
           id="modalImage"
           alt=""
-          src={video ? "" : modal.src}
+          src={video ? undefined : modal.src || undefined}
           style={{ display: video ? "none" : "block" }}
         />
         <video

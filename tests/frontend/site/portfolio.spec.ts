@@ -28,3 +28,50 @@ test.describe("Portfolio page", () => {
     await expect_hashed_css_bundle(page);
   });
 });
+
+test.describe("Portfolio section modals", () => {
+  test("opens and navigates the certifications gallery", async ({ page }) => {
+    await page.goto("/portfolio");
+    await page.locator("#certifications").scrollIntoViewIfNeeded();
+    const cert = page.locator(".cert-polaroid__card:visible").first();
+    await expect(cert).toBeVisible();
+    await cert.click();
+    await expect(page.locator("#imageModal")).toBeVisible();
+    const image = page.locator("#modalImage");
+    const counter = page.locator("#imageModalGalleryCounter");
+    await expect(image).toHaveAttribute("src", /\/static\/images\/cert1\.webp/);
+    await expect(counter).toHaveText("1 / 9");
+    await page.locator("#imageModalNext").click();
+    await expect(counter).toHaveText("2 / 9");
+    await expect(image).toHaveAttribute("src", /\/static\/images\/cert2\.webp/);
+    await page.locator("#imageModalPrev").click();
+    await expect(counter).toHaveText("1 / 9");
+    await expect(image).toHaveAttribute("src", /\/static\/images\/cert1\.webp/);
+    await page.locator("#imageModal .close").click();
+    await expect(page.locator("#imageModal")).toBeHidden();
+  });
+
+  test("opens an activity snapshot image", async ({ page }) => {
+    await page.goto("/portfolio");
+    await page.locator("#company-roadmap").scrollIntoViewIfNeeded();
+    const activity = page.locator(".career-roadmap__activity-card:visible").first();
+    await expect(activity).toBeVisible();
+    await activity.click();
+    await expect(page.locator("#imageModal")).toBeVisible();
+    await expect(page.locator("#modalImage")).toHaveAttribute("src", /\S/);
+    await page.locator("#imageModal .close").click();
+    await expect(page.locator("#imageModal")).toBeHidden();
+  });
+
+  test("opens a key project preview", async ({ page }) => {
+    await page.goto("/portfolio");
+    await page.locator("#key-projects").scrollIntoViewIfNeeded();
+    const project = page.locator(".kanban-project-card__media:visible").first();
+    await expect(project).toBeVisible();
+    await project.click();
+    await expect(page.locator("#imageModal")).toBeVisible();
+    await expect(page.locator("#modalImage")).toHaveAttribute("src", /\S/);
+    await page.locator("#imageModal .close").click();
+    await expect(page.locator("#imageModal")).toBeHidden();
+  });
+});

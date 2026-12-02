@@ -1003,10 +1003,11 @@ export function ImageModal({ t }: { t: Translate }) {
             type="button"
             className={`send-btn${submitting ? " is-loading" : ""}`}
             aria-busy={submitting ? "true" : "false"}
+            aria-label={t("Modal_Send")}
             disabled={submitting}
             onClick={() => { void submit_comment(); }}
           >
-            {t("Modal_Send")}
+            {submitting ? null : t("Modal_Send")}
           </button>
         </div>
       </div>
@@ -1420,10 +1421,13 @@ export function NameEditModal({ t }: { t: Translate }) {
               id="deleteAllCommentsBtn"
               data-loading-text="Deleting..."
               aria-busy={deleting_all ? "true" : "false"}
+              aria-label={t("Modal_Delete_All_Comments")}
               disabled={deleting_all}
               onClick={delete_all_comments}
             >
-              <span className="btn-label">{t("Modal_Delete_All_Comments")}</span>
+              {deleting_all ? null : (
+                <span className="btn-label">{t("Modal_Delete_All_Comments")}</span>
+              )}
             </button>
           </div>
         </div>

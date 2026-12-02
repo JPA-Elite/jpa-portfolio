@@ -155,10 +155,12 @@
     height: 100%;
 }
 
-#vlog .video-item:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.14);
-    border-color: rgba(251, 114, 153, 0.18);
+@media (hover: hover) {
+    #vlog .video-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.14);
+        border-color: rgba(251, 114, 153, 0.18);
+    }
 }
 
 #vlog .video-frame {
@@ -249,42 +251,6 @@
     border-color: rgba(255, 255, 255, 0.22);
 }
 
-#vlog .video-count-badges {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-}
-
-#vlog .video-count-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 28px;
-    padding: 4px 8px;
-    border-radius: 999px;
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: rgba(17, 18, 23, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(4px);
-}
-
-#vlog .video-count-badge ion-icon {
-    font-size: 0.85rem;
-    flex-shrink: 0;
-}
-
-#vlog .video-count-badge.is-active {
-    background: rgba(251, 114, 153, 0.82);
-    border-color: rgba(255, 255, 255, 0.24);
-}
-
 #vlog .video-content {
     display: flex;
     flex-direction: column;
@@ -346,9 +312,11 @@
     transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
-#vlog .tag:hover {
-    transform: translateY(-1px);
-    border-color: rgba(0, 161, 214, 0.22);
+@media (hover: hover) {
+    #vlog .tag:hover {
+        transform: translateY(-1px);
+        border-color: rgba(0, 161, 214, 0.22);
+    }
 }
 
 #vlog .vlog-actions {
@@ -357,6 +325,8 @@
     gap: 8px;
     margin-top: auto;
     padding-top: 4px;
+    position: relative;
+    z-index: 2;
 }
 
 #vlog .action-btn {
@@ -374,6 +344,7 @@
         rgba(255, 255, 255, 0.02);
     color: var(--text-primary, #333);
     cursor: pointer;
+    touch-action: manipulation;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     font-size: 0.78rem;
     font-weight: 600;
@@ -398,10 +369,12 @@
     flex-shrink: 0;
 }
 
-#vlog .action-btn:hover {
-    transform: translateY(-1px);
-    border-color: rgba(0, 161, 214, 0.22);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.10);
+@media (hover: hover) {
+    #vlog .action-btn:hover {
+        transform: translateY(-1px);
+        border-color: rgba(0, 161, 214, 0.22);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.10);
+    }
 }
 
 #vlog .like-btn.liked {
@@ -429,21 +402,16 @@
     line-height: 1.35;
 }
 
-#vlog .video-count-badge .like-count,
-#vlog .video-count-badge .comment-count {
-    background: rgba(255, 255, 255, 0.12);
+@media (hover: hover) {
+    #vlog .comment-btn:hover {
+        border-color: rgba(0, 161, 214, 0.28);
+    }
 }
 
-#vlog .video-count-badge.is-active .like-count {
-    background: rgba(255, 255, 255, 0.2);
-}
-
-#vlog .comment-btn:hover {
-    border-color: rgba(0, 161, 214, 0.28);
-}
-
-#vlog .relay-btn:hover {
-    border-color: rgba(251, 114, 153, 0.28);
+@media (hover: hover) {
+    #vlog .relay-btn:hover {
+        border-color: rgba(251, 114, 153, 0.28);
+    }
 }
 
 #vlog .pagination {
@@ -472,10 +440,12 @@
     background: color-mix(in srgb, var(--card-bg, #fff) 92%, transparent);
 }
 
-#vlog .pagination a:hover {
-    background: rgba(0, 161, 214, 0.2);
-    border-color: rgba(0, 161, 214, 0.3);
-    color: #fff;
+@media (hover: hover) {
+    #vlog .pagination a:hover {
+        background: rgba(0, 161, 214, 0.2);
+        border-color: rgba(0, 161, 214, 0.3);
+        color: #fff;
+    }
 }
 
 #vlog .pagination-count {
@@ -498,10 +468,12 @@
     border-color: rgba(0, 0, 0, 0.08);
 }
 
-:root[data-theme="light"] #vlog .pagination a:hover {
-    background: color-mix(in srgb, var(--accent-color, #007bff) 16%, white);
-    border-color: color-mix(in srgb, var(--accent-color, #007bff) 26%, transparent);
-    color: var(--text-primary);
+@media (hover: hover) {
+    :root[data-theme="light"] #vlog .pagination a:hover {
+        background: color-mix(in srgb, var(--accent-color, #007bff) 16%, white);
+        border-color: color-mix(in srgb, var(--accent-color, #007bff) 26%, transparent);
+        color: var(--text-primary);
+    }
 }
 
 :root[data-theme="light"] #vlog .tag {

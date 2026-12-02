@@ -11,7 +11,7 @@ export class CommentAvatarUploadRequest extends BaseRequest {
     }
 
     const ip_address = this._client_ip();
-    const avatar_file = this._get_file("avatar");
+    const avatar_file = this._get_file("avatar_file");
 
     if (!avatar_file || !avatar_file.name) {
       this._errors.avatar = "Avatar file is required.";

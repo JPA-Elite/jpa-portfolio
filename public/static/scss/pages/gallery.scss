@@ -145,14 +145,14 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     overflow: clip;
     height: 100%;
-    content-visibility: auto;
-    contain-intrinsic-size: 320px 520px;
 }
 
-#gallery .gallery-item:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.14);
-    border-color: rgba(251, 114, 153, 0.18);
+@media (hover: hover) {
+    #gallery .gallery-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.14);
+        border-color: rgba(251, 114, 153, 0.18);
+    }
 }
 
 #gallery .gallery-item:not(.is-visible) .gallery-frame {
@@ -192,9 +192,11 @@
     will-change: transform;
 }
 
-#gallery .gallery-item:hover .gallery-image {
-    filter: saturate(1.05);
-    transform: scale(1.03);
+@media (hover: hover) {
+    #gallery .gallery-item:hover .gallery-image {
+        filter: saturate(1.05);
+        transform: scale(1.03);
+    }
 }
 
 #gallery .gallery-frame__overlay {
@@ -330,9 +332,11 @@
     transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
-#gallery .tag:hover {
-    transform: translateY(-1px);
-    border-color: rgba(0, 161, 214, 0.22);
+@media (hover: hover) {
+    #gallery .tag:hover {
+        transform: translateY(-1px);
+        border-color: rgba(0, 161, 214, 0.22);
+    }
 }
 
 #gallery .gallery-actions {
@@ -341,6 +345,8 @@
     gap: 8px;
     margin-top: auto;
     padding-top: 4px;
+    position: relative;
+    z-index: 2;
 }
 
 #gallery .action-btn {
@@ -358,6 +364,7 @@
         rgba(255, 255, 255, 0.02);
     color: var(--text-primary, #333);
     cursor: pointer;
+    touch-action: manipulation;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     font-size: 0.78rem;
     font-weight: 600;
@@ -382,10 +389,12 @@
     flex-shrink: 0;
 }
 
-#gallery .action-btn:hover {
-    transform: translateY(-1px);
-    border-color: rgba(0, 161, 214, 0.22);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.10);
+@media (hover: hover) {
+    #gallery .action-btn:hover {
+        transform: translateY(-1px);
+        border-color: rgba(0, 161, 214, 0.22);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.10);
+    }
 }
 
 #gallery .like-btn.liked {
@@ -422,12 +431,14 @@
     background: rgba(255, 255, 255, 0.2);
 }
 
-#gallery .comment-btn:hover {
-    border-color: rgba(0, 161, 214, 0.28);
-}
+@media (hover: hover) {
+    #gallery .comment-btn:hover {
+        border-color: rgba(0, 161, 214, 0.28);
+    }
 
-#gallery .relay-btn:hover {
-    border-color: rgba(251, 114, 153, 0.28);
+    #gallery .relay-btn:hover {
+        border-color: rgba(251, 114, 153, 0.28);
+    }
 }
 
 #gallery .pagination {
@@ -456,10 +467,12 @@
     background: color-mix(in srgb, var(--card-bg, #fff) 92%, transparent);
 }
 
-#gallery .pagination a:hover {
-    background: rgba(0, 161, 214, 0.2);
-    border-color: rgba(0, 161, 214, 0.3);
-    color: #fff;
+@media (hover: hover) {
+    #gallery .pagination a:hover {
+        background: rgba(0, 161, 214, 0.2);
+        border-color: rgba(0, 161, 214, 0.3);
+        color: #fff;
+    }
 }
 
 #gallery .pagination-count {
@@ -482,10 +495,12 @@
     border-color: rgba(0, 0, 0, 0.08);
 }
 
-:root[data-theme="light"] #gallery .pagination a:hover {
-    background: color-mix(in srgb, var(--accent-color, #007bff) 16%, white);
-    border-color: color-mix(in srgb, var(--accent-color, #007bff) 26%, transparent);
-    color: var(--text-primary);
+@media (hover: hover) {
+    :root[data-theme="light"] #gallery .pagination a:hover {
+        background: color-mix(in srgb, var(--accent-color, #007bff) 16%, white);
+        border-color: color-mix(in srgb, var(--accent-color, #007bff) 26%, transparent);
+        color: var(--text-primary);
+    }
 }
 
 :root[data-theme="light"] #gallery .tag {

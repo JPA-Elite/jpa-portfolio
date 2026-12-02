@@ -1,3 +1,6 @@
+import { unlink, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -6,6 +9,8 @@ const state = vi.hoisted(() => ({
     save_avatar: vi.fn(),
   },
   cleanup_uploaded_files: vi.fn(),
+  upload_file_to_cloudinary: vi.fn(),
+  compress_avatar_image: vi.fn(),
 }));
 
 vi.mock("@/Controllers/api/services", () => ({
@@ -14,10 +19,19 @@ vi.mock("@/Controllers/api/services", () => ({
 
 vi.mock("@/utils/cloudinaryUpload", () => ({
   cleanup_uploaded_files: state.cleanup_uploaded_files,
-  upload_file_to_cloudinary: vi.fn(),
+  upload_file_to_cloudinary: state.upload_file_to_cloudinary,
 }));
 
-import { comment_avatar_route } from "@/Controllers/api/CommentAvatarController";
+vi.mock("@/utils/media", () => ({
+  compress_avatar_image: state.compress_avatar_image,
+  media_temp_path: (name: string) =>
+    `${process.env.TEMP ?? "/tmp"}/avatar_test_${Date.now()}_${Math.random().toString(36).slice(2)}${String(name).slice(String(name).lastIndexOf("."))}`,
+}));
+
+import {
+  comment_avatar_route,
+  comment_avatar_upload_route,
+} from "@/Controllers/api/CommentAvatarController";
 import { AVATAR_CHANGE_LIMIT_ERROR } from "@/constants/messages";
 import { PRESET_AVATARS } from "@/constants/avatars";
 
@@ -39,6 +53,8 @@ describe("comment_avatar_route", () => {
   beforeEach(() => {
     Object.values(state.service).forEach((mock) => mock.mockReset());
     state.cleanup_uploaded_files.mockReset();
+    state.upload_file_to_cloudinary.mockReset();
+    state.compress_avatar_image.mockReset();
   });
 
   it("returns the stored avatar and remaining changes", async () => {
@@ -121,5 +137,65 @@ describe("comment_avatar_route", () => {
 
     expect(response.status).toBe(429);
     expect((await payload(response)).code).toBe("avatar_limit_reached");
+  });
+});
+
+describe("comment_avatar_upload_route", () => {
+  beforeEach(() => {
+    Object.values(state.service).forEach((mock) => mock.mockReset());
+    state.cleanup_uploaded_files.mockReset();
+    state.upload_file_to_cloudinary.mockReset();
+    state.compress_avatar_image.mockReset();
+  });
+
+  it("uploads the avatar_file field and saves the returned url", async () => {
+    const compressed = path.join(os.tmpdir(), `avatar_upload_test_${Date.now()}.webp`);
+    await writeFile(compressed, Buffer.from("webp"));
+
+    try {
+      state.compress_avatar_image.mockResolvedValue(compressed);
+      state.upload_file_to_cloudinary.mockResolvedValue("https://avatar/new.webp");
+      state.service.save_avatar.mockResolvedValue(["https://avatar/new.webp", null]);
+
+      const form = new FormData();
+      form.append(
+        "avatar_file",
+        new File([new Uint8Array([137, 80, 78, 71])], "photo.png", { type: "image/png" }),
+      );
+      const response = await comment_avatar_upload_route(
+        new Request("http://localhost/api/comment-avatar/upload", {
+          method: "POST",
+          headers: { "x-forwarded-for": "9.9.9.9" },
+          body: form,
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await payload(response)).toMatchObject({
+        status: "success",
+        avatar_url: "https://avatar/new.webp",
+      });
+      expect(state.service.save_avatar).toHaveBeenCalledWith("9.9.9.9", "https://avatar/new.webp");
+      expect(state.upload_file_to_cloudinary).toHaveBeenCalledTimes(1);
+    } finally {
+      await unlink(compressed).catch(() => void 0);
+    }
+  });
+
+  it("rejects a request without an avatar_file part", async () => {
+    const form = new FormData();
+    form.append("avatar", new File([new Uint8Array([1])], "photo.png", { type: "image/png" }));
+
+    const response = await comment_avatar_upload_route(
+      new Request("http://localhost/api/comment-avatar/upload", {
+        method: "POST",
+        headers: { "x-forwarded-for": "9.9.9.9" },
+        body: form,
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await payload(response)).errors.avatar).toBe("Avatar file is required.");
+    expect(state.upload_file_to_cloudinary).not.toHaveBeenCalled();
   });
 });

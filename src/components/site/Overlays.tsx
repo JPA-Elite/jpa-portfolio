@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
 import { DEFAULT_AVATAR_URL, PRESET_AVATARS } from "@/constants/avatars";
 import { Clickable } from "@/components/site/Clickable";
@@ -31,6 +32,8 @@ declare global {
 const COMMENTS_PER_PAGE = 100;
 const MAX_COMMENT_LENGTH = 1000;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const PROFILE_MODAL_MIN_SIZE = 220;
+const PROFILE_MODAL_MAX_SIZE = 720;
 
 const DEFAULT_AVATAR = DEFAULT_AVATAR_URL;
 
@@ -393,6 +396,15 @@ export function ImageModal({ t }: { t: Translate }) {
   const [total, set_total] = useState(0);
   const [comment_text, set_comment_text] = useState("");
   const [emoji_open, set_emoji_open] = useState(false);
+  const [liking_comments, set_liking_comments] = useState<Record<string, boolean>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [profile_card, set_profile_card] = useState<{
+    name: string;
+    avatar: string;
+    is_own: boolean;
+  } | null>(null);
+  const [profile_size, set_profile_size] = useState<{ width: number; height: number } | null>(null);
+  const profile_resize_ref = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const comments_request_ref = useRef(0);
   const recognition_ref = useRef<{ stop?: () => void } | null>(null);
 
@@ -475,6 +487,9 @@ export function ImageModal({ t }: { t: Translate }) {
     set_comment_text("");
     set_comments([]);
     set_total(0);
+    set_profile_card(null);
+    set_profile_size(null);
+    set_liking_comments({});
   }, [modal.open, modal.selected_id]);
 
   useEffect(() => {
@@ -482,9 +497,19 @@ export function ImageModal({ t }: { t: Translate }) {
     void load_comments(modal.selected_id);
   }, [modal.open, modal.enable_comments, modal.selected_id, load_comments]);
 
+  useEffect(() => {
+    const refresh = () => {
+      if (modal.open && modal.enable_comments && modal.selected_id) {
+        void load_comments(modal.selected_id);
+      }
+    };
+    window.addEventListener("comments:refresh", refresh);
+    return () => window.removeEventListener("comments:refresh", refresh);
+  }, [load_comments, modal.enable_comments, modal.open, modal.selected_id]);
+
   const submit_comment = useCallback(async () => {
     const text = comment_text.trim();
-    if (!text || !modal.selected_id) return;
+    if (!text || !modal.selected_id || submitting) return;
     if (text.length > MAX_COMMENT_LENGTH) {
       (window as unknown as { notify?: (message: string, type?: string) => void }).notify?.(
         t("Modal_Comment_Too_Long"),
@@ -498,6 +523,7 @@ export function ImageModal({ t }: { t: Translate }) {
     const body: Record<string, unknown> = { text };
     body[id_type] = modal.selected_id;
 
+    setSubmitting(true);
     try {
       const response = await fetch(`/api/${base}`, {
         method: "POST",
@@ -509,11 +535,14 @@ export function ImageModal({ t }: { t: Translate }) {
       await load_comments(modal.selected_id);
     } catch (error) {
       console.error(error);
+    } finally {
+      setSubmitting(false);
     }
-  }, [comment_text, load_comments, modal.selected_id, t]);
+  }, [comment_text, load_comments, modal.selected_id, submitting, t]);
 
   const toggle_like = useCallback(async (comment_id: string) => {
     const base = comment_base_url();
+    set_liking_comments((current) => ({ ...current, [comment_id]: true }));
     try {
       const response = await fetch(`/api/${base}/like`, {
         method: "POST",
@@ -535,6 +564,12 @@ export function ImageModal({ t }: { t: Translate }) {
       );
     } catch (error) {
       console.error(error);
+    } finally {
+      set_liking_comments((current) => {
+        const next = { ...current };
+        delete next[comment_id];
+        return next;
+      });
     }
   }, []);
 
@@ -621,8 +656,57 @@ export function ImageModal({ t }: { t: Translate }) {
     }
   }, []);
 
-  const video = is_video_file(modal.src);
-  const show_gallery_nav = modal.open && !video && modal.gallery.length > 1;
+  const close_profile_card = useCallback(() => {
+    set_profile_card(null);
+    set_profile_size(null);
+  }, []);
+
+  const start_profile_resize = useCallback((event: ReactPointerEvent<HTMLSpanElement>) => {
+    const card = event.currentTarget.parentElement;
+    if (!card) return;
+    event.preventDefault();
+    const rect = card.getBoundingClientRect();
+    profile_resize_ref.current = {
+      x: event.clientX,
+      y: event.clientY,
+      width: rect.width,
+      height: rect.height,
+    };
+    set_profile_size({ width: rect.width, height: rect.height });
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }, []);
+
+  const move_profile_resize = useCallback((event: ReactPointerEvent<HTMLSpanElement>) => {
+    const start = profile_resize_ref.current;
+    if (!start) return;
+    const width = start.width + (event.clientX - start.x) * 2;
+    const height = start.height + (event.clientY - start.y) * 2;
+    set_profile_size({
+      width: Math.round(Math.min(Math.max(width, PROFILE_MODAL_MIN_SIZE), PROFILE_MODAL_MAX_SIZE)),
+      height: Math.round(Math.min(Math.max(height, PROFILE_MODAL_MIN_SIZE), PROFILE_MODAL_MAX_SIZE)),
+    });
+  }, []);
+
+  const end_profile_resize = useCallback((event: ReactPointerEvent<HTMLSpanElement>) => {
+    if (!profile_resize_ref.current) return;
+    profile_resize_ref.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!profile_card) return;
+    const on_keydown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      set_profile_card(null);
+      set_profile_size(null);
+    };
+    document.addEventListener("keydown", on_keydown);
+    return () => document.removeEventListener("keydown", on_keydown);
+  }, [profile_card]);
+
+  const video = is_video_file(modal.src);  const show_gallery_nav = modal.open && !video && modal.gallery.length > 1;
   const commenter_avatar = profile.avatar_url || DEFAULT_AVATAR;
 
   return (
@@ -648,8 +732,11 @@ export function ImageModal({ t }: { t: Translate }) {
         <ion-icon name="chevron-forward-outline" />
       </Clickable>
       <div
-        className={modal.story ? "modal-content-container has-story" : "modal-content-container"}
-        style={{ width: modal.enable_comments ? "50%" : "100%" }}
+        className={
+          "modal-content-container" +
+          (modal.story ? " has-story" : "") +
+          (modal.enable_comments ? " modal-content-container--split" : "")
+        }
       >
         <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); window.closeModal?.(); }}>
           <ion-icon name="close-circle" />
@@ -773,6 +860,7 @@ export function ImageModal({ t }: { t: Translate }) {
         <div className="comment-list">
           {comments.map((comment) => {
             const liked = Boolean(comment.is_liked);
+            const is_liking = Boolean(liking_comments[comment._id]);
             return (
               <div
                 key={comment._id}
@@ -780,12 +868,25 @@ export function ImageModal({ t }: { t: Translate }) {
                 data-comment-id={comment._id}
                 data-is-own={comment.is_own ? "true" : "false"}
               >
-                <img
-                  src={comment.avatar_url || DEFAULT_AVATAR}
-                  className="comment-avatar"
-                  alt="Avatar"
+                <button
+                  type="button"
+                  className="comment-avatar-btn"
+                  aria-label={t("Modal_View_Avatar_Aria")}
                   title={t("Modal_View_Avatar_Aria")}
-                />
+                  onClick={() =>
+                    set_profile_card({
+                      name: comment.author_name,
+                      avatar: comment.avatar_url || DEFAULT_AVATAR,
+                      is_own: comment.is_own,
+                    })
+                  }
+                >
+                  <img
+                    src={comment.avatar_url || DEFAULT_AVATAR}
+                    className="comment-avatar"
+                    alt="Avatar"
+                  />
+                </button>
                 <div className="comment-content">
                   <div className="comment-author-line">
                     <p className="comment-author">{comment.author_name}</p>
@@ -795,14 +896,23 @@ export function ImageModal({ t }: { t: Translate }) {
                     <u>{new Date(comment.created_at).toLocaleString()}</u>
                     <button
                       type="button"
-                      className={liked ? "like-btn liked" : "like-btn"}
+                      className={`like-btn${liked ? " liked" : ""}${is_liking ? " is-loading" : ""}`}
+                      aria-pressed={liked}
+                      aria-busy={is_liking}
+                      aria-label={t("Action_Like")}
+                      title={t("Action_Like")}
+                      disabled={is_liking}
                       onClick={() => {
                         void toggle_like(comment._id);
                       }}
                     >
-                      {t("Action_Like")}
+                      {is_liking ? (
+                        <span className="like-spinner" aria-hidden="true" />
+                      ) : (
+                        <ion-icon name={liked ? "heart" : "heart-outline"} />
+                      )}
+                      <span className="like-count">{like_count(comment)}</span>
                     </button>
-                    <span className="like-count">{like_count(comment)}</span>
                     {comment.is_own ? (
                       <u
                         className="comment-remove-btn"
@@ -821,7 +931,22 @@ export function ImageModal({ t }: { t: Translate }) {
 
         <div className="comment-input">
           <div className="comment-input-avatar">
-            <img id="commenterAvatar" src={commenter_avatar} alt="Your profile picture" />
+            <button
+              type="button"
+              className="comment-avatar-btn"
+              id="commenterAvatarBtn"
+              aria-label={t("Modal_View_Avatar_Aria")}
+              title={t("Modal_View_Avatar_Aria")}
+              onClick={() =>
+                set_profile_card({
+                  name: profile.display_name ?? "",
+                  avatar: commenter_avatar,
+                  is_own: true,
+                })
+              }
+            >
+              <img id="commenterAvatar" src={commenter_avatar} alt="Your profile picture" />
+            </button>
             <button
               type="button"
               className="commenter-edit-btn"
@@ -874,11 +999,79 @@ export function ImageModal({ t }: { t: Translate }) {
               ))}
             </div>
           </div>
-          <button type="button" className="send-btn" onClick={() => { void submit_comment(); }}>
+          <button
+            type="button"
+            className={`send-btn${submitting ? " is-loading" : ""}`}
+            aria-busy={submitting ? "true" : "false"}
+            disabled={submitting}
+            onClick={() => { void submit_comment(); }}
+          >
             {t("Modal_Send")}
           </button>
         </div>
       </div>
+      {profile_card ? (
+        <div
+          className="profile-photo-modal"
+          id="profilePhotoModal"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close_profile_card();
+          }}
+        >
+          <div
+            className="comment-profile-card"
+            id="commentProfileCard"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("Modal_View_Avatar_Aria")}
+            style={
+              profile_size
+                ? { width: `${profile_size.width}px`, height: `${profile_size.height}px` }
+                : undefined
+            }
+          >
+            <button
+              type="button"
+              className="comment-profile-card__close"
+              aria-label="Close"
+              onClick={close_profile_card}
+            >
+              <ion-icon name="close-outline" />
+            </button>
+            <div className="comment-profile-card__photo">
+              <img
+                className="comment-profile-card__avatar"
+                src={profile_card.avatar}
+                alt="Avatar"
+              />
+            </div>
+            {profile_card.name ? (
+              <p className="comment-profile-card__name">{profile_card.name}</p>
+            ) : null}
+            {profile_card.is_own ? (
+              <button
+                type="button"
+                className="comment-profile-card__edit"
+                onClick={() => {
+                  close_profile_card();
+                  set_name_edit_open(true);
+                }}
+              >
+                <ion-icon name="pencil-outline" />
+                <span>{t("Modal_Edit_Profile_Title")}</span>
+              </button>
+            ) : null}
+            <span
+              className="comment-profile-card__resize"
+              aria-hidden="true"
+              onPointerDown={start_profile_resize}
+              onPointerMove={move_profile_resize}
+              onPointerUp={end_profile_resize}
+              onPointerCancel={end_profile_resize}
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -886,10 +1079,20 @@ export function ImageModal({ t }: { t: Translate }) {
 export function NameEditModal({ t }: { t: Translate }) {
   const open = useSyncExternalStore(subscribe_name_edit, get_name_edit_open, () => false);
   const profile = useSyncExternalStore(subscribe_profile, get_profile, () => EMPTY_PROFILE);
+  const image_modal = useSyncExternalStore(
+    subscribe_image_modal,
+    get_image_modal,
+    () => CLOSED_IMAGE_MODAL,
+  );
   const [name_value, setNameValue] = useState("");
   const [name_error, setNameError] = useState("");
   const [avatar_error, setAvatarError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [selecting_avatar, setSelectingAvatar] = useState<string | null>(null);
+  const [deleting_all, setDeletingAll] = useState(false);
+  const avatar_busy = uploading || removing || selecting_avatar !== null;
   const avatar_upload_ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -937,7 +1140,38 @@ export function NameEditModal({ t }: { t: Translate }) {
   }, [open]);
 
   const close = () => {
+    setDeletingAll(false);
     set_name_edit_open(false);
+  };
+
+  const delete_all_comments = () => {
+    if (deleting_all || !image_modal.selected_id) return;
+    if (typeof window.openConfirmModal !== "function") return;
+    window.openConfirmModal({
+      title: t("Modal_Delete_All_Title"),
+      message: t("Modal_Delete_All_Msg"),
+      confirmText: t("Action_Confirm"),
+      onConfirm: async () => {
+        const base = comment_base_url();
+        const id_type = comment_id_type();
+        const body: Record<string, unknown> = {};
+        body[id_type] = image_modal.selected_id;
+        setDeletingAll(true);
+        try {
+          const response = await fetch(`/api/${base}/delete-all`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!response.ok) return;
+          window.dispatchEvent(new Event("comments:refresh"));
+        } catch (error) {
+          console.error(error);
+        } finally {
+          setDeletingAll(false);
+        }
+      },
+    });
   };
 
   const save_name = async () => {
@@ -974,7 +1208,9 @@ export function NameEditModal({ t }: { t: Translate }) {
   };
 
   const select_avatar = async (avatar_url: string) => {
+    if (avatar_busy) return;
     setAvatarError("");
+    setSelectingAvatar(avatar_url);
     try {
       const response = await fetch("/api/comment-avatar", {
         method: "POST",
@@ -990,16 +1226,19 @@ export function NameEditModal({ t }: { t: Translate }) {
     } catch (error) {
       console.error(error);
       setAvatarError(t("Modal_Avatar_Upload_Error"));
+    } finally {
+      setSelectingAvatar(null);
     }
   };
 
   const upload_avatar = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || avatar_busy) return;
     if (file.size > MAX_AVATAR_BYTES) {
       setAvatarError(t("Modal_Avatar_Too_Large"));
       return;
     }
     setAvatarError("");
+    setUploading(true);
     const form = new FormData();
     form.append("avatar_file", file);
     try {
@@ -1013,11 +1252,15 @@ export function NameEditModal({ t }: { t: Translate }) {
     } catch (error) {
       console.error(error);
       setAvatarError(t("Modal_Avatar_Upload_Error"));
+    } finally {
+      setUploading(false);
     }
   };
 
   const remove_avatar = async () => {
+    if (avatar_busy) return;
     setAvatarError("");
+    setRemoving(true);
     try {
       const response = await fetch("/api/comment-avatar", { method: "DELETE" });
       if (!response.ok) {
@@ -1028,6 +1271,8 @@ export function NameEditModal({ t }: { t: Translate }) {
     } catch (error) {
       console.error(error);
       setAvatarError(t("Modal_Avatar_Upload_Error"));
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -1070,8 +1315,11 @@ export function NameEditModal({ t }: { t: Translate }) {
               />
               <div className="avatar-editor__actions">
                 <label
-                  className="name-edit-modal__btn name-edit-modal__btn--secondary"
+                  id="avatarUploadBtn"
+                  className={`name-edit-modal__btn name-edit-modal__btn--secondary${uploading ? " is-loading" : ""}`}
                   data-loading-text="Uploading..."
+                  aria-busy={uploading ? "true" : "false"}
+                  aria-disabled={avatar_busy ? "true" : "false"}
                 >
                   <span className="btn-label">{t("Modal_Avatar_Upload")}</span>
                   <input
@@ -1080,6 +1328,7 @@ export function NameEditModal({ t }: { t: Translate }) {
                     id="avatarUploadInput"
                     accept="image/png,image/jpeg,image/webp,image/gif"
                     hidden
+                    disabled={avatar_busy}
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       void upload_avatar(file);
@@ -1089,9 +1338,11 @@ export function NameEditModal({ t }: { t: Translate }) {
                 </label>
                 <button
                   type="button"
-                  className="name-edit-modal__btn name-edit-modal__btn--secondary"
+                  className={`name-edit-modal__btn name-edit-modal__btn--secondary${removing ? " is-loading" : ""}`}
                   id="avatarRemoveBtn"
                   data-loading-text="Removing..."
+                  disabled={avatar_busy}
+                  aria-busy={removing ? "true" : "false"}
                   onClick={() => { void remove_avatar(); }}
                 >
                   <span className="btn-label">{t("Modal_Avatar_Remove")}</span>
@@ -1104,13 +1355,17 @@ export function NameEditModal({ t }: { t: Translate }) {
                 <button
                   key={avatar_url}
                   type="button"
-                  className={
-                    preview_avatar === avatar_url
-                      ? "avatar-presets__item is-selected"
-                      : "avatar-presets__item"
-                  }
+                  className={[
+                    "avatar-presets__item",
+                    preview_avatar === avatar_url ? "is-selected" : "",
+                    selecting_avatar === avatar_url ? "is-loading" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   data-avatar-url={avatar_url}
                   aria-label={t("Modal_Avatar_Label")}
+                  aria-busy={selecting_avatar === avatar_url ? "true" : "false"}
+                  disabled={avatar_busy}
                   onClick={() => { void select_avatar(avatar_url); }}
                 >
                   <img src={avatar_url} alt={t("Modal_Avatar_Label")} />
@@ -1161,9 +1416,12 @@ export function NameEditModal({ t }: { t: Translate }) {
             <p className="name-edit-modal__section-title">{t("Modal_Danger_Zone")}</p>
             <button
               type="button"
-              className="name-edit-modal__btn name-edit-modal__btn--danger"
+              className={`name-edit-modal__btn name-edit-modal__btn--danger${deleting_all ? " is-loading" : ""}`}
               id="deleteAllCommentsBtn"
               data-loading-text="Deleting..."
+              aria-busy={deleting_all ? "true" : "false"}
+              disabled={deleting_all}
+              onClick={delete_all_comments}
             >
               <span className="btn-label">{t("Modal_Delete_All_Comments")}</span>
             </button>

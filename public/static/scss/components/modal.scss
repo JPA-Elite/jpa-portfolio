@@ -25,6 +25,11 @@
     padding: 20px;
 }
 
+.modal-content-container.modal-content-container--split {
+    width: 50%;
+    flex: 0 1 50%;
+}
+
 /* ✅ For Chrome, Edge, Safari */
 .modal::-webkit-scrollbar {
     width: 2px;
@@ -422,6 +427,7 @@
     flex-direction: column;
     gap: 15px;
     overflow-y: auto;
+    padding-bottom: 12px;
 }
 
 .comment-item {
@@ -537,10 +543,210 @@
     color: #ccc;
 }
 
-/* Comment like button active state */
-.comment-meta .like-btn.liked {
-    color: #2962ff;
+.comment-meta .like-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: #ccc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.comment-meta .like-btn ion-icon {
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.comment-meta .like-btn .like-count {
+    min-width: 1ch;
+    font-size: 0.78rem;
     font-weight: 700;
+    color: inherit;
+    text-align: center;
+}
+
+@media (hover: hover) {
+    .comment-meta .like-btn:hover {
+        color: #fff;
+        border-color: rgba(251, 114, 153, 0.45);
+        background: rgba(251, 114, 153, 0.12);
+    }
+}
+
+.comment-meta .like-btn.liked {
+    color: #fb7299;
+    font-weight: 700;
+    border-color: rgba(251, 114, 153, 0.55);
+    background: rgba(251, 114, 153, 0.16);
+}
+
+.comment-meta .like-btn.is-loading,
+.comment-meta .like-btn:disabled {
+    cursor: progress;
+    opacity: 0.8;
+}
+
+.like-spinner {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: like-spinner-rotate 0.65s linear infinite;
+}
+
+@keyframes like-spinner-rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.comment-avatar-btn {
+    display: flex;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.comment-avatar-btn:focus-visible {
+    outline: 2px solid rgba(251, 114, 153, 0.8);
+    outline-offset: 2px;
+}
+
+.profile-photo-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.comment-profile-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(360px, 100%);
+    height: min(440px, 100%);
+    max-width: 100%;
+    max-height: 100%;
+    padding: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    background: rgba(24, 24, 26, 0.98);
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+}
+
+.comment-profile-card__photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.comment-profile-card__avatar {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+.comment-profile-card__name {
+    margin: 12px 0 0;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.comment-profile-card__edit {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ddd;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+    white-space: nowrap;
+}
+
+.comment-profile-card__edit:hover {
+    color: #fff;
+    border-color: rgba(251, 114, 153, 0.45);
+}
+
+.comment-profile-card__close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #ddd;
+    font-size: 1.05rem;
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.comment-profile-card__close:hover {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.comment-profile-card__resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 22px;
+    height: 22px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background-image: linear-gradient(
+        135deg,
+        transparent 0 38%,
+        rgba(255, 255, 255, 0.5) 38% 48%,
+        transparent 48% 62%,
+        rgba(255, 255, 255, 0.5) 62% 72%,
+        transparent 72%
+    );
 }
 
 /* Input box */
@@ -754,6 +960,35 @@
     transform: translateY(0);
 }
 
+.send-btn.is-loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+.send-btn.is-loading::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: comment-send-spin 0.7s linear infinite;
+}
+
+@keyframes comment-send-spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
 /* Scrollbar styling */
 .comment-section::-webkit-scrollbar {
     width: 4px;
@@ -878,13 +1113,17 @@
         align-items: flex-start;
     }
 
-    .modal-content-container {
+    .modal-content-container,
+    .modal-content-container.modal-content-container--split {
         flex-direction: column;
         width: 100%;
+        max-width: 100%;
         height: auto;
+        flex: 0 0 auto;
+        margin: 0 auto;
         overflow-x: hidden;
         overflow-y: auto;
-        padding: 0 0 calc(74px + env(safe-area-inset-bottom)) 0;
+        padding: 0;
     }
 
     .modal-content {
@@ -909,13 +1148,16 @@
 
     .comment-section {
         width: 100%;
-        height: 28vh;
-        min-height: 0;
-        max-height: 28vh;
+        max-width: 100%;
+        height: 42vh;
+        min-height: 220px;
+        max-height: 42vh;
+        flex: 1 1 auto;
+        margin: 0;
         overflow-y: auto;
         border-left: none;
         border-top: 1px solid rgba(255, 255, 255, 0.15);
-        padding: 15px 0 0 0;
+        padding: 12px 0 0 0;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
@@ -971,6 +1213,15 @@
         display: none !important;
     }
 
+    .profile-photo-modal {
+        padding: 14px;
+    }
+
+    .comment-profile-card {
+        width: min(320px, 100%);
+        height: min(400px, 100%);
+    }
+
     .comment-panel-toggle {
         display: inline-flex;
     }
@@ -987,20 +1238,21 @@
     }
 
     .image-modal-nav {
-        top: auto;
-        bottom: max(52px, #{calc(env(safe-area-inset-bottom) + 40px)});
-        transform: none;
+        position: absolute;
+        top: 20vh;
+        bottom: auto;
+        transform: translateY(-50%);
         width: 46px;
         height: 46px;
         border-radius: 14px;
     }
 
     .image-modal-nav:hover {
-        transform: scale(1.03);
+        transform: translateY(-50%) scale(1.03);
     }
 
     .image-modal-nav:active {
-        transform: scale(0.98);
+        transform: translateY(-50%) scale(0.98);
     }
 
     .image-modal-nav ion-icon {
@@ -1015,9 +1267,15 @@
         right: max(8px, env(safe-area-inset-right));
     }
 
+    .image-modal-gallery-counter {
+        position: absolute;
+        top: calc(40vh - 42px);
+        bottom: auto;
+    }
+
     #caption {
         font-size: 16px;
-        padding: 10px 14px 76px;
+        padding: 10px 14px 14px;
     }
 
     .box-modal-container {
@@ -1146,13 +1404,15 @@
 
 @media only screen and (max-width: 480px) {
     .comment-section {
-        height: 64px;
-        max-height: 64px;
+        height: 46vh;
+        min-height: 200px;
+        max-height: 46vh;
+        padding: 10px 0 0 0;
     }
 
     .comment-section.comment-section--expanded {
-        height: 50vh;
-        max-height: 50vh;
+        height: 58vh;
+        max-height: 58vh;
     }
 
     .comment-panel-toggle {
@@ -1165,14 +1425,14 @@
     }
 
     .image-modal-nav {
-        bottom: max(46px, #{calc(env(safe-area-inset-bottom) + 34px)});
         width: 42px;
         height: 42px;
         border-radius: 12px;
     }
 
     .image-modal-gallery-counter {
-        bottom: max(10px, env(safe-area-inset-bottom));
+        top: calc(40vh - 38px);
+        bottom: auto;
         font-size: 0.8rem;
         min-width: 70px;
         padding: 4px 8px;
@@ -1180,7 +1440,7 @@
 
     #caption {
         font-size: 14px;
-        padding: 8px 10px 70px;
+        padding: 8px 10px 12px;
     }
 }
 

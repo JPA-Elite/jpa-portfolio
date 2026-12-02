@@ -249,7 +249,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   Portfolio
                 </a>
               </li>
-              <li ref={mediaDropdownRef} className={`media-dropdown ${media_active ? "active" : ""} ${mediaDropdownOpen ? "open" : ""}`}>
+              <li ref={mediaDropdownRef} className={`media-dropdown ${media_active ? "active" : ""} ${mediaDropdownOpen ? "is-open" : ""}`}>
                 <button type="button" className="media-dropdown-trigger" onClick={toggleMediaDropdown}>
                   <ion-icon name="folder-outline" />
                   Media
@@ -341,7 +341,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
           </div>
         ) : null}
 
-        <div ref={navRef} className={`sidebar ${navOpen ? "open" : ""}`} id="sidebar">
+        <div ref={navRef} className={`sidebar ${navOpen ? "active" : ""}`} id="sidebar">
           <ul id="mobileNavList">
             {!is_professional ? (
               <>
@@ -351,7 +351,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                     Portfolio
                   </a>
                 </li>
-                <li ref={mobileMediaDropdownRef} className={`mobile-media-dropdown ${mobileMediaDropdownOpen ? "open" : ""}`}>
+                <li ref={mobileMediaDropdownRef} className={`mobile-media-dropdown ${mobileMediaDropdownOpen ? "is-open" : ""}`}>
                   <button type="button" className="mobile-media-toggle" tabIndex={0} onClick={toggleMobileMediaDropdown}>
                     <ion-icon name="folder-outline" />
                     Media

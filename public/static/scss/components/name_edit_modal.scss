@@ -119,7 +119,7 @@
 .name-edit-modal__section--danger .name-edit-modal__btn {
     margin-bottom: 8px;
     width: 100%;
-    text-align: left;
+    text-align: center;
 }
 
 .name-edit-modal__body input {
@@ -301,6 +301,34 @@
     border-color: #2962ff;
 }
 
+.avatar-presets__item.is-loading {
+    position: relative;
+    pointer-events: none;
+}
+
+.avatar-presets__item.is-loading img {
+    opacity: 0.3;
+}
+
+.avatar-presets__item.is-loading:disabled {
+    opacity: 1;
+}
+
+.avatar-presets__item.is-loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    border-top-color: #2962ff;
+    border-radius: 50%;
+    animation: name-edit-modal-spin 0.7s linear infinite;
+    pointer-events: none;
+}
+
 .avatar-presets__item img {
     display: block;
     width: 100%;
@@ -338,18 +366,15 @@
 }
 
 .name-edit-modal__btn.is-loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     pointer-events: none;
     opacity: 0.75;
 }
 
-.name-edit-modal__btn--save.is-loading {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-}
-
-.name-edit-modal__btn--save.is-loading::after {
+.name-edit-modal__btn.is-loading::after {
     content: "";
     display: inline-block;
     width: 14px;

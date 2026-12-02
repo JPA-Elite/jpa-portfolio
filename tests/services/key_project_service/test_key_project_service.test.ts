@@ -81,6 +81,31 @@ describe("KeyProjectService", () => {
     expect(await service.seed_default_projects_if_empty()).toBe(0);
   });
 
+  it("falls back to bundled images when cloudinary is unavailable", async () => {
+    repo.count_key_projects.mockResolvedValueOnce(0);
+    repo.add_many_key_projects.mockResolvedValue([]);
+    state.upload_file_to_cloudinary.mockReset();
+    state.upload_file_to_cloudinary.mockResolvedValue(null);
+
+    await service.seed_default_projects_if_empty();
+
+    const seeded = repo.add_many_key_projects.mock.calls[0][0] as KeyProject[];
+    expect(seeded[0].image_url).toBe("/static/images/jaom.webp");
+    expect(seeded[1].image_url).toBe("/static/images/no-project.webp");
+  });
+
+  it("uses cloudinary urls when uploads succeed", async () => {
+    repo.count_key_projects.mockResolvedValueOnce(0);
+    repo.add_many_key_projects.mockResolvedValue([]);
+    state.upload_file_to_cloudinary.mockReset();
+    state.upload_file_to_cloudinary.mockResolvedValue("https://res.cloudinary.com/demo/jaom.webp");
+
+    await service.seed_default_projects_if_empty();
+
+    const seeded = repo.add_many_key_projects.mock.calls[0][0] as KeyProject[];
+    expect(seeded[0].image_url).toBe("https://res.cloudinary.com/demo/jaom.webp");
+  });
+
   it("deletes a project and cleans cloudinary assets", async () => {
     repo.get_key_project_by_id.mockResolvedValue({
       _id: "p1",

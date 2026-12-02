@@ -203,15 +203,18 @@ export class KeyProjectService {
       if (local_image_name) {
         const local_path = path.resolve(process.cwd(), "public", "static", "images", local_image_name);
         if (fs.existsSync(local_path)) {
+          image_url = `/static/images/${local_image_name}`;
           try {
             const url = await upload_file_to_cloudinary(fs.readFileSync(local_path), {
               resource_type: CloudinaryResourceType.IMAGE,
               folder: CloudinaryFolders.KEY_PROJECTS,
               filename: local_image_name,
             });
-            image_url = url ?? image_url;
+            if (url) {
+              image_url = url;
+            }
           } catch {
-            image_url = `/static/images/${local_image_name}`;
+            void 0;
           }
         }
       }

@@ -1,7 +1,7 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { get_admin_context } from "@/lib/admin-context";
+import { ADMIN_LOGIN_PATH, MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
 import { SessionStore } from "@/security/session";
 import { AdminConfirmDeleteModal } from "@/components/admin/AdminConfirmDeleteModal";
 import { AdminImagePreviewModal } from "@/components/admin/AdminImagePreviewModal";
@@ -11,9 +11,6 @@ import { AdminVideoPreviewModal } from "@/components/admin/AdminVideoPreviewModa
 import { Clickable } from "@/components/site/Clickable";
 import { ToastHost } from "@/components/site/ToastHost";
 
-const FACE_VERIFIED_SESSION_KEY = "face_verified";
-const FACE_PATH = "/admin/face-recognition";
-
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const session = await SessionStore.load();
   const user_id = session.get("user_id");
@@ -22,9 +19,8 @@ export default async function AdminPanelLayout({ children }: { children: React.R
     redirect("/admin/login-required");
   }
 
-  const pathname = (await headers()).get("x-pathname") ?? "";
-  if (!session.get(FACE_VERIFIED_SESSION_KEY) && pathname !== FACE_PATH) {
-    redirect(FACE_PATH);
+  if (!session.get(MFA_VERIFIED_SESSION_KEY)) {
+    redirect(ADMIN_LOGIN_PATH);
   }
 
   const admin = await get_admin_context();

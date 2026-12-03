@@ -2,7 +2,7 @@ import { encode_session, SESSION_COOKIE } from "../../../src/security/session";
 
 export const PLAYWRIGHT_SESSION_SECRET = process.env.PLAYWRIGHT_SESSION_SECRET ?? "playwright-test-secret";
 export const ROLE_ADMIN = "admin";
-export const FACE_VERIFIED_SESSION_KEY = "face_verified";
+export const MFA_VERIFIED_SESSION_KEY = "mfa_verified";
 
 export type AdminSessionData = Record<string, unknown>;
 
@@ -10,7 +10,7 @@ export const admin_session_data = (overrides: AdminSessionData = {}): AdminSessi
   return {
     user_id: "playwright-admin",
     role: ROLE_ADMIN,
-    face_verified: true,
+    mfa_verified: true,
     ...overrides,
   };
 };

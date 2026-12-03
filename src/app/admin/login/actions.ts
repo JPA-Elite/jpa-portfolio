@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { CAPTCHA_VERIFICATION_ERROR } from "@/constants/messages";
 import { auth_service } from "@/Controllers/api/services";
+import { MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
 import { AdminLoginSecurity } from "@/security/admin_login";
 import { get_request_ip } from "@/security/ddos_guard";
 import { set_flash } from "@/security/flash";
@@ -111,7 +112,7 @@ export async function loginAction(formData: FormData): Promise<void> {
   session.set("role", user.role ?? ROLE_ADMIN);
   session.set("profile_image", user.profile_image ?? null);
   session.set("_admin_otp_pending", true);
-  session.delete("face_verified");
+  session.delete(MFA_VERIFIED_SESSION_KEY);
   if (remember) {
     session.set("_remember_me", true);
   }

@@ -36,7 +36,7 @@ vi.mock("@/Services/OtpService", () => ({
   OtpService: vi.fn(() => state.service),
 }));
 
-import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
+import { MFA_VERIFIED_SESSION_KEY } from "@/security/middleware";
 import {
   admin_otp_email_get_route,
   admin_otp_email_save_route,
@@ -143,7 +143,7 @@ describe("admin_otp_verify_route", () => {
     );
 
     expect(state.service.verify_otp).toHaveBeenCalledWith("user-1", "123456");
-    expect(state.set_calls).toEqual([[FACE_VERIFIED_SESSION_KEY, true]]);
+    expect(state.set_calls).toEqual([[MFA_VERIFIED_SESSION_KEY, true]]);
     expect(state.pop_calls).toEqual(["_admin_otp_pending"]);
     expect(state.save).toHaveBeenCalled();
     expect(await payload(response)).toEqual({ ok: true, message: "OTP verified" });
@@ -193,7 +193,7 @@ describe("admin_otp_verify_route", () => {
 
 describe("admin_otp_reset_route", () => {
   beforeEach(() => {
-    state.values = { user_id: "user-1", _admin_otp_pending: true, face_verified: true };
+    state.values = { user_id: "user-1", _admin_otp_pending: true, mfa_verified: true };
     state.pop_calls = [];
     state.save.mockClear();
   });
@@ -201,7 +201,7 @@ describe("admin_otp_reset_route", () => {
   it("clears both gate flags and flashes a notice", async () => {
     const response = await admin_otp_reset_route(json_request("/admin/api/otp/reset"));
 
-    expect(state.pop_calls).toEqual([FACE_VERIFIED_SESSION_KEY, "_admin_otp_pending"]);
+    expect(state.pop_calls).toEqual([MFA_VERIFIED_SESSION_KEY, "_admin_otp_pending"]);
     expect(state.save).toHaveBeenCalled();
     expect(await payload(response)).toEqual({ ok: true, message: "OTP verification gate cleared" });
     expect(response.headers.get("set-cookie") ?? "").toContain("portfolio_flash");

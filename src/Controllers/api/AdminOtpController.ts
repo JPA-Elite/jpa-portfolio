@@ -6,7 +6,7 @@ import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { OtpService } from "@/Services/OtpService";
 import { SessionStore } from "@/security/session";
 import { append_flash } from "@/security/flash";
-import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
+import { MFA_VERIFIED_SESSION_KEY } from "@/security/middleware";
 import { WELCOME_ADMIN_MSG } from "@/constants/messages";
 
 export async function admin_otp_send_route(request: Request): Promise<Response> {
@@ -80,7 +80,7 @@ export async function admin_otp_verify_route(request: Request): Promise<Response
       });
     }
 
-    session.set(FACE_VERIFIED_SESSION_KEY, true);
+    session.set(MFA_VERIFIED_SESSION_KEY, true);
     session.pop("_admin_otp_pending", null);
     await session.save();
 
@@ -102,7 +102,7 @@ export async function admin_otp_reset_route(request: Request): Promise<Response>
 
   try {
     const session = await SessionStore.load();
-    session.pop(FACE_VERIFIED_SESSION_KEY, null);
+    session.pop(MFA_VERIFIED_SESSION_KEY, null);
     session.pop("_admin_otp_pending", null);
     await session.save();
 

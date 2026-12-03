@@ -159,14 +159,14 @@ test.describe("Admin login", () => {
     expect(await response.json()).toEqual({ ok: false, message: "Not authenticated" });
   });
 
-  test("returns 403 JSON from admin APIs before face verification", async ({ page }) => {
+  test("returns 403 JSON from admin APIs before MFA verification", async ({ page }) => {
     const base =
       process.env.PLAYWRIGHT_BASE_URL ??
       `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
     await page.context().addCookies([
       {
         name: admin_cookie_name,
-        value: await signed_session_cookie(admin_session_data({ face_verified: false })),
+        value: await signed_session_cookie(admin_session_data({ mfa_verified: false })),
         url: base,
       },
     ]);
@@ -176,15 +176,26 @@ test.describe("Admin login", () => {
     expect(response.status()).toBe(403);
     expect(await response.json()).toMatchObject({
       ok: false,
-      reason: "face_verification_required",
+      reason: "mfa_verification_required",
     });
   });
 
-  test("sends password-authenticated admins to the face gate", async ({ page }) => {
-    await open_admin_page(page, "/admin/dashboard", { face_verified: false });
+  test("sends password-authenticated admins back to the login page", async ({ page }) => {
+    const base =
+      process.env.PLAYWRIGHT_BASE_URL ??
+      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    await page.context().addCookies([
+      {
+        name: admin_cookie_name,
+        value: await signed_session_cookie(admin_session_data({ mfa_verified: false })),
+        url: base,
+      },
+    ]);
 
-    await expect(page).toHaveURL(/\/admin\/face-recognition$/);
-    await expect(page.locator(".app-content-header h3")).toHaveText("Face Recognition");
+    await page.goto("/admin/dashboard", { waitUntil: "domcontentloaded" });
+
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page.getByPlaceholder("Username")).toBeVisible();
   });
 
   test("rejects a forged session token", async ({ page }) => {

@@ -6,7 +6,7 @@ import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { auth_service } from "@/Controllers/api/services";
 import { SessionStore } from "@/security/session";
 import { append_flash } from "@/security/flash";
-import { FACE_VERIFIED_SESSION_KEY } from "@/security/middleware";
+import { MFA_VERIFIED_SESSION_KEY } from "@/security/middleware";
 import { FACE_THRESHOLD_L1, face_backend } from "@/utils/faceRecognition";
 
 function _utc_now_iso(): string {
@@ -152,7 +152,7 @@ export async function admin_face_verify_route(request: Request): Promise<Respons
 
     await auth_service().mark_face_verified(String(user_id), _utc_now_iso(), dist);
 
-    session.set(FACE_VERIFIED_SESSION_KEY, true);
+    session.set(MFA_VERIFIED_SESSION_KEY, true);
     session.pop("_admin_otp_pending", null);
     await session.save();
 

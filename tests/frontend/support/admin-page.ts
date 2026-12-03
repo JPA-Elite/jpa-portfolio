@@ -23,7 +23,7 @@ export const MOCK_VIDEO_FILE = {
 export const open_admin_page = async (
   page: Page,
   path: string,
-  options: { face_verified?: boolean } = {},
+  options: { mfa_verified?: boolean } = {},
 ): Promise<void> => {
   const base =
     process.env.PLAYWRIGHT_BASE_URL ??
@@ -32,7 +32,7 @@ export const open_admin_page = async (
     {
       name: admin_cookie_name,
       value: await signed_session_cookie(
-        admin_session_data({ face_verified: options.face_verified ?? true }),
+        admin_session_data({ mfa_verified: options.mfa_verified ?? true }),
       ),
       url: base,
     },

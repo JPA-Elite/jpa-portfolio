@@ -7,14 +7,13 @@ import { FlashToasts } from "@/components/admin/FlashToasts";
 import { OtpVerifyModal } from "@/components/admin/OtpVerifyModal";
 import { ToastHost } from "@/components/site/ToastHost";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
 import { read_flashes } from "@/security/flash";
 import { SessionStore } from "@/security/session";
 import { record_page_visit } from "@/lib/visit-tracking";
 import { loginAction } from "./actions";
 
 export const dynamic = "force-dynamic";
-
-const FACE_VERIFIED_SESSION_KEY = "face_verified";
 
 function otp_length(): number {
   const parsed = Number.parseInt(process.env.ADMIN_OTP_LENGTH ?? "6", 10);
@@ -32,7 +31,7 @@ export default async function AdminLoginPage({
   const user_id = session.get("user_id");
   const is_admin = Boolean(user_id) && session.get("role") === ROLE_ADMIN;
 
-  if (is_admin && session.get(FACE_VERIFIED_SESSION_KEY)) {
+  if (is_admin && session.get(MFA_VERIFIED_SESSION_KEY)) {
     redirect("/admin/dashboard");
   }
 

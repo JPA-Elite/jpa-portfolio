@@ -1,27 +1,25 @@
 import { NextResponse } from "next/server";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import {
-  FACE_VERIFICATION_REQUIRED_ERROR,
   LOGIN_ACCESS_ERROR,
+  MFA_VERIFICATION_REQUIRED_ERROR,
   NOT_AUTHENTICATED_ERROR,
   PERMISSION_ACCESS_PAGE_ERROR,
 } from "@/constants/messages";
 import { HTTPStatus } from "@/core/configurations";
 import { ok_error_response } from "@/core/responses";
 import {
-  ADMIN_FACE_PATH,
   ADMIN_LOGIN_PATH,
-  ALLOWED_BEFORE_FACE_VERIFIED_PATHS,
-  FACE_VERIFIED_SESSION_KEY,
+  ALLOWED_BEFORE_MFA_PATHS,
+  MFA_VERIFIED_SESSION_KEY,
 } from "@/security/admin_access";
 import { SessionStore } from "@/security/session";
 import { append_flash } from "@/security/flash";
 
 export {
-  ADMIN_FACE_PATH,
   ADMIN_LOGIN_PATH,
-  ALLOWED_BEFORE_FACE_VERIFIED_PATHS,
-  FACE_VERIFIED_SESSION_KEY,
+  ALLOWED_BEFORE_MFA_PATHS,
+  MFA_VERIFIED_SESSION_KEY,
 };
 
 export type AdminHandler = (
@@ -58,20 +56,19 @@ export async function admin_login_required(
   }
 
   const request_path = url.pathname;
-  const needs_face = !session.get(FACE_VERIFIED_SESSION_KEY);
+  const needs_mfa = !session.get(MFA_VERIFIED_SESSION_KEY);
   const exempt =
-    request_path === ADMIN_FACE_PATH ||
     request_path === ADMIN_LOGIN_PATH ||
-    ALLOWED_BEFORE_FACE_VERIFIED_PATHS.has(request_path);
+    ALLOWED_BEFORE_MFA_PATHS.has(request_path);
 
-  if (needs_face && !exempt) {
+  if (needs_mfa && !exempt) {
     if (is_api) {
-      return ok_error_response(FACE_VERIFICATION_REQUIRED_ERROR, HTTPStatus.FORBIDDEN, {
-        reason: "face_verification_required",
+      return ok_error_response(MFA_VERIFICATION_REQUIRED_ERROR, HTTPStatus.FORBIDDEN, {
+        reason: "mfa_verification_required",
       });
     }
     await session.save();
-    return NextResponse.redirect(new URL(ADMIN_FACE_PATH, url.origin));
+    return NextResponse.redirect(new URL(ADMIN_LOGIN_PATH, url.origin));
   }
 
   return handler(request, session);
@@ -81,6 +78,6 @@ export function is_admin_authenticated(session: SessionStore): boolean {
   return Boolean(session.get("user_id")) && session.get("role") === ROLE_ADMIN;
 }
 
-export function is_face_verified(session: SessionStore): boolean {
-  return Boolean(session.get(FACE_VERIFIED_SESSION_KEY));
+export function is_mfa_verified(session: SessionStore): boolean {
+  return Boolean(session.get(MFA_VERIFIED_SESSION_KEY));
 }

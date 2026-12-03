@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import {
-  FACE_VERIFICATION_REQUIRED_ERROR,
+  MFA_VERIFICATION_REQUIRED_ERROR,
   NOT_AUTHENTICATED_ERROR,
 } from "@/constants/messages";
 import { HTTPStatus } from "@/core/configurations";
 import {
-  ADMIN_FACE_PATH,
+  ADMIN_LOGIN_PATH,
   ADMIN_LOGIN_REQUIRED_PATH,
-  FACE_VERIFIED_SESSION_KEY,
+  MFA_VERIFIED_SESSION_KEY,
   is_admin_path,
   is_public_admin_path,
 } from "@/security/admin_access";
@@ -40,14 +40,14 @@ async function admin_guard_response(request: NextRequest): Promise<NextResponse 
     return NextResponse.redirect(new URL(ADMIN_LOGIN_REQUIRED_PATH, url.origin));
   }
 
-  if (!session[FACE_VERIFIED_SESSION_KEY]) {
+  if (!session[MFA_VERIFIED_SESSION_KEY]) {
     if (is_api) {
       return NextResponse.json(
-        { ok: false, message: FACE_VERIFICATION_REQUIRED_ERROR, reason: "face_verification_required" },
+        { ok: false, message: MFA_VERIFICATION_REQUIRED_ERROR, reason: "mfa_verification_required" },
         { status: HTTPStatus.FORBIDDEN },
       );
     }
-    return NextResponse.redirect(new URL(ADMIN_FACE_PATH, url.origin));
+    return NextResponse.redirect(new URL(ADMIN_LOGIN_PATH, url.origin));
   }
 
   return null;

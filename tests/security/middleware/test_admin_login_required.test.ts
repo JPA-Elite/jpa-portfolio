@@ -17,17 +17,16 @@ vi.mock("@/security/session", () => ({
 }));
 
 import {
-  FACE_VERIFICATION_REQUIRED_ERROR,
   LOGIN_ACCESS_ERROR,
+  MFA_VERIFICATION_REQUIRED_ERROR,
   NOT_AUTHENTICATED_ERROR,
   PERMISSION_ACCESS_PAGE_ERROR,
 } from "@/constants/messages";
 import {
-  ADMIN_FACE_PATH,
   ADMIN_LOGIN_PATH,
   admin_login_required,
   is_admin_authenticated,
-  is_face_verified,
+  is_mfa_verified,
 } from "@/security/middleware";
 import { FLASH_COOKIE } from "@/security/flash";
 
@@ -102,7 +101,7 @@ describe("admin_login_required", () => {
     });
   });
 
-  it("returns 403 JSON for admin API calls before face verification", async () => {
+  it("returns 403 JSON for admin API calls before MFA verification", async () => {
     state.session.values = { user_id: "admin-1", role: "admin" };
 
     const response = await admin_login_required(
@@ -113,31 +112,30 @@ describe("admin_login_required", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({
       ok: false,
-      message: FACE_VERIFICATION_REQUIRED_ERROR,
-      reason: "face_verification_required",
+      message: MFA_VERIFICATION_REQUIRED_ERROR,
+      reason: "mfa_verification_required",
     });
     expect(state.session.save).not.toHaveBeenCalled();
   });
 
-  it("sends unverified admins to the face recognition gate", async () => {
+  it("sends unverified admins back to the login page", async () => {
     state.session.values = { user_id: "admin-1", role: "admin" };
     const request = new Request("http://localhost/admin/dashboard");
 
     const response = await admin_login_required(request, async () => new Response("ok"));
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(`http://localhost${ADMIN_FACE_PATH}`);
+    expect(response.headers.get("location")).toBe(`http://localhost${ADMIN_LOGIN_PATH}`);
     expect(state.session.save).toHaveBeenCalled();
   });
 
-  it("allows the OTP endpoints before face verification", async () => {
+  it("allows the OTP endpoints before MFA verification", async () => {
     state.session.values = { user_id: "admin-1", role: "admin" };
     const paths = [
       "/admin/api/otp/send",
       "/admin/api/otp/verify",
       "/admin/api/otp/reset",
       "/admin/api/otp/email",
-      "/admin/api/face/register",
     ];
 
     for (const path of paths) {
@@ -150,7 +148,7 @@ describe("admin_login_required", () => {
   });
 
   it("runs the handler for verified admins", async () => {
-    state.session.values = { user_id: "admin-1", role: "admin", face_verified: true };
+    state.session.values = { user_id: "admin-1", role: "admin", mfa_verified: true };
     const handler = vi.fn(async () => new Response("dashboard"));
 
     const response = await admin_login_required(
@@ -176,11 +174,11 @@ describe("session helpers", () => {
     expect(is_admin_authenticated(state.session as never)).toBe(false);
   });
 
-  it("detects face verification", () => {
-    state.session.values = { face_verified: true };
-    expect(is_face_verified(state.session as never)).toBe(true);
+  it("detects MFA verification", () => {
+    state.session.values = { mfa_verified: true };
+    expect(is_mfa_verified(state.session as never)).toBe(true);
 
     state.session.values = {};
-    expect(is_face_verified(state.session as never)).toBe(false);
+    expect(is_mfa_verified(state.session as never)).toBe(false);
   });
 });

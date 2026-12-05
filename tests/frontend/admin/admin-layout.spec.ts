@@ -112,9 +112,11 @@ test.describe("Admin layout", () => {
 
     await userMenu.getByRole("link", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);
-    await expect(
-      page.locator(".toast-item.toast-success .toast-message"),
-    ).toContainText("You have been logged out successfully.");
+    const toasts = page.locator(".toast-item.toast-success");
+    await expect(toasts).toHaveCount(1);
+    await expect(toasts.locator(".toast-message")).toContainText(
+      "You have been logged out successfully.",
+    );
     await expect(page.locator('input[name="username"]')).toBeVisible();
   });
 

@@ -14,6 +14,7 @@ export default async function NotFound() {
       page_key="basic"
       pathname="/404"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
     >

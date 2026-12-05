@@ -12,6 +12,7 @@ export default async function DonationPage() {
       page_key="donation"
       pathname="/donation"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
     >

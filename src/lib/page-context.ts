@@ -1,12 +1,18 @@
 import { cookies, headers } from "next/headers";
 import { gettext } from "@/core/getText";
 import { locale_from_values } from "@/core/locale";
-import { current_site, get_domain_config, type SiteKind } from "@/site/domains";
+import {
+  current_site,
+  get_domain_config,
+  type DomainConfig,
+  type SiteKind,
+} from "@/site/domains";
 import { page_seo_context, type PageSeo } from "@/site/seo";
 
 export type PageContext = {
   locale: string;
   site: SiteKind;
+  domains: DomainConfig;
   t: (msgid: string) => string;
   seo: PageSeo;
   pathname: string;
@@ -28,12 +34,13 @@ export async function get_page_context(
     header_store.get("accept-language"),
   );
   const site = current_site(host);
+  const domains = get_domain_config();
   const seo = page_seo_context(endpoint, site, overrides ?? null, {
     path: pathname,
     host,
     protocol,
-    domain_config: get_domain_config(),
+    domain_config: domains,
   });
   const t = (msgid: string) => gettext(msgid, locale);
-  return { locale, site, t, seo, pathname, host, protocol };
+  return { locale, site, domains, t, seo, pathname, host, protocol };
 }

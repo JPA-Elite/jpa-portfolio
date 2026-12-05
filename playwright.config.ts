@@ -34,6 +34,9 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP *.jpastack.local 127.0.0.1"],
+    },
     trace: "off",
     screenshot: "off",
     video: "off",

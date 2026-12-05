@@ -15,6 +15,7 @@ export default async function ConcernPage() {
       page_key="concern"
       pathname="/concern"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
     >

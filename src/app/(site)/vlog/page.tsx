@@ -76,6 +76,7 @@ export default async function VlogPage({
       page_key="vlog"
       pathname="/vlog"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
       extra_globals={{

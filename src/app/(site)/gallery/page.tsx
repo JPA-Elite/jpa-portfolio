@@ -81,6 +81,7 @@ export default async function GalleryPage({
       page_key="gallery"
       pathname="/gallery"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
       extra_globals={{

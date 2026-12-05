@@ -153,6 +153,7 @@ export default async function AppDetailsPage({
       page_key="app_details"
       pathname={`/apps/${slug}`}
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={seo.seo}
     >

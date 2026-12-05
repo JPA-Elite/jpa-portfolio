@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
-import { get_domain_config } from "@/site/domains";
+import type { DomainConfig } from "@/site/domains";
 import type { PageSeo } from "@/site/seo";
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { createTranslator } from "@/core/getText";
@@ -98,6 +98,7 @@ export function SitePage({
   page_key,
   pathname,
   site,
+  domains,
   locale,
   seo,
   children,
@@ -107,13 +108,13 @@ export function SitePage({
   page_key: string;
   pathname: string;
   site: string;
+  domains: DomainConfig;
   locale: string;
   seo: PageSeo;
   children: React.ReactNode;
   extra_globals?: Record<string, unknown>;
   inline?: string;
 }) {
-  const domains = get_domain_config();
   const background = seasonal_background(new Date());
   const is_professional = site === "professional";
   const t = createTranslator(locale);

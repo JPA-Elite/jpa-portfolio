@@ -312,6 +312,7 @@ export default async function ProfilePage() {
       page_key="portfolio"
       pathname="/portfolio"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
       extra_globals={{

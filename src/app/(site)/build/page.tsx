@@ -57,6 +57,7 @@ export default async function BuildPage() {
       page_key="build"
       pathname="/build"
       site={ctx.site}
+      domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
       extra_globals={{ hcaptchaEnabled: hcaptcha_enabled }}

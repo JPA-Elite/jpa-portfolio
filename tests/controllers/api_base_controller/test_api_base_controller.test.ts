@@ -103,12 +103,14 @@ describe("delete_page_system_info_route", () => {
 describe("profile_config_route", () => {
   beforeEach(reset);
 
-  it("returns the QA data without caching", async () => {
+  it("returns the QA data with a short private cache", async () => {
     state.chat_service.get_qa_data.mockResolvedValue([{ question: "Hi", answer: "Hello" }]);
 
     const response = await profile_config_route();
 
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe(
+      "private, max-age=300, stale-while-revalidate=60",
+    );
     expect(await payload(response)).toEqual({
       qaData: [{ question: "Hi", answer: "Hello" }],
     });

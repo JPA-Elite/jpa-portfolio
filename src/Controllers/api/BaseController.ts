@@ -63,7 +63,7 @@ export async function profile_config_route(): Promise<Response> {
   const qa_data = await service.get_qa_data();
 
   const response = json_response({ qaData: qa_data });
-  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Cache-Control", "private, max-age=300, stale-while-revalidate=60");
   return response;
 }
 
@@ -97,19 +97,48 @@ export async function chat_stream_route(
   const data = validated_data(result);
   const service = chat_service(site, base_url);
 
+  const abort = new AbortController();
+  const on_abort = (): void => {
+    abort.abort();
+  };
+  request.signal.addEventListener("abort", on_abort);
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       controller.enqueue(encoder.encode(_sse_event({ type: "start" })));
       try {
-        for await (const event of service.resolve_stream(data.message, null, data.session_id || null)) {
+        for await (const event of service.resolve_stream(
+          data.message,
+          null,
+          data.session_id || null,
+          abort.signal,
+        )) {
+          if (abort.signal.aborted) {
+            break;
+          }
           controller.enqueue(encoder.encode(_sse_event(event)));
         }
       } catch {
-        controller.enqueue(encoder.encode(_sse_event({ type: "error" })));
+        if (!abort.signal.aborted) {
+          try {
+            controller.enqueue(encoder.encode(_sse_event({ type: "error" })));
+          } catch {
+            void 0;
+          }
+        }
+      } finally {
+        request.signal.removeEventListener("abort", on_abort);
       }
-      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-      controller.close();
+      try {
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+      } catch {
+        void 0;
+      }
+    },
+    cancel() {
+      abort.abort();
     },
   });
 

@@ -1,21 +1,21 @@
 import { HTTPStatus } from "@/core/configurations";
 
-export const GEMINI_DEFAULT_MODEL = "gemini-3.7-flash";
+export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_UNRELATED_MARKER = "UNRELATED";
 export const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export const GEMINI_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
   "gemini-3.5-flash",
-  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
 ];
 
 export const GEMINI_EXHAUSTED_TTL_SECONDS = 3600;
-export const GEMINI_DEFAULT_TIMEOUT_SECONDS = 10;
-export const GEMINI_TOTAL_BUDGET_SECONDS = 18;
-export const GEMINI_MAX_OUTPUT_TOKENS = 600;
+export const GEMINI_DEFAULT_TIMEOUT_SECONDS = 6;
+export const GEMINI_TOTAL_BUDGET_SECONDS = 12;
+export const GEMINI_MAX_OUTPUT_TOKENS = 220;
 
 function envInt(name: string, defaultValue: number): number {
   const raw = process.env[name];
@@ -105,6 +105,7 @@ export class GeminiService {
     question: string,
     context: string,
     history: ChatTurn[] | null = null,
+    signal: AbortSignal | null = null,
   ): Promise<string | null> {
     if (!this.is_available()) {
       return null;
@@ -114,7 +115,7 @@ export class GeminiService {
     }
 
     const prompt = this._build_prompt(context, question, history);
-    const text = await this._generate(prompt);
+    const text = await this._generate(prompt, signal);
     if (!text) {
       return null;
     }
@@ -133,6 +134,7 @@ export class GeminiService {
     question: string,
     context: string,
     history: ChatTurn[] | null = null,
+    signal: AbortSignal | null = null,
   ): AsyncGenerator<string> {
     if (!this.is_available()) {
       return;
@@ -144,7 +146,7 @@ export class GeminiService {
     const prompt = this._build_prompt(context, question, history);
     let pending: string | null = "";
 
-    for await (const text of this._generate_stream(prompt)) {
+    for await (const text of this._generate_stream(prompt, signal)) {
       if (!text) {
         continue;
       }
@@ -347,12 +349,18 @@ export class GeminiService {
     }
   }
 
-  async *_generate_stream(prompt: string): AsyncGenerator<string> {
+  _request_signal(signal: AbortSignal | null = null): AbortSignal {
+    const timeout = AbortSignal.timeout(this.timeout * 1000);
+    return signal ? AbortSignal.any([timeout, signal]) : timeout;
+  }
+
+  async *_generate_stream(prompt: string, signal: AbortSignal | null = null): AsyncGenerator<string> {
     const payload = {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.4,
         maxOutputTokens: this.max_output_tokens,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
@@ -377,9 +385,12 @@ export class GeminiService {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(this.timeout * 1000),
+            signal: this._request_signal(signal),
           });
         } catch {
+          if (signal?.aborted) {
+            return;
+          }
           continue;
         }
 
@@ -419,12 +430,13 @@ export class GeminiService {
     }
   }
 
-  async _generate(prompt: string): Promise<string | null> {
+  async _generate(prompt: string, signal: AbortSignal | null = null): Promise<string | null> {
     const payload = {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: 0.4,
         maxOutputTokens: this.max_output_tokens,
+        thinkingConfig: { thinkingBudget: 0 },
       },
     };
 
@@ -449,9 +461,12 @@ export class GeminiService {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(this.timeout * 1000),
+            signal: this._request_signal(signal),
           });
         } catch {
+          if (signal?.aborted) {
+            return null;
+          }
           continue;
         }
 

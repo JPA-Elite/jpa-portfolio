@@ -57,6 +57,7 @@ describe("resolve_scripts", () => {
     "js/spinners/loading_spinner.js": "js/spinners/loading_spinner.11111111.js",
     "js/spinners/triple_loading.js": "js/spinners/triple_loading.11111111.js",
     "js/utils.js": "js/utils.11111111.js",
+    "js/components/chatbox.js": "js/components/chatbox.11111111.js",
     "js/components/toast.js": "js/components/toast.11111111.js",
     "js/pages/base.js": "js/pages/base.11111111.js",
     "js/pages/admin/image-preview-modal.js": "js/pages/admin/image-preview-modal.11111111.js",

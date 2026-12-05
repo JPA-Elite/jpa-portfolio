@@ -103,6 +103,8 @@ describe("GeminiService", () => {
     const body = JSON.parse((fetch_mock.mock.calls[0][1] as RequestInit).body as string);
     expect(body.contents[0].parts[0].text).toContain("Question");
     expect(body.contents[0].parts[0].text).toContain("Context");
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+    expect(body.generationConfig.maxOutputTokens).toBe(220);
   });
 
   it("rejects unrelated answers", async () => {

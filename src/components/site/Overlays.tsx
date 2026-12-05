@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { PROFILE_IMAGE } from "@/core/configurations";
 import { DEFAULT_AVATAR_URL, PRESET_AVATARS } from "@/constants/avatars";
 import { Clickable } from "@/components/site/Clickable";
 
@@ -22,10 +21,6 @@ declare global {
     openProjectSlidesModal?: (slides: unknown[], startIndex?: number, meta?: unknown) => void;
     moveImageModalSlide?: (direction?: number) => void;
     moveSlide?: (direction?: number) => void;
-    toggleChatbox?: () => void;
-    toggleChatMute?: () => void;
-    toggleChatMaximize?: () => void;
-    toggleChatOptions?: () => void;
   }
 }
 
@@ -1481,18 +1476,6 @@ export function ConfirmModal() {
       setLoading(false);
       handlerRef.current = null;
     };
-    window.toggleChatbox = () => {
-      const chatbox = document.getElementById("chatboxModal");
-      if (chatbox) {
-        chatbox.style.display = chatbox.style.display === "none" ? "block" : "none";
-      }
-    };
-    window.toggleChatMute = () => {
-    };
-    window.toggleChatMaximize = () => {
-    };
-    window.toggleChatOptions = () => {
-    };
   }, []);
 
   useEffect(() => {
@@ -1573,194 +1556,3 @@ export function ConfirmModal() {
   );
 }
 
-export function Chatbox({ t }: { t: Translate }) {
-  const modalRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const messagesRef = useRef<HTMLDivElement>(null);
-  const optionsPanelRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLDivElement>(null);
-  const emojiPickerRef = useRef<HTMLDivElement>(null);
-  const clearChatRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (modalRef.current) {
-      // Initialize chatbox modal
-    }
-  }, []);
-
-  return (
-    <div className="chatbox-container">
-      <Clickable as="div" className="chatbox-icon" onAction={(e) => { e.preventDefault(); (window as any).toggleChatbox?.(); }}>
-        <button
-          type="button"
-          className="chatbox-launch-btn"
-          aria-label={t("chat_icon_alt")}
-        >
-          <ion-icon
-            className="chatbox-launch-icon"
-            name="chatbubbles-outline"
-            aria-hidden="true"
-          />
-        </button>
-      </Clickable>
-      <div ref={modalRef} id="chatboxModal" className="chatbox-modal">
-        <TripleLoading />
-        <div ref={headerRef} className="chatbox-header">
-          <div className="chatbox-header-meta">
-            <span className="chatbox-avatar" aria-hidden="true">
-              <img
-                src={PROFILE_IMAGE}
-                alt=""
-                className="chatbox-avatar__img"
-                loading="lazy"
-                decoding="async"
-              />
-            </span>
-            <div className="chatbox-header-text">
-              <span className="chatbox-title">{t("chat_title")}</span>
-              <span className="chatbox-status">
-                <span className="chatbox-status-dot" aria-hidden="true" />
-                {t("chat_status_online")}
-              </span>
-            </div>
-          </div>
-          <div className="chatbox-header-actions">
-            <Clickable
-              className="chatbox-mute-toggle"
-              id="chatMuteToggle"
-              type="button"
-              onAction={(e) => { e.preventDefault(); (window as any).toggleChatMute?.(); }}
-              aria-label={t("chat_mute_aria")}
-              aria-pressed="false"
-            >
-              <ion-icon name="volume-high-outline" />
-            </Clickable>
-            <Clickable
-              className="chatbox-maximize-toggle"
-              id="chatMaximizeToggle"
-              type="button"
-              onAction={(e) => { e.preventDefault(); (window as any).toggleChatMaximize?.(); }}
-              aria-label={t("chat_maximize_aria")}
-              aria-pressed="false"
-            >
-              <ion-icon name="expand-outline" />
-            </Clickable>
-            <Clickable
-              className="chatbox-close"
-              type="button"
-              onAction={(e) => { e.preventDefault(); (window as any).toggleChatbox?.(); }}
-              aria-label={t("chat_close_aria")}
-            >
-              ×
-            </Clickable>
-          </div>
-        </div>
-        <div ref={bodyRef} className="chatbox-body">
-          <div className="chatbox-help-card">
-            <p className="chatbox-help">{t("chat_help_message")}</p>
-          </div>
-          <div id="chatMessages" className="chat-messages" />
-          <div id="chatOptionsPanel" className="chat-options-panel">
-            <Clickable
-              id="chatOptionsToggle"
-              className="chat-options-toggle"
-              type="button"
-              code="toggleChatOptions()"
-              aria-controls="chatOptions"
-              aria-expanded="true"
-            >
-              <span className="chat-options-toggle__label">{t("chat_quick_questions")}</span>
-              <span id="chatOptionsCount" className="chat-options-toggle__count">
-                0
-              </span>
-              <ion-icon className="chat-options-toggle__icon" name="chevron-down-outline" />
-            </Clickable>
-            <div className="chat-options grid" id="chatOptions" />
-          </div>
-        </div>
-        <div className="chatbox-footer">
-          <div className="chatbox-composer">
-            <div className="chatbox-composer-input">
-              <Clickable
-                as="input"
-                id="chatInput"
-                className="chatbox-input"
-                type="text"
-                placeholder={t("chat_input_placeholder")}
-                event="keydown"
-                code="handleChatInputKeydown(event)"
-                autoComplete="off"
-              />
-              <button
-                type="button"
-                className="chatbox-mic-btn"
-                id="chatMicToggle"
-                aria-label={t("chat_mic_aria")}
-                aria-pressed="false"
-              >
-                <ion-icon name="mic-outline" />
-              </button>
-              <button
-                type="button"
-                className="chatbox-emoji-btn"
-                id="chatEmojiToggle"
-                aria-label={t("Modal_Insert_Emoji")}
-                aria-expanded="false"
-              >
-                <ion-icon name="happy-outline" />
-              </button>
-              <div className="chatbox-emoji-picker" id="chatEmojiPicker" hidden>
-                {["😀", "😂", "😍", "😎", "🥹", "🔥", "✨", "👏", "❤️", "👍", "🙏", "🎉"].map(
-                  (emoji) => (
-                    <Clickable
-                      key={emoji}
-                      type="button"
-                      code={`insertChatEmoji(${JSON.stringify(emoji)})`}
-                    >
-                      {emoji}
-                    </Clickable>
-                  ),
-                )}
-              </div>
-            </div>
-            <Clickable
-              id="sendChat"
-              className="chatbox-send"
-              type="button"
-              code="sendMessage()"
-              aria-busy="false"
-            >
-              <ion-icon name="paper-plane-outline" aria-hidden="true" />
-              <span>{t("chat_send_button")}</span>
-              <span className="chatbox-send__loader" aria-hidden="true">
-                <span className="chatbox-send__dot" />
-                <span className="chatbox-send__dot" />
-                <span className="chatbox-send__dot" />
-              </span>
-            </Clickable>
-            <Clickable
-              id="stopChat"
-              className="chatbox-stop"
-              type="button"
-              code="stopChatResponse()"
-              aria-label="Stop response"
-              hidden
-            >
-              <ion-icon name="stop-circle-outline" aria-hidden="true" />
-              <span>Stop</span>
-            </Clickable>
-          </div>
-          <Clickable
-            id="clearChat"
-            code="clearChat()"
-            style={{ display: "none" }}
-            suppressHydrationWarning
-          >
-            {t("chat_clear_button")}
-          </Clickable>
-        </div>
-      </div>
-    </div>
-  );
-}

@@ -2,6 +2,7 @@ import { gettext } from "@/core/getText";
 import { KnowledgeBaseService, type KnowledgeSection } from "@/Services/KnowledgeBaseService";
 import { GeminiService, type ChatTurn } from "@/Services/GeminiService";
 import { SortOrder } from "@/core/configurations";
+import { cache } from "@/lib/cache";
 import { SITE_PROFESSIONAL } from "@/site/constants";
 
 export const CHAT_MATCH_THRESHOLD = 0.36;
@@ -15,8 +16,13 @@ export const CHAT_COVERAGE_THRESHOLD = 0.5;
 export const CHAT_FUZZY_WORD_RATIO = 0.8;
 export const CHAT_KB_GUARD_THRESHOLD = 0.62;
 
-export const CHAT_AI_KB_CHAR_BUDGET = 18000;
-export const CHAT_AI_KB_MAX_SECTIONS = 24;
+export const CHAT_AI_KB_CHAR_BUDGET = 8000;
+export const CHAT_AI_KB_MAX_SECTIONS = 10;
+export const CHAT_QA_CACHE_TTL_SECONDS = 120;
+export const CHAT_LIVE_CONTEXT_TTL_SECONDS = 60;
+
+let shared_knowledge_base_service: KnowledgeBaseService | null = null;
+
 export const CHAT_AI_ALWAYS_KEYS = new Set([
   "name",
   "age",
@@ -560,7 +566,9 @@ export class ChatService {
 
   _knowledge_base(): KnowledgeBaseService {
     if (this._kb_cache === null) {
-      this._kb_cache = this.knowledge_base_service ?? new KnowledgeBaseService();
+      this._kb_cache =
+        this.knowledge_base_service ??
+        (shared_knowledge_base_service ??= new KnowledgeBaseService());
     }
     return this._kb_cache;
   }
@@ -592,11 +600,7 @@ export class ChatService {
   }
 
   async get_qa_data(professional_only: boolean | null = null): Promise<ChatQaItem[]> {
-    const locale = this._current_locale();
-    const items: ChatQaItem[] = [];
-    for (const section of this._knowledge_base().sections()) {
-      items.push(await this._qa_item(section, locale));
-    }
+    const items = await this._qa_items();
     if (this.knowledge_base_service !== null) {
       return items;
     }
@@ -607,6 +611,27 @@ export class ChatService {
     }
     const filtered = this._work_qa(items);
     return filtered.length ? filtered : items;
+  }
+
+  private async _qa_items(): Promise<ChatQaItem[]> {
+    const locale = this._current_locale();
+    const cacheable = this.knowledge_base_service === null;
+    const key = `chat_qa_data:${locale}`;
+    if (cacheable) {
+      const cached = cache.get<ChatQaItem[]>(key);
+      if (cached) {
+        return cached;
+      }
+    }
+    const items = await Promise.all(
+      this._knowledge_base()
+        .sections()
+        .map((section) => this._qa_item(section, locale)),
+    );
+    if (cacheable) {
+      cache.set(key, items, CHAT_QA_CACHE_TTL_SECONDS);
+    }
+    return items;
   }
 
   _is_professional_site(): boolean {
@@ -781,6 +806,11 @@ export class ChatService {
     }
     const { message: msg, normalized, expanded, work_restricted } = prepared;
 
+    const instant = await this._instant_reply(msg, expanded, work_restricted, qa_data);
+    if (instant) {
+      return instant;
+    }
+
     let ai_answer: string | null = null;
     if (!this._blocks_ai(expanded, work_restricted)) {
       ai_answer = await this._ai_chat_answer(msg);
@@ -796,7 +826,9 @@ export class ChatService {
     message: string,
     qa_data: ChatQaItem[] | null = null,
     session_id: string | null = null,
+    signal: AbortSignal | null = null,
   ): AsyncGenerator<Record<string, any>> {
+    const started_at = Date.now();
     const prepared = await this._prepare_resolution(message, qa_data, session_id);
     if (!("message" in prepared)) {
       yield { type: "final", result: prepared };
@@ -804,22 +836,73 @@ export class ChatService {
     }
     const { message: msg, normalized, expanded, work_restricted } = prepared;
 
+    const instant = await this._instant_reply(msg, expanded, work_restricted, qa_data);
+    if (instant) {
+      this._log_timing(started_at, null, "instant");
+      yield { type: "final", result: instant };
+      return;
+    }
+
     let answer = "";
+    let first_token_at: number | null = null;
     if (!this._blocks_ai(expanded, work_restricted)) {
-      for await (const token of this._ai_chat_answer_stream(msg)) {
+      for await (const token of this._ai_chat_answer_stream(msg, signal)) {
+        if (signal?.aborted) {
+          return;
+        }
+        if (first_token_at === null) {
+          first_token_at = Date.now();
+        }
         answer += token;
         yield { type: "token", text: token };
       }
     }
     answer = answer.trim();
     if (answer) {
+      this._log_timing(started_at, first_token_at, "ai");
       yield { type: "final", result: this._reply(answer) };
       return;
     }
-    yield {
-      type: "final",
-      result: await this._resolve_after_ai(msg, normalized, expanded, work_restricted, qa_data),
-    };
+    const result = await this._resolve_after_ai(msg, normalized, expanded, work_restricted, qa_data);
+    this._log_timing(started_at, first_token_at, "fallback");
+    yield { type: "final", result };
+  }
+
+  async _instant_reply(
+    message: string,
+    expanded: string,
+    work_restricted: boolean,
+    qa_data: ChatQaItem[] | null,
+  ): Promise<ChatReply | null> {
+    if (
+      work_restricted &&
+      ["she", "her", "hers", "herself"].some((word) => this._contains_word(expanded, word))
+    ) {
+      return null;
+    }
+    const qa = qa_data ?? (await this.get_qa_data());
+    const exact = await this._get_exact_answer(message, qa);
+    if (exact) {
+      return this._reply(exact, null, message);
+    }
+    const best = this._find_best_qa(expanded, qa);
+    if (best && best.score >= CHAT_KB_GUARD_THRESHOLD) {
+      return this._reply(
+        this._apply_age(await this._kb_answer_for(best.qa)),
+        null,
+        best.qa.question,
+      );
+    }
+    return null;
+  }
+
+  _log_timing(started_at: number, first_token_at: number | null, source: string): void {
+    if (process.env.CHAT_TIMING_LOGS !== "1") {
+      return;
+    }
+    const total_ms = Date.now() - started_at;
+    const ttft_ms = first_token_at === null ? "none" : String(first_token_at - started_at);
+    console.info(`[chat] source=${source} ttft_ms=${ttft_ms} total_ms=${total_ms}`);
   }
 
   _blocks_ai(expanded: string, work_restricted: boolean): boolean {
@@ -1499,13 +1582,7 @@ export class ChatService {
     const locale = this._current_locale();
     const age = String(this._age());
 
-    let roadmaps: Record<string, any>[] = [];
-    try {
-      roadmaps = (await this._fetch_roadmaps())[0];
-    } catch {
-      roadmaps = [];
-    }
-
+    const { roadmaps, lines } = await this._live_context(locale);
     const dynamic_reply = this._company_reply_from(roadmaps);
 
     for (const section of this._ai_kb_sections(question)) {
@@ -1520,30 +1597,59 @@ export class ChatService {
       }
     }
 
-    const fetchers: Array<[string, () => Promise<[Record<string, any>[], string[]]>]> = [
-      ["projects", () => this._fetch_projects()],
-      ["experience", async () => [roadmaps, [] as string[]] as [Record<string, any>[], string[]]],
-      ["gallery", () => this._fetch_gallery()],
-      ["vlog", () => this._fetch_vlog()],
-      ["music", () => this._fetch_music()],
+    for (const line of lines) {
+      parts.push(line);
+    }
+
+    return parts.join("\n");
+  }
+
+  async _live_context(
+    locale: string,
+  ): Promise<{ roadmaps: Record<string, any>[]; lines: string[] }> {
+    const key = `chat_live_context:${locale}`;
+    const cached = cache.get<{ roadmaps: Record<string, any>[]; lines: string[] }>(key);
+    if (cached) {
+      return cached;
+    }
+
+    const safe = async (
+      fetcher: () => Promise<[Record<string, any>[], string[]]>,
+    ): Promise<Record<string, any>[]> => {
+      try {
+        return (await fetcher())[0] ?? [];
+      } catch {
+        return [];
+      }
+    };
+
+    const [roadmaps, projects, gallery, vlog, music] = await Promise.all([
+      safe(() => this._fetch_roadmaps()),
+      safe(() => this._fetch_projects()),
+      safe(() => this._fetch_gallery()),
+      safe(() => this._fetch_vlog()),
+      safe(() => this._fetch_music()),
+    ]);
+
+    const lines: string[] = [];
+    const groups: Array<[string, Record<string, any>[]]> = [
+      ["projects", projects],
+      ["experience", roadmaps],
+      ["gallery", gallery],
+      ["vlog", vlog],
+      ["music", music],
     ];
 
-    for (const [topic, fetcher] of fetchers) {
-      let items: Record<string, any>[] = [];
-      try {
-        items = (await fetcher())[0];
-      } catch {
-        continue;
-      }
-      for (const item of (items ?? []).slice(0, 20)) {
+    for (const [topic, items] of groups) {
+      for (const item of items.slice(0, 20)) {
         const record = this._item_record(topic, item);
         if (record.detail) {
-          parts.push(`${topic.toUpperCase()}: ${record.detail}`);
+          lines.push(`${topic.toUpperCase()}: ${record.detail}`);
         }
       }
     }
 
-    for (const entry of (roadmaps ?? []).slice(0, 10)) {
+    for (const entry of roadmaps.slice(0, 10)) {
       const company = String(entry.company_name ?? "").trim();
       if (!company) {
         continue;
@@ -1554,23 +1660,25 @@ export class ChatService {
       const definition = this._localize_text(entry.definition);
       const summary = this._localize_text(entry.summary);
       const highlights = entry.highlights ?? [];
-      parts.push(`COMPANY: ${company}`);
-      if (role) parts.push(`COMPANY ROLE: ${role}`);
-      if (period) parts.push(`COMPANY PERIOD: ${period}`);
-      if (location) parts.push(`COMPANY LOCATION: ${location}`);
-      if (definition) parts.push(`COMPANY DEFINITION: ${definition}`);
-      if (summary) parts.push(`COMPANY SUMMARY: ${summary}`);
+      lines.push(`COMPANY: ${company}`);
+      if (role) lines.push(`COMPANY ROLE: ${role}`);
+      if (period) lines.push(`COMPANY PERIOD: ${period}`);
+      if (location) lines.push(`COMPANY LOCATION: ${location}`);
+      if (definition) lines.push(`COMPANY DEFINITION: ${definition}`);
+      if (summary) lines.push(`COMPANY SUMMARY: ${summary}`);
       if (highlights.length) {
-        parts.push(`COMPANY HIGHLIGHTS: ${highlights.map((h: unknown) => String(h)).join("; ")}`);
+        lines.push(`COMPANY HIGHLIGHTS: ${highlights.map((h: unknown) => String(h)).join("; ")}`);
       }
     }
 
     const company_rules = this._company_rules_text(roadmaps);
     if (company_rules) {
-      parts.push(company_rules);
+      lines.push(company_rules);
     }
 
-    return parts.join("\n");
+    const result = { roadmaps, lines };
+    cache.set(key, result, CHAT_LIVE_CONTEXT_TTL_SECONDS);
+    return result;
   }
 
   _ai_kb_sections(question: string | null = null): KnowledgeSection[] {
@@ -1727,7 +1835,10 @@ export class ChatService {
     }
   }
 
-  async *_ai_chat_answer_stream(message: string): AsyncGenerator<string> {
+  async *_ai_chat_answer_stream(
+    message: string,
+    signal: AbortSignal | null = null,
+  ): AsyncGenerator<string> {
     const gemini = this._get_gemini_service();
     if (gemini === null) {
       return;
@@ -1745,7 +1856,7 @@ export class ChatService {
       history = [];
     }
     try {
-      for await (const token of gemini.stream_answer(message, context, history)) {
+      for await (const token of gemini.stream_answer(message, context, history, signal)) {
         if (token) {
           yield token;
         }
@@ -1954,26 +2065,32 @@ export class ChatService {
       ["music", () => this._fetch_music()],
     ];
 
-    for (const [topic, fetcher] of searches) {
-      let items: Record<string, any>[] = [];
-      try {
-        items = (await fetcher())[0];
-      } catch {
-        continue;
-      }
+    const results = await Promise.all(
+      searches.map(async ([topic, fetcher]) => {
+        try {
+          const [items, fields] = await fetcher();
+          return [topic, items ?? [], fields ?? []] as [
+            string,
+            Record<string, any>[],
+            string[],
+          ];
+        } catch {
+          return null;
+        }
+      }),
+    );
+
+    const available = results.filter(
+      (entry): entry is [string, Record<string, any>[], string[]] => entry !== null,
+    );
+
+    for (const [topic, items] of available) {
       if (items.length && this._content_phrase_hit(expanded, topic, items)) {
         return topic;
       }
     }
 
-    for (const [topic, fetcher] of searches) {
-      let result: [Record<string, any>[], string[]];
-      try {
-        result = await fetcher();
-      } catch {
-        continue;
-      }
-      const [items, fields] = result;
+    for (const [topic, items, fields] of available) {
       if (items.length && this._best_content_item(expanded, items, fields)) {
         return topic;
       }

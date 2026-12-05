@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChatService } from "@/Services/ChatService";
 import { KnowledgeBaseService } from "@/Services/KnowledgeBaseService";
+import { cache } from "@/lib/cache";
 
 const MARKDOWN = [
   "## What is your name?",
@@ -32,6 +33,10 @@ async function drain<T>(stream: AsyncGenerator<T>): Promise<T[]> {
 }
 
 describe("ChatService", () => {
+  beforeEach(() => {
+    cache.clear_prefix("chat_");
+  });
+
   it("builds QA items from the knowledge base", async () => {
     const items = await build().get_qa_data();
 
@@ -55,6 +60,24 @@ describe("ChatService", () => {
       action: null,
       matched_question: "What is your name?",
     });
+  });
+
+  it("answers a matching QA item without calling the AI", async () => {
+    const answer = vi.fn(async () => "AI answer");
+    const stream_answer = vi.fn(async function* () {
+      yield "AI";
+    });
+    const service = build({ gemini_service: { answer, stream_answer } });
+
+    const reply = await service.resolve("What is your name?");
+
+    expect(reply).toEqual({
+      answer: "My name is Joshua.",
+      action: null,
+      matched_question: "What is your name?",
+    });
+    expect(answer).not.toHaveBeenCalled();
+    expect(stream_answer).not.toHaveBeenCalled();
   });
 
   it("returns the fallback for an empty message", async () => {
@@ -143,7 +166,7 @@ describe("ChatService", () => {
       },
     });
 
-    const events = await drain(service.resolve_stream("What is your name?"));
+    const events = await drain(service.resolve_stream("Explain kubernetes autoscaling policies"));
 
     expect(events.filter((event) => event.type === "token")).toEqual([
       { type: "token", text: "Joshua" },
@@ -153,5 +176,67 @@ describe("ChatService", () => {
       type: "final",
       result: { answer: "Joshua here.", action: null, matched_question: null },
     });
+  });
+
+  it("builds the live context once and caches it", async () => {
+    const get_active_key_projects = vi.fn(async () => [{ title: "Portfolio" }]);
+    const service = new ChatService({
+      knowledge_base_service: new KnowledgeBaseService({ text: MARKDOWN }),
+      key_project_service: { get_active_key_projects },
+      company_roadmap_service: { get_active_company_roadmaps: vi.fn(async () => []) },
+      gallery_service: { search_gallery_paginated: vi.fn(async () => [[], 0]) },
+      video_service: { search_video_paginated: vi.fn(async () => [[], 0]) },
+      music_service: { get_paginated_music_list: vi.fn(async () => [[], 0]) },
+    });
+
+    const first = await service._live_context("en");
+    const second = await service._live_context("en");
+
+    expect(first.lines).toContain("PROJECTS: Portfolio");
+    expect(second).toBe(first);
+    expect(get_active_key_projects).toHaveBeenCalledTimes(1);
+  });
+
+  it("queries every content source only once when searching topics", async () => {
+    const calls: string[] = [];
+    const record = (name: string) => {
+      calls.push(name);
+    };
+    const service = new ChatService({
+      knowledge_base_service: new KnowledgeBaseService({ text: MARKDOWN }),
+      key_project_service: {
+        get_active_key_projects: vi.fn(async () => {
+          record("projects");
+          return [];
+        }),
+      },
+      company_roadmap_service: {
+        get_active_company_roadmaps: vi.fn(async () => {
+          record("experience");
+          return [];
+        }),
+      },
+      gallery_service: {
+        search_gallery_paginated: vi.fn(async () => {
+          record("gallery");
+          return [[], 0];
+        }),
+      },
+      video_service: {
+        search_video_paginated: vi.fn(async () => {
+          record("vlog");
+          return [[], 0];
+        }),
+      },
+      music_service: {
+        get_paginated_music_list: vi.fn(async () => {
+          record("music");
+          return [[], 0];
+        }),
+      },
+    });
+
+    expect(await service._search_topics_content("unknown phrase")).toBeNull();
+    expect(calls.sort()).toEqual(["experience", "gallery", "music", "projects", "vlog"]);
   });
 });

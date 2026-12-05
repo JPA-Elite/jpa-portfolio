@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SeoHead } from "@/components/site/SeoHead";
 import { SiteMainContext } from "@/components/site/site-main-context";
 import { ToastHost } from "@/components/site/ToastHost";
+import { Chatbox } from "@/components/site/Chatbox";
 import {
   get_server_theme,
   get_theme,
@@ -18,7 +19,6 @@ import {
   subscribe_theme,
 } from "@/components/site/site-theme";
 import {
-  Chatbox,
   ConfirmModal,
   ImageModal,
   LoadingSpinner,
@@ -45,26 +45,6 @@ function seasonal_background(now: Date): { image: string; force_light: boolean }
     }
   }
   return { image: "background1.webp", force_light: false };
-}
-
-function chatbox_i18n(t: Translate) {
-  return {
-    roleYou: t("chat_role_you"),
-    roleBot: t("chat_role_bot"),
-    typingAria: t("chat_typing_aria"),
-    typingMessage: t("chat_typing_message"),
-    greetingFallback: t("chat_greeting_fallback"),
-    unknownFallback: t("chat_unknown_fallback"),
-    unknownFallbackIntro: t("chat_unknown_fallback_intro"),
-    questionPrefix: t("chat_question_prefix"),
-    muteAria: t("chat_mute_aria"),
-    unmuteAria: t("chat_unmute_aria"),
-    maximizeAria: t("chat_maximize_aria"),
-    minimizeAria: t("chat_minimize_aria"),
-    micAria: t("chat_mic_aria"),
-    micDenied: t("chat_mic_denied"),
-    insertEmoji: t("Modal_Insert_Emoji"),
-  };
 }
 
 function modal_i18n(t: Translate) {
@@ -150,18 +130,11 @@ export function SitePage({
     isProfessionalMode: is_professional ? "True" : "False",
     pageLocale: locale,
     modalI18n: modal_i18n(t),
-    chatboxI18n: chatbox_i18n(t),
     ...extra_globals,
   };
 
   useEffect(() => {
     init_theme();
-    (window as unknown as { getVoiceLocale?: (locale: string) => string }).getVoiceLocale = (
-      locale: string,
-    ) =>
-      ({ en: "en-US", ceb: "ceb-PH", fr: "fr-FR", fil_PH: "tl-PH" } as Record<string, string>)[
-        locale
-      ] ?? "en-US";
   }, []);
 
   useEffect(() => {
@@ -385,7 +358,7 @@ export function SitePage({
       <ImageModal t={t} />
       <NameEditModal t={t} />
       <ConfirmModal />
-      <Chatbox t={t} />
+      <Chatbox t={t} locale={locale} />
       <ToastHost />
       <PageScripts page_key={page_key} globals={globals} inline={inline} />
     </>

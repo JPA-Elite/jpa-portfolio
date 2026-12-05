@@ -34,6 +34,10 @@ export const start_mock_server = async (): Promise<void> => {
     HCAPTCHA_ENABLED: process.env.PLAYWRIGHT_HCAPTCHA === "0" ? "false" : "true",
     HCAPTCHA_SITE_KEY:
       process.env.HCAPTCHA_SITE_KEY ?? "10000000-ffff-ffff-ffff-000000000001",
+    CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "duwyfmk8t",
+    MEDIA_PROXY_ENABLED: process.env.MEDIA_PROXY_ENABLED || "true",
+    MEDIA_TOKEN_SECRET:
+      process.env.MEDIA_TOKEN_SECRET || "playwright-test-media-secret",
   };
   await run_command("npx", ["tsx", "scripts/migrate.ts", "all"], env);
   const next = spawn("npx", ["next", "start", "-p", String(port)], { env, stdio: "inherit", shell: true });

@@ -27,6 +27,7 @@ export class AdminDashboardRepository implements IAdminDashboardRepository {
         total_video?: number;
         total_projects?: number;
         total_roadmaps?: number;
+        total_built_apps?: number;
         device_breakdown?: Array<{ label?: string; count?: number }>;
     }> {
         const { recent_limit = 0 } = params;

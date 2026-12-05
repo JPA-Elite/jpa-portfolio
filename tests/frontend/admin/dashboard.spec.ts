@@ -32,6 +32,7 @@ const DEFAULT_SUMMARY: Record<string, unknown> = {
   total_video: 14,
   total_projects: 6,
   total_roadmaps: 4,
+  total_built_apps: 3,
   device_breakdown: [
     { label: "Windows", count: 64 },
     { label: "iOS", count: 24 },
@@ -231,6 +232,12 @@ test.describe("Admin dashboard", () => {
     await expect(page.locator("#videoCount")).toHaveText("14");
     await expect(page.locator("#keyProjectCount")).toHaveText("6");
     await expect(page.locator("#companyRoadmapCount")).toHaveText("4");
+    await expect(page.locator("#builtAppCount")).toHaveText("3");
+    const built_app_background = await page
+      .locator("#builtAppCount")
+      .locator("xpath=ancestor::div[contains(@class,'small-box')]")
+      .evaluate((element) => getComputedStyle(element).backgroundImage);
+    expect(built_app_background).toContain("linear-gradient");
 
     await expect(page.locator("#recentActivityTableBody tr")).toHaveCount(10);
     await expect(page.locator("#recentActivityTableBody")).toContainText("/mock/activity/13");
@@ -241,6 +248,20 @@ test.describe("Admin dashboard", () => {
     await expect(page.locator("#deviceBreakdownLegend")).toContainText("Windows");
     await expect(page.locator("#deviceBreakdownLegend")).toContainText("iOS");
     await expect(page.locator("#deviceDonutSegments circle")).toHaveCount(6);
+  });
+
+  test("lays out four summary cards per row on desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await open_dashboard(page);
+
+    const cards = page.locator(".dash-cards .small-box");
+    await expect(cards).toHaveCount(8);
+    const tops = await cards.evaluateAll((elements) =>
+      elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+    );
+    expect(new Set(tops.slice(0, 4)).size).toBe(1);
+    expect(new Set(tops.slice(4)).size).toBe(1);
+    expect(tops[4]).toBeGreaterThan(tops[0]);
   });
 
   test("paginates recent activity records", async ({ page }) => {
@@ -563,6 +584,7 @@ test.describe("Admin dashboard", () => {
       "#videoCount",
       "#keyProjectCount",
       "#companyRoadmapCount",
+      "#builtAppCount",
       "#deviceBreakdownTotalCount",
     ]) {
       await expect(page.locator(id)).toHaveText("0");

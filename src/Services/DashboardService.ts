@@ -3,12 +3,14 @@ import { GalleryRepository } from "@/Repositories/GalleryRepository";
 import { VideoRepository } from "@/Repositories/VideoRepository";
 import { KeyProjectRepository } from "@/Repositories/KeyProjectRepository";
 import { CompanyRoadmapRepository } from "@/Repositories/CompanyRoadmapRepository";
+import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
 import { ActivityLogRepository } from "@/Repositories/ActivityLogRepository";
 import type { IMusicRepository } from "@/Repositories/Interfaces/IMusicRepository";
 import type { IGalleryRepository } from "@/Repositories/Interfaces/IGalleryRepository";
 import type { IVideoRepository } from "@/Repositories/Interfaces/IVideoRepository";
 import type { IKeyProjectRepository } from "@/Repositories/Interfaces/IKeyProjectRepository";
 import type { ICompanyRoadmapRepository } from "@/Repositories/Interfaces/ICompanyRoadmapRepository";
+import type { IBuiltAppRepository } from "@/Repositories/Interfaces/IBuiltAppRepository";
 import type { IActivityLogRepository } from "@/Repositories/Interfaces/IActivityLogRepository";
 import { VisitService } from "@/Services/VisitService";
 import { VisitRepository } from "@/Repositories/VisitRepository";
@@ -24,6 +26,7 @@ export type DashboardSummary = {
   total_video: number;
   total_projects: number;
   total_roadmaps: number;
+  total_built_apps: number;
   device_breakdown: unknown[];
   recent_activity: MongoDocument[];
 };
@@ -34,6 +37,7 @@ export type DashboardDeps = {
   video_repo?: IVideoRepository | null;
   key_project_repo?: IKeyProjectRepository | null;
   company_roadmap_repo?: ICompanyRoadmapRepository | null;
+  built_app_repo?: IBuiltAppRepository | null;
   activity_repo?: IActivityLogRepository | null;
   visit_service?: VisitService | null;
 };
@@ -44,6 +48,7 @@ export class DashboardService {
   private _video_repo: IVideoRepository | null;
   private _key_project_repo: IKeyProjectRepository | null;
   private _company_roadmap_repo: ICompanyRoadmapRepository | null;
+  private _built_app_repo: IBuiltAppRepository | null;
   private _activity_repo: IActivityLogRepository | null;
   private _visit_service: VisitService | null;
 
@@ -53,6 +58,7 @@ export class DashboardService {
     this._video_repo = deps.video_repo ?? null;
     this._key_project_repo = deps.key_project_repo ?? null;
     this._company_roadmap_repo = deps.company_roadmap_repo ?? null;
+    this._built_app_repo = deps.built_app_repo ?? null;
     this._activity_repo = deps.activity_repo ?? null;
     this._visit_service = deps.visit_service ?? null;
   }
@@ -110,6 +116,17 @@ export class DashboardService {
 
   set company_roadmap_repo(value: ICompanyRoadmapRepository) {
     this._company_roadmap_repo = value;
+  }
+
+  get built_app_repo(): IBuiltAppRepository {
+    if (!this._built_app_repo) {
+      this._built_app_repo = new BuiltAppRepository();
+    }
+    return this._built_app_repo;
+  }
+
+  set built_app_repo(value: IBuiltAppRepository) {
+    this._built_app_repo = value;
   }
 
   get activity_repo(): IActivityLogRepository {
@@ -184,6 +201,7 @@ export class DashboardService {
     const video_total = await this._safe_repo_count(this.video_repo as any);
     const key_project_total = await this._safe_repo_count(this.key_project_repo as any);
     const company_roadmap_total = await this._safe_repo_count(this.company_roadmap_repo as any);
+    const built_app_total = await this._safe_repo_count(this.built_app_repo as any);
 
     let recent: MongoDocument[] = [];
     if (limit > 0) {
@@ -203,6 +221,7 @@ export class DashboardService {
       total_video: Math.trunc(video_total),
       total_projects: Math.trunc(key_project_total),
       total_roadmaps: Math.trunc(company_roadmap_total),
+      total_built_apps: Math.trunc(built_app_total),
       device_breakdown: await this._device_breakdown(),
       recent_activity: recent,
     };

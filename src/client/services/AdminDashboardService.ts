@@ -17,6 +17,7 @@ export class AdminDashboardService {
         total_video?: number;
         total_projects?: number;
         total_roadmaps?: number;
+        total_built_apps?: number;
         device_breakdown?: Array<{ label?: string; count?: number }>;
     }> {
         try {

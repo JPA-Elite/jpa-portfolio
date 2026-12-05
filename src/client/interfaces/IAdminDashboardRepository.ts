@@ -20,6 +20,7 @@ export interface IAdminDashboardRepository {
         total_video?: number;
         total_projects?: number;
         total_roadmaps?: number;
+        total_built_apps?: number;
         device_breakdown?: Array<{ label?: string; count?: number }>;
     }>;
     fetchRecentActivity(params?: PaginatedParams): Promise<{ data?: unknown[]; total?: number }>;

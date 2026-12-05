@@ -18,6 +18,7 @@ interface DashboardSummary {
   total_video?: number;
   total_projects?: number;
   total_roadmaps?: number;
+  total_built_apps?: number;
   device_breakdown?: DeviceBreakdownEntry[];
 }
 
@@ -187,6 +188,7 @@ function SummaryCards({ summary }: { summary: DashboardSummary | null }) {
     ["videoCount", "Video Posts", "text-bg-warning", "bi-camera-video"],
     ["keyProjectCount", "Key Projects", "text-bg-secondary", "bi-kanban"],
     ["companyRoadmapCount", "Company Roadmaps", "text-bg-dark", "bi-diagram-3"],
+    ["builtAppCount", "Built Apps", "text-bg-purple", "bi-grid"],
   ];
   const values: Record<string, number> = {
     visitorCount: Number(summary?.visitor_total_count || 0),
@@ -196,12 +198,13 @@ function SummaryCards({ summary }: { summary: DashboardSummary | null }) {
     videoCount: Number(summary?.total_video || 0),
     keyProjectCount: Number(summary?.total_projects || 0),
     companyRoadmapCount: Number(summary?.total_roadmaps || 0),
+    builtAppCount: Number(summary?.total_built_apps || 0),
   };
 
   return (
     <div className="row justify-content-center text-center g-3 dash-cards">
       {cards.map(([id, label, color, icon]) => (
-        <div key={id} className="col-xl-2 col-lg-3 col-md-4 col-6 dash-cards">
+        <div key={id} className="col-xl-3 col-lg-3 col-md-4 col-6 dash-cards">
           <div className={`small-box ${color}`}>
             <div className="inner">
               <h3 id={id}>{values[id]}</h3>

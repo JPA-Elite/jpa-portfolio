@@ -10,6 +10,7 @@ function repos() {
     video: { count_documents: vi.fn() },
     key_project: { count_documents: vi.fn() },
     company_roadmap: { count_documents: vi.fn() },
+    built_app: { count_documents: vi.fn() },
     activity: {
       find_recent: vi.fn(),
       delete_by_ids: vi.fn(),
@@ -37,6 +38,7 @@ describe("DashboardService", () => {
       video_repo: deps.video as any,
       key_project_repo: deps.key_project as any,
       company_roadmap_repo: deps.company_roadmap as any,
+      built_app_repo: deps.built_app as any,
       activity_repo: deps.activity as any,
       visit_service: deps.visit_service as any,
     });
@@ -55,6 +57,7 @@ describe("DashboardService", () => {
     deps.video.count_documents.mockResolvedValue(6);
     deps.key_project.count_documents.mockResolvedValue(7);
     deps.company_roadmap.count_documents.mockResolvedValue(8);
+    deps.built_app.count_documents.mockResolvedValue(9);
     deps.visit_service.repository.get_visit_type_counts.mockResolvedValue({
       visitor_total_count: 10,
       bot_total_count: 2,
@@ -75,6 +78,7 @@ describe("DashboardService", () => {
       total_video: 6,
       total_projects: 7,
       total_roadmaps: 8,
+      total_built_apps: 9,
       device_breakdown: [{ device: "mobile", count: 4 }],
       recent_activity: [{ _id: "a1" }],
     });

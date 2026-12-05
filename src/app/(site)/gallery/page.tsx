@@ -8,6 +8,7 @@ import { GalleryRepository } from "@/Repositories/GalleryRepository";
 import { GalleryService } from "@/Services/GalleryService";
 import { SortOrder } from "@/core/configurations";
 import { get_random_tags } from "@/utils/data";
+import { media_src } from "@/utils/media-url";
 import { localized_text, truncate_text } from "@/utils/localized";
 import { record_page_visit } from "@/lib/visit-tracking";
 
@@ -17,7 +18,7 @@ const ITEMS_PER_PAGE = 6;
 
 function gallery_image(item: Record<string, any>): string {
   if (item.image_url) {
-    return String(item.image_url);
+    return media_src(String(item.image_url));
   }
   if (item.image_name) {
     return `/static/images/${item.image_name}`;

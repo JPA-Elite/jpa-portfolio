@@ -1,4 +1,5 @@
 import { BaseRequest, type ValidatedResult } from "@/Requests/api/BaseRequest";
+import { is_proxyable_cloudinary_url } from "@/utils/media-url";
 
 export class BaseControllerRequest extends BaseRequest {
   validated(route: string = this.ctx.endpoint): ValidatedResult {
@@ -39,6 +40,9 @@ export class BaseControllerRequest extends BaseRequest {
     if (!this._require("url", url)) {
       return this._invalid(this._errors);
     }
+    if (!is_proxyable_cloudinary_url(url)) {
+      return this._invalid({ url: "Invalid media URL." });
+    }
     return this._success_response({ url });
   }
 
@@ -50,6 +54,9 @@ export class BaseControllerRequest extends BaseRequest {
     const url = this._get_args("url");
     if (!this._require("url", url)) {
       return this._invalid(this._errors);
+    }
+    if (!is_proxyable_cloudinary_url(url)) {
+      return this._invalid({ url: "Invalid media URL." });
     }
 
     const range_header = this.ctx.headers["range"] ?? null;

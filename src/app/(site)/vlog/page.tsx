@@ -9,6 +9,7 @@ import { VideoService } from "@/Services/VideoService";
 import { SortOrder } from "@/core/configurations";
 import { get_random_tags } from "@/utils/data";
 import { localized_text } from "@/utils/localized";
+import { media_src } from "@/utils/media-url";
 import { record_page_visit } from "@/lib/visit-tracking";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function video_source(vlog: Record<string, any>): string {
   if (vlog.file) {
     return `/static/${String(vlog.file).replace(/^\/+/, "")}`;
   }
-  return String(vlog.video_url ?? "");
+  return media_src(vlog.video_url);
 }
 
 export default async function VlogPage({

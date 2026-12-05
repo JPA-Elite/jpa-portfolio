@@ -52,6 +52,24 @@ describe("music_list_route", () => {
     Object.values(state.service).forEach((mock) => mock.mockReset());
   });
 
+  it("maps cover art and audio through the media proxy", async () => {
+    vi.stubEnv("MEDIA_TOKEN_SECRET", "test-media-secret");
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "test-cloud");
+    const image = "https://res.cloudinary.com/test-cloud/image/upload/v1/music/cover.webp";
+    const url = "https://res.cloudinary.com/test-cloud/video/upload/v1/music/song.mp3";
+    state.service.get_paginated_music_list.mockResolvedValue([
+      [{ to_dict: () => ({ _id: "1", title: "Track 1", image, url }) }],
+      1,
+    ]);
+
+    const response = await music_list_route(new Request("http://localhost/api/music-list"));
+
+    const data = await payload(response);
+    expect(String(data.music[0].image).startsWith("/api/media/")).toBe(true);
+    expect(String(data.music[0].url).startsWith("/api/media/")).toBe(true);
+    vi.unstubAllEnvs();
+  });
+
   it("passes paging, order, search and category to the service", async () => {
     state.service.get_paginated_music_list.mockResolvedValue([[track("1")], 21]);
 

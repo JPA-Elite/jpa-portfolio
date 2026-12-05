@@ -13,6 +13,7 @@ import { get_page_context } from "@/lib/page-context";
 import { BuiltAppService } from "@/Services/BuiltAppService";
 import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
 import { resolve_built_app_display } from "@/Services/PortfolioDisplayService";
+import { media_src } from "@/utils/media-url";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,20 @@ const TECH_ICONS: Record<string, string> = {
   platform: "phone-portrait-outline",
   tooling: "construct-outline",
 };
+
+function app_with_media_urls(app: Record<string, any>): Record<string, any> {
+  const snapshots = Array.isArray(app.snapshots)
+    ? app.snapshots.map((snapshot: Record<string, any>) => ({
+        ...snapshot,
+        image_url: media_src(snapshot.image_url),
+      }))
+    : [];
+  return {
+    ...app,
+    icon_image_url: media_src(app.icon_image_url),
+    snapshots,
+  };
+}
 
 function tech_count_label(count: number, t: (msgid: string) => string): string {
   if (count === 1) {
@@ -70,7 +85,9 @@ export default async function AppDetailsPage({
   }
 
   const ctx = await get_page_context(`/apps/${slug}`, "pages.built_app_details", null);
-  const app_data = resolve_built_app_display(app.to_dict(), ctx.locale);
+  const app_data = app_with_media_urls(
+    resolve_built_app_display(app.to_dict(), ctx.locale),
+  );
   const app_name = String(app_data.name ?? "");
 
   const seo = await get_page_context(`/apps/${slug}`, "pages.built_app_details", {
@@ -83,7 +100,9 @@ export default async function AppDetailsPage({
   const other_apps = (await service.get_active_built_apps())
     .filter((candidate) => candidate.slug !== app.slug)
     .slice(0, 6)
-    .map((candidate) => resolve_built_app_display(candidate.to_dict(), ctx.locale));
+    .map((candidate) =>
+      app_with_media_urls(resolve_built_app_display(candidate.to_dict(), ctx.locale)),
+    );
 
   const snapshots = (app_data.snapshots as Record<string, any>[]) ?? [];
   const technologies = (app_data.technologies as Record<string, any>[]) ?? [];

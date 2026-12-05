@@ -325,8 +325,13 @@ function comment_id_type(): string {
 
 function is_video_file(file_src: string): boolean {
   if (!file_src) return false;
-  const clean = file_src.split("?")[0].split("#")[0];
-  const extension = clean.split(".").pop()?.toLowerCase() ?? "";
+  const [path, query = ""] = file_src.split("?");
+  const clean = path.split("#")[0];
+  const extension = (
+    new URLSearchParams(query).get("ext") ||
+    clean.split(".").pop() ||
+    ""
+  ).toLowerCase();
   return ["mp4", "mov", "avi", "mkv", "webm", "flv", "wmv", "mpeg", "mpg", "3gp"].includes(
     extension,
   );

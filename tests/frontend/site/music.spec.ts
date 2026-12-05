@@ -245,13 +245,13 @@ test.describe("Music page", () => {
       .poll(async () => (await page.evaluate(() => window.__openedMusicUrls ?? [])).length)
       .toBe(1);
     const opened = await page.evaluate(() => window.__openedMusicUrls ?? []);
-    expect(opened[0]).toContain("/api/download_song?url=");
-    expect(opened[0]).toContain("res.cloudinary.com");
+    expect(opened[0]).toContain("/api/media/");
+    expect(opened[0]).toContain("download=1");
 
     await page.locator("#copyLinkBtn").click();
     await expect
       .poll(() => page.evaluate(() => String(window.__copiedMusicLink ?? "")))
-      .toContain("res.cloudinary.com");
+      .toContain("/api/media/");
   });
 
   test("applies visualizer settings and closes the panel", async ({ page }) => {

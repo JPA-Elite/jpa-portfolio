@@ -16,6 +16,7 @@ import {
 } from "@/constants/messages";
 import { compress_avatar_image, media_temp_path } from "@/utils/media";
 import { cleanup_uploaded_files, upload_file_to_cloudinary } from "@/utils/cloudinaryUpload";
+import { media_src_or_null } from "@/utils/media-url";
 
 export const MAX_COMPRESSED_AVATAR_BYTES = 2 * 1024 * 1024;
 
@@ -32,7 +33,10 @@ export async function comment_avatar_route(request: Request): Promise<Response> 
 
   if (ctx.method === "GET") {
     const [avatar_url, remaining] = await service.get_avatar_status(data.ip_address);
-    return json_response({ avatar_url, remaining_avatar_changes: remaining });
+    return json_response({
+      avatar_url: media_src_or_null(avatar_url),
+      remaining_avatar_changes: remaining,
+    });
   }
 
   if (ctx.method === "DELETE") {
@@ -64,7 +68,9 @@ export async function comment_avatar_route(request: Request): Promise<Response> 
   if (previous_url && String(previous_url).startsWith("http")) {
     await cleanup_uploaded_files(null, previous_url);
   }
-  return status_response("success", null, HTTPStatus.OK, { avatar_url });
+  return status_response("success", null, HTTPStatus.OK, {
+    avatar_url: media_src_or_null(avatar_url),
+  });
 }
 
 export async function comment_avatar_upload_route(request: Request): Promise<Response> {
@@ -131,7 +137,7 @@ export async function comment_avatar_upload_route(request: Request): Promise<Res
     }
 
     return status_response("success", COMMENT_AVATAR_UPLOAD_SUCCESS, HTTPStatus.OK, {
-      avatar_url: new_avatar_url,
+      avatar_url: media_src_or_null(new_avatar_url),
     });
   } catch (error) {
     await cleanup_uploaded_files(null, new_avatar_url);

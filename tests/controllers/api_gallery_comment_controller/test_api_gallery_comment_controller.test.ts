@@ -67,6 +67,34 @@ describe("gallery_comments_route", () => {
     });
   });
 
+  it("serves comment avatars through the media proxy", async () => {
+    vi.stubEnv("MEDIA_TOKEN_SECRET", "test-media-secret");
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "test-cloud");
+    state.service.get_comments.mockResolvedValue([
+      [
+        {
+          _id: "c1",
+          avatar_url: "https://res.cloudinary.com/test-cloud/image/upload/v1/avatars/a.webp",
+        },
+      ],
+      1,
+    ]);
+    state.service.get_profile.mockResolvedValue([
+      "Jane",
+      "https://res.cloudinary.com/test-cloud/image/upload/v1/avatars/b.webp",
+      3,
+    ]);
+
+    const response = await gallery_comments_route(
+      request("/api/gallery-comments?gallery_id=g1"),
+    );
+
+    const data = await payload(response);
+    expect(String(data.avatar_url).startsWith("/api/media/")).toBe(true);
+    expect(String(data.comments[0].avatar_url).startsWith("/api/media/")).toBe(true);
+    vi.unstubAllEnvs();
+  });
+
   it("stores a new comment", async () => {
     state.service.add_comment.mockResolvedValue("comment-1");
 

@@ -5,6 +5,7 @@ import { buildRequestContext } from "@/Requests/api/BaseRequest";
 import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { music_service } from "@/Controllers/api/services";
 import { Music } from "@/Models/Music";
+import { media_src } from "@/utils/media-url";
 import {
   MUSIC_ADD_MSG,
   MUSIC_DELETE_MSG,
@@ -31,7 +32,19 @@ export async function music_list_route(request: Request): Promise<Response> {
   );
 
   return json_response({
-    music: music_list.map((track: any) => track.to_dict()),
+    music: music_list.map((track: any) => {
+      const dict = track.to_dict();
+      const mapped: Record<string, unknown> = { ...dict };
+      const image = media_src(dict.image);
+      const url = media_src(dict.url);
+      if (image) {
+        mapped.image = image;
+      }
+      if (url) {
+        mapped.url = url;
+      }
+      return mapped;
+    }),
     total_music,
     total_pages: Math.floor((total_music + data.per_page - 1) / data.per_page),
     page: data.page,

@@ -4,6 +4,7 @@ import { GalleryCommentRequest } from "@/Requests/api/GalleryCommentRequest";
 import { buildRequestContext } from "@/Requests/api/BaseRequest";
 import { validation_error, validated_data } from "@/Controllers/api/validation";
 import { gallery_comment_service_with_display_name } from "@/Controllers/api/services";
+import { media_src_or_null } from "@/utils/media-url";
 import {
   COMMENT_DELETE_ALL_SUCCESS,
   COMMENT_DELETE_FORBIDDEN,
@@ -33,12 +34,17 @@ export async function gallery_comments_route(request: Request): Promise<Response
       data.ip_address,
     );
     return json_response({
-      comments,
+      comments: Array.isArray(comments)
+        ? comments.map((comment: Record<string, any>) => {
+            const avatar = media_src_or_null(comment.avatar_url);
+            return avatar ? { ...comment, avatar_url: avatar } : comment;
+          })
+        : comments,
       total,
       page: data.page,
       limit: data.limit,
       display_name,
-      avatar_url,
+      avatar_url: media_src_or_null(avatar_url),
       remaining_changes,
     });
   }

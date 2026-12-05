@@ -220,7 +220,7 @@ export const register_content_page_tests = (kind: ContentKind): void => {
     if (kind === "gallery") {
       expect(copied).toContain(config.path);
     } else {
-      expect(copied).toContain("res.cloudinary.com");
+      expect(copied).toContain("/api/media/");
     }
 
     await expect(label).toHaveText(/^share$/i, { timeout: 6000 });

@@ -18,6 +18,7 @@ import {
 } from "@/Services/PortfolioDisplayService";
 import key_project_seed_i18n from "@/data/key_project_seeds.json";
 import career_roadmap_seed_i18n from "@/data/career_roadmap_seeds.json";
+import { media_src } from "@/utils/media-url";
 
 type Translate = (msgid: string) => string;
 
@@ -61,6 +62,20 @@ async function seed_if_needed(): Promise<void> {
   }
 }
 
+function built_app_with_media_urls(app: Record<string, any>): Record<string, any> {
+  const snapshots = Array.isArray(app.snapshots)
+    ? app.snapshots.map((snapshot: Record<string, any>) => ({
+        ...snapshot,
+        image_url: media_src(snapshot.image_url),
+      }))
+    : [];
+  return {
+    ...app,
+    icon_image_url: media_src(app.icon_image_url),
+    snapshots,
+  };
+}
+
 export async function get_profile_data(locale_value: string, t: Translate) {
   await seed_if_needed();
 
@@ -85,7 +100,7 @@ export async function get_profile_data(locale_value: string, t: Translate) {
     const description_map = merge_seed_localized_map(project.description, seed_i18n.description);
     const modal_slides: Record<string, any>[] = [];
 
-    const cover_url = project.image_url;
+    const cover_url = media_src(project.image_url);
     if (cover_url) {
       modal_slides.push({
         src: cover_url,
@@ -98,7 +113,7 @@ export async function get_profile_data(locale_value: string, t: Translate) {
       const slide = (raw_slide ?? {}) as Record<string, any>;
       const slide_title = slide.title ?? {};
       const slide_description = slide.description ?? {};
-      const slide_url = slide.image_url;
+      const slide_url = media_src(slide.image_url);
       if (!slide_url) {
         continue;
       }
@@ -111,6 +126,7 @@ export async function get_profile_data(locale_value: string, t: Translate) {
 
     const display_project: Record<string, any> = {
       ...project,
+      image_url: media_src(project.image_url),
       display_title: localized_value_from_map(title_map, locale, "Untitled Project"),
       display_description: localized_value_from_map(description_map, locale, ""),
       display_stack: resolve_project_stack_display(project.stack, locale, seed_i18n.stack),
@@ -182,7 +198,7 @@ export async function get_profile_data(locale_value: string, t: Translate) {
     const entry_activities = (entry.activities as any[]) ?? [];
     for (let activity_index = 0; activity_index < entry_activities.length; activity_index += 1) {
       const activity = (entry_activities[activity_index] ?? {}) as Record<string, any>;
-      const image_url = activity.image_url;
+      const image_url = media_src(activity.image_url);
       if (!image_url) {
         continue;
       }
@@ -214,7 +230,7 @@ export async function get_profile_data(locale_value: string, t: Translate) {
 
     if (!activities.length && entry.cover_image_url) {
       activities.push({
-        image_url: entry.cover_image_url,
+        image_url: media_src(entry.cover_image_url),
         title: t("Career_Roadmap_Work_Highlight"),
         caption: "",
       });
@@ -245,14 +261,14 @@ export async function get_profile_data(locale_value: string, t: Translate) {
         String(entry.summary ?? "").trim(),
       ),
       highlights: localized_list_from_map(highlights_map, locale),
-      cover_image_url: entry.cover_image_url,
+      cover_image_url: media_src(entry.cover_image_url),
       activities_display: activities.slice(0, 6),
       accent_color: String(entry.accent_color ?? "#2962ff"),
     });
   }
 
   const built_apps = (await built_app_service.get_active_built_apps()).map((app) =>
-    resolve_built_app_display(app.to_dict(), locale_value),
+    built_app_with_media_urls(resolve_built_app_display(app.to_dict(), locale_value)),
   );
 
   return { key_project_columns, company_roadmap_entries, built_apps };

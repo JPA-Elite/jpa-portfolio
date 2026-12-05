@@ -51,6 +51,7 @@ function reset(): void {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("change_language_route", () => {
@@ -174,7 +175,10 @@ describe("chat_stream_route", () => {
 });
 
 describe("download_song_route", () => {
-  beforeEach(reset);
+  beforeEach(() => {
+    reset();
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "test-cloud");
+  });
 
   it("requires a url", async () => {
     const response = await download_song_route(
@@ -185,6 +189,19 @@ describe("download_song_route", () => {
     expect((await payload(response)).errors.url).toBe("The url field is required.");
   });
 
+  it("rejects urls outside the configured cloud", async () => {
+    const fetch_mock = vi.fn();
+    vi.stubGlobal("fetch", fetch_mock);
+
+    const response = await download_song_route(
+      new Request("http://localhost/api/download-song?url=https://cdn.example.com/song.mp3"),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await payload(response)).errors.url).toBe("Invalid media URL.");
+    expect(fetch_mock).not.toHaveBeenCalled();
+  });
+
   it("names the download after the track", async () => {
     state.music_service.get_music_by_url.mockResolvedValue({ title: "Song One", artist: "Jane" });
     vi.stubGlobal(
@@ -193,7 +210,9 @@ describe("download_song_route", () => {
     );
 
     const response = await download_song_route(
-      new Request("http://localhost/api/download-song?url=https://cdn/song.mp3"),
+      new Request(
+        "http://localhost/api/download-song?url=https://res.cloudinary.com/test-cloud/video/upload/v1/music/song.mp3",
+      ),
     );
 
     expect(response.headers.get("content-type")).toBe("audio/mpeg");
@@ -210,10 +229,14 @@ describe("download_song_route", () => {
     vi.stubGlobal("fetch", fetch_mock);
 
     const ok = await download_song_route(
-      new Request("http://localhost/api/download-song?url=https://cdn/song.mp3"),
+      new Request(
+        "http://localhost/api/download-song?url=https://res.cloudinary.com/test-cloud/video/upload/v1/music/song.mp3",
+      ),
     );
     const failed = await download_song_route(
-      new Request("http://localhost/api/download-song?url=https://cdn/missing.mp3"),
+      new Request(
+        "http://localhost/api/download-song?url=https://res.cloudinary.com/test-cloud/video/upload/v1/music/missing.mp3",
+      ),
     );
 
     expect(ok.headers.get("content-disposition")).toContain('filename="download -.mp3"');
@@ -233,6 +256,10 @@ describe("get_client_ip_route", () => {
 });
 
 describe("proxy_audio_route", () => {
+  beforeEach(() => {
+    vi.stubEnv("CLOUDINARY_CLOUD_NAME", "test-cloud");
+  });
+
   it("forwards the range header and strips hop-by-hop headers", async () => {
     const fetch_mock = vi.fn(async () =>
       new Response("audio", {
@@ -248,20 +275,39 @@ describe("proxy_audio_route", () => {
     vi.stubGlobal("fetch", fetch_mock);
 
     const response = await proxy_audio_route(
-      new Request("http://localhost/api/proxy-audio?url=https://cdn/song.mp3", {
-        headers: { range: "bytes=0-4" },
-      }),
+      new Request(
+        "http://localhost/api/proxy-audio?url=https://res.cloudinary.com/test-cloud/video/upload/v1/music/song.mp3",
+        {
+          headers: { range: "bytes=0-4" },
+        },
+      ),
     );
 
-    expect(fetch_mock).toHaveBeenCalledWith("https://cdn/song.mp3", {
-      headers: { Range: "bytes=0-4" },
-      redirect: "follow",
-    });
+    expect(fetch_mock).toHaveBeenCalledWith(
+      "https://res.cloudinary.com/test-cloud/video/upload/v1/music/song.mp3",
+      {
+        headers: { Range: "bytes=0-4" },
+        redirect: "follow",
+      },
+    );
     expect(response.status).toBe(206);
     expect(response.headers.get("content-type")).toBe("audio/mpeg");
     expect(response.headers.get("content-length")).toBeNull();
     expect(response.headers.get("content-encoding")).toBeNull();
     expect(response.headers.get("accept-ranges")).toBe("bytes");
+  });
+
+  it("rejects urls outside the configured cloud", async () => {
+    const fetch_mock = vi.fn();
+    vi.stubGlobal("fetch", fetch_mock);
+
+    const response = await proxy_audio_route(
+      new Request("http://localhost/api/proxy-audio?url=https://cdn.example.com/song.mp3"),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await payload(response)).errors.url).toBe("Invalid media URL.");
+    expect(fetch_mock).not.toHaveBeenCalled();
   });
 
   it("requires a url", async () => {

@@ -38,8 +38,7 @@ type VizConfig = {
 
 type VizNumberKey = "freq" | "bass" | "treble" | "sensitivity" | "bars" | "speed" | "glow" | "smooth";
 
-const COVER_ART =
-  "https://res.cloudinary.com/dviqx0o48/image/upload/v1744089628/o388ezfg1maax9dcrgpj_zd1zyc.jpg";
+const COVER_ART = "/static/images/no-project.webp";
 
 const ITEMS_PER_PAGE = 10;
 const ACTIVE_SONG_STORAGE_KEY = "musicPageActiveSongId";
@@ -165,13 +164,11 @@ function to_track(raw: Record<string, unknown>): Track {
 }
 
 function audio_source(track: Track): string {
-  if (!track.url) {
-    return "";
-  }
-  if (is_mobile_device()) {
-    return track.url;
-  }
-  return `/api/proxy-audio?url=${encodeURIComponent(track.url)}`;
+  return track.url;
+}
+
+function duration_key(track: Track): string {
+  return String(track.id || track.url);
 }
 
 function read_saved_song_id(): string {
@@ -861,6 +858,14 @@ export function MusicPageClient() {
         if (match) {
           actual_url = decodeURIComponent(match[1]);
         }
+        if (actual_url.includes("/api/media/")) {
+          const absolute = actual_url.startsWith("http")
+            ? actual_url
+            : new URL(actual_url, window.location.origin).href;
+          const joiner = absolute.includes("?") ? "&" : "?";
+          window.open(`${absolute}${joiner}download=1`, "_blank");
+          return;
+        }
         window.open(`/api/download_song?url=${encodeURIComponent(actual_url)}`, "_blank");
       },
     });
@@ -1260,25 +1265,25 @@ export function MusicPageClient() {
       (track) =>
         track.url &&
         !track.duration &&
-        !durations_ref.current[track.url] &&
-        !pending_durations_ref.current.has(track.url),
+        !durations_ref.current[duration_key(track)] &&
+        !pending_durations_ref.current.has(duration_key(track)),
     );
     if (!missing.length) {
       return;
     }
     let cancelled = false;
     for (const track of missing) {
-      pending_durations_ref.current.add(track.url);
+      pending_durations_ref.current.add(duration_key(track));
     }
     void (async () => {
       for (const track of missing) {
         const seconds = await load_audio_duration(track.url);
-        pending_durations_ref.current.delete(track.url);
+        pending_durations_ref.current.delete(duration_key(track));
         if (cancelled || seconds <= 0) {
           continue;
         }
         set_durations((current) => {
-          const next = { ...current, [track.url]: seconds };
+          const next = { ...current, [duration_key(track)]: seconds };
           try {
             window.localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(next));
           } catch {
@@ -1568,7 +1573,7 @@ export function MusicPageClient() {
               tracks.map((track, index) => {
                 const vote = votes[track.id];
                 const is_active = song?.id === track.id;
-                const duration_value = track.duration || durations[track.url] || 0;
+                const duration_value = track.duration || durations[duration_key(track)] || 0;
                 const is_voting = voting_id === track.id;
                 return (
                   <div

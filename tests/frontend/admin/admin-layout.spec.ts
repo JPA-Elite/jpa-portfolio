@@ -120,6 +120,40 @@ test.describe("Admin layout", () => {
     await expect(page.locator('input[name="username"]')).toBeVisible();
   });
 
+  test("keeps the clicked sidebar item highlighted while the next page loads", async ({ page }) => {
+    let release_gallery: () => void = () => undefined;
+    const gallery_gate = new Promise<void>((resolve) => {
+      release_gallery = resolve;
+    });
+    await page.route("**/admin/gallery**", async (route) => {
+      await gallery_gate;
+      await route.continue();
+    });
+    const adminlte_loaded = page.waitForResponse((response) => {
+      return response.url().includes("/static/js/pages/admin/adminlte.js") && response.ok();
+    });
+
+    await open_admin_page(page, "/admin/dashboard");
+    await adminlte_loaded;
+    await page.waitForTimeout(300);
+
+    const gallery = page.locator('#adminSidebar a[href="/admin/gallery"]');
+    const item = gallery.locator("xpath=ancestor::li[1]");
+
+    await gallery.click({ noWaitAfter: true });
+    await page.mouse.move(700, 400);
+
+    await expect(gallery).toHaveClass(/active/);
+    await expect(item).not.toHaveClass(/menu-open/);
+    const background = await gallery.evaluate((element) => {
+      return getComputedStyle(element).backgroundColor;
+    });
+    expect(background).not.toBe("rgba(0, 0, 0, 0)");
+
+    release_gallery();
+    await expect(page).toHaveURL(/\/admin\/gallery$/);
+  });
+
   test("opens and closes the sidebar on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open_admin_page(page, "/admin/dashboard");

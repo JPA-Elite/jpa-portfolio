@@ -98,9 +98,6 @@ export function AdminShell({
   useEffect(() => {
     set_pending_path(null);
     close_mobile_sidebar();
-    document
-      .querySelectorAll("#navigation .nav-item.menu-open")
-      .forEach((item) => item.classList.remove("menu-open"));
   }, [pathname, set_pending_path, close_mobile_sidebar]);
 
   useEffect(() => {
@@ -235,10 +232,8 @@ export function AdminShell({
           <nav className="mt-2">
             <ul
               className="nav sidebar-menu flex-column"
-              data-lte-toggle="treeview"
               role="navigation"
               aria-label="Main navigation"
-              data-accordion="false"
               id="navigation"
               onClickCapture={close_mobile_sidebar}
             >

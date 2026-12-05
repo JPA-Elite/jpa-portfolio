@@ -36,7 +36,7 @@ export async function music_list_route(request: Request): Promise<Response> {
       const dict = track.to_dict();
       const mapped: Record<string, unknown> = { ...dict };
       const image = media_src(dict.image);
-      const url = media_src(dict.url);
+      const url = media_src(dict.url, { download_name: String(dict.title ?? "") });
       if (image) {
         mapped.image = image;
       }

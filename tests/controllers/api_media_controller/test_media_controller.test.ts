@@ -206,6 +206,36 @@ describe("media_route", () => {
     );
   });
 
+  it("names downloads after the token title with underscores", async () => {
+    const audio_path = "video/upload/v1744089628/music/a09aumv54pxocezezawf.mp3";
+    const named = create_media_token(audio_path, { download_name: "Music A" }) as string;
+    fetch_mock.mockResolvedValue(upstream_ok());
+
+    const response = await media_route(
+      new Request(`http://localhost/api/media/${named}?download=1`),
+      named,
+    );
+
+    expect(response.headers.get("content-disposition")).toBe(
+      `attachment; filename="Music_A.mp3"; filename*=UTF-8''Music_A.mp3`,
+    );
+  });
+
+  it("keeps unicode titles readable in the utf8 filename", async () => {
+    const audio_path = "video/upload/v1744089628/music/a09aumv54pxocezezawf.mp3";
+    const named = create_media_token(audio_path, { download_name: "Café Song" }) as string;
+    fetch_mock.mockResolvedValue(upstream_ok());
+
+    const response = await media_route(
+      new Request(`http://localhost/api/media/${named}?download=1`),
+      named,
+    );
+
+    expect(response.headers.get("content-disposition")).toBe(
+      `attachment; filename="Caf_Song.mp3"; filename*=UTF-8''Caf%C3%A9_Song.mp3`,
+    );
+  });
+
   it("returns 404 when the upstream asset is missing", async () => {
     fetch_mock.mockResolvedValue(new Response(null, { status: 404 }));
 

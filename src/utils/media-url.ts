@@ -1,4 +1,4 @@
-import { create_media_token, is_allowed_media_path, media_proxy_enabled } from "@/lib/media-token";
+import { create_media_token, is_allowed_media_path, media_proxy_enabled, type MediaTokenOptions } from "@/lib/media-token";
 
 const CLOUDINARY_HOST = "res.cloudinary.com";
 const VIDEO_EXTENSIONS = new Set([
@@ -63,7 +63,7 @@ export function is_proxyable_cloudinary_url(raw: unknown): boolean {
   return Boolean(path && is_allowed_media_path(path));
 }
 
-export function media_src(raw: unknown, options: { ttl_seconds?: number } = {}): string {
+export function media_src(raw: unknown, options: MediaTokenOptions = {}): string {
   if (typeof raw !== "string") {
     return "";
   }
@@ -89,7 +89,7 @@ export function media_src(raw: unknown, options: { ttl_seconds?: number } = {}):
   return `/api/media/${token}`;
 }
 
-export function media_src_or_null(raw: unknown, options: { ttl_seconds?: number } = {}): string | null {
+export function media_src_or_null(raw: unknown, options: MediaTokenOptions = {}): string | null {
   if (typeof raw !== "string" || !raw.trim()) {
     return null;
   }
@@ -99,7 +99,7 @@ export function media_src_or_null(raw: unknown, options: { ttl_seconds?: number 
 export function absolute_media_src(
   raw: unknown,
   origin: string,
-  options: { ttl_seconds?: number } = {},
+  options: MediaTokenOptions = {},
 ): string {
   const src = media_src(raw, options);
   if (!src) {

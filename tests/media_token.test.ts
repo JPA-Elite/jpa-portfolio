@@ -76,6 +76,16 @@ describe("create_media_token", () => {
   it("returns null for a disallowed path", () => {
     expect(create_media_token("https://example.com/a.jpg")).toBeNull();
   });
+
+  it("round trips a download name", () => {
+    const token = create_media_token(IMAGE_PATH, { download_name: "Music A" });
+    expect(read_media_token(token as string)?.name).toBe("Music A");
+  });
+
+  it("drops an empty download name", () => {
+    const token = create_media_token(IMAGE_PATH, { download_name: "   " });
+    expect(read_media_token(token as string)?.name).toBeUndefined();
+  });
 });
 
 describe("read_media_token", () => {

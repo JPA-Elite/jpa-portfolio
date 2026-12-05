@@ -9,11 +9,18 @@ const MIN_TTL_SECONDS = 60;
 const MAX_TTL_SECONDS = 90 * DAY_SECONDS;
 const MAX_TOKEN_LENGTH = 2048;
 const MAX_PATH_LENGTH = 1024;
+const MAX_DOWNLOAD_NAME_LENGTH = 120;
 const ALLOWED_PREFIXES = ["image/upload/", "video/upload/", "raw/upload/"];
 
 export type MediaTokenPayload = {
   path: string;
   expires: number;
+  name?: string;
+};
+
+export type MediaTokenOptions = {
+  ttl_seconds?: number;
+  download_name?: string;
 };
 
 function media_secret(): string {
@@ -54,21 +61,35 @@ export function is_allowed_media_path(path: unknown): boolean {
   return ALLOWED_PREFIXES.some((prefix) => value.startsWith(prefix));
 }
 
+function clean_download_name(name: unknown): string {
+  if (typeof name !== "string") {
+    return "";
+  }
+  return name
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, MAX_DOWNLOAD_NAME_LENGTH);
+}
+
 export function create_media_token(
   path: string,
-  options: { ttl_seconds?: number } = {},
+  options: MediaTokenOptions = {},
 ): string | null {
   if (!media_secret() || !is_allowed_media_path(path)) {
     return null;
   }
   const requested_ttl = options.ttl_seconds ?? default_ttl_seconds();
   const ttl_seconds = Math.min(Math.max(requested_ttl, MIN_TTL_SECONDS), MAX_TTL_SECONDS);
-  const payload = JSON.stringify({
+  const name = clean_download_name(options.download_name);
+  const payload: Record<string, unknown> = {
     v: TOKEN_VERSION,
     p: path,
     e: token_expiry(Date.now(), ttl_seconds),
-  });
-  const encoded = Buffer.from(payload, "utf8").toString("base64url");
+  };
+  if (name) {
+    payload.n = name;
+  }
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   return `${encoded}.${token_signature(encoded)}`;
 }
 
@@ -115,7 +136,10 @@ export function read_media_token(token: string): MediaTokenPayload | null {
   if (parsed.e * 1000 <= Date.now()) {
     return null;
   }
-  return { path: String(parsed.p), expires: parsed.e };
+  const name = clean_download_name(parsed.n);
+  return name
+    ? { path: String(parsed.p), expires: parsed.e, name }
+    : { path: String(parsed.p), expires: parsed.e };
 }
 
 export function media_proxy_enabled(): boolean {

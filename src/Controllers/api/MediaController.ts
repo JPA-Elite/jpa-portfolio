@@ -87,6 +87,49 @@ function download_filename(path: string): string {
   return safe || "media";
 }
 
+function path_extension(path: string): string {
+  const clean = path.split("?")[0].split("#")[0];
+  const raw = clean.split("/").pop() ?? "";
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    void 0;
+  }
+  const dot = decoded.lastIndexOf(".");
+  const extension = dot > 0 ? decoded.slice(dot + 1).toLowerCase() : "";
+  return /^[a-z0-9]{1,8}$/.test(extension) ? extension : "";
+}
+
+function attachment_names(
+  path: string,
+  name: string,
+): { fallback: string; utf8: string } | null {
+  const title = name.trim();
+  if (!title) {
+    return null;
+  }
+  const extension = path_extension(path);
+  let stem = title.replace(/\s+/g, "_").replace(/[\u0000-\u001f\u007f]/g, "_");
+  if (extension && stem.toLowerCase().endsWith(`.${extension}`)) {
+    stem = stem.slice(0, -(extension.length + 1));
+  }
+  if (!stem) {
+    stem = "media";
+  }
+  const utf8 = extension ? `${stem}.${extension}` : stem;
+  const fallback_stem = stem
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/[^A-Za-z0-9._-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[._]+/, "")
+    .slice(0, 80) || "media";
+  return {
+    fallback: extension ? `${fallback_stem}.${extension}` : fallback_stem,
+    utf8,
+  };
+}
+
 async function fetch_upstream(
   url: string,
   headers: Record<string, string>,
@@ -213,9 +256,12 @@ export async function media_route(request: Request, token: string): Promise<Resp
     headers.set("content-length", content_length);
   }
   if (download) {
+    const names = attachment_names(path, String(data.name ?? ""));
     headers.set(
       "content-disposition",
-      `attachment; filename="${download_filename(path)}"`,
+      names
+        ? `attachment; filename="${names.fallback}"; filename*=UTF-8''${encodeURIComponent(names.utf8).replace(/'/g, "%27")}`
+        : `attachment; filename="${download_filename(path)}"`,
     );
   }
 

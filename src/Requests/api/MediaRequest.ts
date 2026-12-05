@@ -11,6 +11,10 @@ export class MediaRequest extends BaseRequest {
         HTTPStatus.FORBIDDEN,
       );
     }
-    return this._success_response({ path: payload.path, expires: payload.expires });
+    return this._success_response({
+      path: payload.path,
+      expires: payload.expires,
+      name: payload.name ?? "",
+    });
   }
 }

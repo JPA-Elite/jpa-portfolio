@@ -1373,10 +1373,6 @@ export function MusicPageClient() {
           <a className="sidebar-booknow-btn" href="/build">
             Build Now
           </a>
-          <a className="sidebar-admin-btn" href="/admin/login" title="Admin Panel">
-            <ion-icon name="settings-outline" />
-            <span>Admin</span>
-          </a>
         </div>
         <ul id="navbarMenu">
           <li>

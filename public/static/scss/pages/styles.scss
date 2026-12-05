@@ -986,132 +986,6 @@ nav #navList li a {
     display: none;
 }
 
-.admin-float-wrap {
-    position: fixed;
-    top: 50%;
-    left: 0;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    z-index: 9999;
-    /* Hidden while page loading overlay is visible */
-    visibility: hidden;
-}
-
-/* Show the admin float once page load is complete */
-body.loading-done .admin-float-wrap {
-    visibility: visible;
-}
-
-.admin-float-btn {
-    background: #007bff;
-    color: white;
-    max-width: 130px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    font-size: 16px;
-    font-weight: 500;
-    border-radius: 0 25px 25px 0;
-    padding-left: 12px;
-    padding-right: 18px;
-    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
-    text-decoration: none;
-    overflow: hidden;
-    white-space: nowrap;
-    transform-origin: left center;
-    transition:
-        max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        padding-left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        padding-right 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease,
-        background 0.3s ease,
-        box-shadow 0.35s ease,
-        border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Minimized state (default): collapse and tuck the Admin button toward the edge */
-.admin-float-wrap:not(.is-maximized) .admin-float-btn {
-    max-width: 0;
-    opacity: 0;
-    padding-left: 0;
-    padding-right: 0;
-    transform: translateX(-24px) scale(0.95);
-    pointer-events: none;
-}
-
-/* Maximized state: slide in from the edge with a soft fade pop;
-   right edge squares off so the pill aligns flush with the chevron container */
-.admin-float-wrap.is-maximized .admin-float-btn {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-    border-radius: 0;
-}
-
-/* Hover animation */
-.admin-float-btn:hover {
-    background: #0056b3;
-}
-
-/* Icon inside */
-.admin-float-btn ion-icon {
-    font-size: 20px;
-    margin-left: 12px;
-    margin-right: 8px;
-}
-
-/* Label text fades in alongside the pill expansion */
-.admin-float-btn span {
-    font-weight: 600;
-    font-size: 14px;
-    opacity: 0;
-    transform: translateX(-8px);
-    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.admin-float-wrap.is-maximized .admin-float-btn span {
-    opacity: 1;
-    transform: translateX(0);
-    transition-delay: 0.09s;
-}
-
-/* Chevron toggle for maximize/minimize */
-.admin-float-toggle {
-    width: 26px;
-    height: 44px;
-    border: none;
-    background: #007bff;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0 12px 12px 0;
-    box-shadow: 2px 4px 10px rgba(0, 0, 0, 0.25);
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.3s ease;
-}
-
-.admin-float-toggle:hover {
-    background: #0056b3;
-}
-
-.admin-float-toggle:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: -4px;
-}
-
-.admin-float-toggle ion-icon {
-    font-size: 16px;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.admin-float-wrap.is-maximized .admin-float-toggle ion-icon {
-    transform: rotate(180deg);
-}
-
 /* =============================================
     PAGE LOADING OVERLAY — atomic orbit loader
    ============================================= */
@@ -1329,10 +1203,6 @@ ion-icon { pointer-events: none !important; }
     display: none;
 }
 
-.sidebar-admin-btn {
-    display: none;
-}
-
 /* Mobile Navigation */
 @media only screen and (max-width: 768px) {
     .language-selector .booknow-btn {
@@ -1371,37 +1241,6 @@ ion-icon { pointer-events: none !important; }
 
     :root[data-theme=dark] .sidebar-booknow-btn {
         color: #fff !important;
-    }
-
-    .sidebar-admin-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 8px 0 16px;
-        color: var(--text-secondary);
-        font-size: 12px;
-        text-decoration: none;
-        opacity: 0.6;
-        transition: opacity 0.3s;
-    }
-
-    .sidebar-admin-btn:hover {
-        opacity: 1;
-        color: var(--accent-color);
-    }
-
-    .sidebar-admin-btn ion-icon {
-        font-size: 14px;
-    }
-
-    .sidebar-admin-btn span {
-        font-weight: 500;
-    }
-
-    .admin-float-wrap,
-    .admin-float-btn {
-        display: none !important;
     }
 
     nav #navList {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
 import type { DomainConfig } from "@/site/domains";
 import type { PageSeo } from "@/site/seo";
@@ -122,7 +122,6 @@ export function SitePage({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loadingOverlayRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const [admin_maximized, set_admin_maximized] = useState(false);
   const theme = useSyncExternalStore(subscribe_theme, get_theme, get_server_theme);
 
   const globals: Record<string, unknown> = {
@@ -336,26 +335,6 @@ export function SitePage({
           />
         </div>
       </SiteMainContext.Provider>
-      {!is_professional ? (
-        <div
-          className={admin_maximized ? "admin-float-wrap is-maximized" : "admin-float-wrap"}
-          id="adminFloat"
-        >
-          <a href="/admin/login" className="admin-float-btn" title="Admin Panel">
-            <ion-icon name="settings-outline" />
-            <span>Admin</span>
-          </a>
-          <button
-            type="button"
-            className="admin-float-toggle"
-            aria-expanded={admin_maximized}
-            aria-label={admin_maximized ? "Minimize Admin Panel" : "Maximize Admin Panel"}
-            onClick={() => set_admin_maximized((value) => !value)}
-          >
-            <ion-icon name="chevron-forward-outline" />
-          </button>
-        </div>
-      ) : null}
       <ImageModal t={t} />
       <NameEditModal t={t} />
       <ConfirmModal />

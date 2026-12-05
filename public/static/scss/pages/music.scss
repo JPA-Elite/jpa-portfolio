@@ -3065,11 +3065,8 @@ body.lyrics-modal-open {
     color: #fff;
 }
 
-/* ── Sidebar Build Now + Admin (mobile) ── */
+/* ── Sidebar Build Now (mobile) ── */
 .sidebar-booknow-btn {
-    display: none;
-}
-.sidebar-admin-btn {
     display: none;
 }
 
@@ -3187,31 +3184,5 @@ body.lyrics-modal-open {
 
     .sidebar-booknow-btn ion-icon {
         font-size: 16px;
-    }
-
-    .sidebar-admin-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 8px 0 16px;
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 12px;
-        text-decoration: none;
-        opacity: 0.6;
-        transition: opacity 0.3s;
-    }
-
-    .sidebar-admin-btn:hover {
-        opacity: 1;
-        color: #2962ff;
-    }
-
-    .sidebar-admin-btn ion-icon {
-        font-size: 14px;
-    }
-
-    .sidebar-admin-btn span {
-        font-weight: 500;
     }
 }

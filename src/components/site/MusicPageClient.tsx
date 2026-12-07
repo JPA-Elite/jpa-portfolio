@@ -1498,9 +1498,9 @@ export function MusicPageClient() {
         </button>
         <div className="music-list">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <h2 id="music-header">
+            <h1 id="music-header">
               {total === null ? "My Tracks" : `My Tracks (${total} ${total === 1 ? "song" : "songs"})`}
-            </h2>
+            </h1>
             <button
               id="categoryToggle"
               type="button"

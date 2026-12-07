@@ -3,6 +3,12 @@ import { SitePage } from "@/components/site/SitePage";
 import { BookingForm } from "@/components/site/BookingForm";
 import type { BookingLabels, BookingServiceOption } from "@/components/site/BookingForm";
 import { get_page_context } from "@/lib/page-context";
+import { seo_metadata } from "@/site/metadata";
+
+export async function generateMetadata() {
+  const ctx = await get_page_context("/build", "pages.booking");
+  return seo_metadata(ctx.seo);
+}
 
 const SERVICES = [
   ["Website Development", "globe-outline", "Custom websites, landing pages, portfolios, and business sites."],

@@ -4,6 +4,7 @@ import { Searchbar } from "@/components/site/Searchbar";
 import { GalleryGrid } from "@/components/site/GalleryGrid";
 import type { GalleryCardData, GalleryGridLabels } from "@/components/site/GalleryGrid";
 import { get_page_context } from "@/lib/page-context";
+import { seo_metadata } from "@/site/metadata";
 import { GalleryRepository } from "@/Repositories/GalleryRepository";
 import { GalleryService } from "@/Services/GalleryService";
 import { SortOrder } from "@/core/configurations";
@@ -13,6 +14,11 @@ import { localized_text, truncate_text } from "@/utils/localized";
 import { record_page_visit } from "@/lib/visit-tracking";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const ctx = await get_page_context("/gallery", "pages.gallery");
+  return seo_metadata(ctx.seo);
+}
 
 const ITEMS_PER_PAGE = 6;
 
@@ -100,6 +106,7 @@ export default async function GalleryPage({
                 <ion-icon name="images-outline" />
                 {ctx.t("Gallery_Channel_Badge")}
               </span>
+              <h1 className="gallery-header__title">{ctx.t("Gallery")}</h1>
               <p className="gallery-header__subtitle">{ctx.t("Gallery_Header_Subtitle")}</p>
             </div>
             <div className="gallery-header__stats" aria-label={ctx.t("Gallery_Stats_Aria")}>

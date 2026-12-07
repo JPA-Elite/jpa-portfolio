@@ -15,6 +15,31 @@ export const expect_hashed_css_bundle = async (page: Page): Promise<void> => {
 };
 
 export const expect_seo = async (page: Page): Promise<void> => {
-  expect(await page.title()).not.toBe("");
+  expect(await page.locator("title").count()).toBe(1);
+  const title = (await page.title()).trim();
+  expect(title).not.toBe("");
+  expect(title).toContain("Joshua Algadipe");
+
+  const headings = page.locator("h1");
+  expect(await headings.count()).toBe(1);
+  expect((await headings.first().innerText()).trim()).not.toBe("");
+
+  const description = (
+    (await page.locator('meta[name="description"]').getAttribute("content")) ?? ""
+  ).trim();
+  expect(await page.locator('meta[name="description"]').count()).toBe(1);
+  expect(description).not.toBe("");
+  expect(description.length).toBeLessThanOrEqual(160);
+
+  const canonical = (
+    (await page.locator('link[rel="canonical"]').getAttribute("href")) ?? ""
+  ).trim();
+  expect(canonical).toMatch(/^https?:\/\//);
+
+  const robots = (await page.locator('meta[name="robots"]').getAttribute("content")) ?? "";
+  if (!robots.includes("noindex")) {
+    expect(await page.locator('script[type="application/ld+json"]').count()).toBeGreaterThan(0);
+  }
+
   expect(await page.locator('meta[name="viewport"]').count()).toBeGreaterThan(0);
 };

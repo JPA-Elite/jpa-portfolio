@@ -1,6 +1,12 @@
-import { SeoHead } from "@/components/site/SeoHead";
+import { SeoJsonLd } from "@/components/site/SeoJsonLd";
 import { get_page_context } from "@/lib/page-context";
+import { seo_metadata } from "@/site/metadata";
 import { record_page_visit } from "@/lib/visit-tracking";
+
+export async function generateMetadata() {
+  const ctx = await get_page_context("/add_portfolio_form", "pages.add_portfolio_form");
+  return seo_metadata(ctx.seo);
+}
 
 export default async function AddPortfolioFormPage() {
   record_page_visit("/add_portfolio_form");
@@ -8,7 +14,7 @@ export default async function AddPortfolioFormPage() {
 
   return (
     <>
-      <SeoHead seo={ctx.seo} />
+      <SeoJsonLd seo={ctx.seo} />
       <h1>Add Portfolio Entry</h1>
       <form action="/api/add_portfolio" method="POST">
         <label htmlFor="id">ID:</label>

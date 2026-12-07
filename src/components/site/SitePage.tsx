@@ -8,7 +8,7 @@ import { PageScripts, PageStyles } from "@/components/site/PageAssets";
 import { createTranslator } from "@/core/getText";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
-import { SeoHead } from "@/components/site/SeoHead";
+import { SeoJsonLd } from "@/components/site/SeoJsonLd";
 import { SiteMainContext } from "@/components/site/site-main-context";
 import { ToastHost } from "@/components/site/ToastHost";
 import { Chatbox } from "@/components/site/Chatbox";
@@ -297,7 +297,7 @@ export function SitePage({
 
   return (
     <>
-      <SeoHead seo={seo} />
+      <SeoJsonLd seo={seo} />
       <PageStyles page_key={page_key} />
       <div
         ref={loadingOverlayRef}

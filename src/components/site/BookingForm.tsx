@@ -462,7 +462,7 @@ export function BookingForm({
         <div className="booking-icon">
           <ion-icon name="book-outline" />
         </div>
-        <h2>{labels.title}</h2>
+        <h1>{labels.title}</h1>
         <p>{labels.subtitle}</p>
       </div>
 

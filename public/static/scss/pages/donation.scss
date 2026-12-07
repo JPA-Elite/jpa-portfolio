@@ -32,8 +32,9 @@
     50% { transform: scale(1.08); }
 }
 
-#donation h2 {
+#donation h1 {
     font-size: 28px;
+    margin-top: 0;
     margin-bottom: 8px;
     color: var(--text-primary);
     font-weight: 700;
@@ -325,7 +326,7 @@
         font-size: 22px;
     }
 
-    #donation h2 {
+    #donation h1 {
         font-size: 22px;
     }
 

@@ -4,6 +4,7 @@ import { Searchbar } from "@/components/site/Searchbar";
 import { VlogGrid } from "@/components/site/VlogGrid";
 import type { VlogCardData, VlogGridLabels } from "@/components/site/VlogGrid";
 import { get_page_context } from "@/lib/page-context";
+import { seo_metadata } from "@/site/metadata";
 import { VideoRepository } from "@/Repositories/VideoRepository";
 import { VideoService } from "@/Services/VideoService";
 import { SortOrder } from "@/core/configurations";
@@ -13,6 +14,11 @@ import { media_src } from "@/utils/media-url";
 import { record_page_visit } from "@/lib/visit-tracking";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const ctx = await get_page_context("/vlog", "pages.vlog");
+  return seo_metadata(ctx.seo);
+}
 
 const ITEMS_PER_PAGE = 3;
 
@@ -95,6 +101,7 @@ export default async function VlogPage({
                 <ion-icon name="play-circle-outline" />
                 {ctx.t("Vlog_Channel_Badge")}
               </span>
+              <h1 className="vlog-header__title">{ctx.t("Vlog")}</h1>
               <p className="vlog-header__subtitle">{ctx.t("Vlog_Header_Subtitle")}</p>
             </div>
             <div className="vlog-header__stats" aria-label={ctx.t("Vlog_Stats_Aria")}>

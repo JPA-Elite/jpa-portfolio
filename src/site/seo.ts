@@ -23,6 +23,8 @@ export const SITE_ALTERNATE_NAMES = [
   "jpastack.com",
 ];
 export const SITE_JOB_TITLE = "Software Engineer";
+export const SITE_EMAIL = "algadipej962@gmail.com";
+export const SITE_COUNTRY = "PH";
 export const SITE_PROFILES = [
   "https://github.com/JPA-Elite",
   "https://www.linkedin.com/in/joshua-algadipe-53933924b/",
@@ -51,6 +53,13 @@ export const PROFESSIONAL_EXCLUDED_PAGES = new Set(
   Array.from(PROFESSIONAL_PERSONAL_PATHS).map((path) => path.replace(/^\//, "")),
 );
 
+export const SHARED_CANONICAL_PAGES = new Set([
+  "portfolio",
+  "gallery",
+  "build",
+  "app_details",
+]);
+
 type SeoDefaults = {
   title: string;
   description: string;
@@ -66,9 +75,8 @@ export const SITE_DEFAULTS: Record<string, SeoDefaults> = {
   [PROFESSIONAL]: {
     title: "Joshua Algadipe — Software Engineer Portfolio & Resume",
     description:
-      "Joshua Algadipe is a software engineer. Explore the Joshua Algadipe " +
-      "Portfolio and Resume — selected projects, technical skills, professional " +
-      "experience, and contact details.",
+      "Joshua Algadipe — software engineer portfolio and resume. Selected projects, " +
+      "technical skills, professional experience, and contact details.",
     keywords:
       "Joshua Algadipe, Joshua Algadipe Portfolio, Joshua Algadipe Resume, " +
       "Joshua Algadipe Professional, software engineer, full stack developer, " +
@@ -77,8 +85,8 @@ export const SITE_DEFAULTS: Record<string, SeoDefaults> = {
   [SOCIAL]: {
     title: "Joshua Algadipe | Personal Portfolio",
     description:
-      "Step into the personal side of Joshua Algadipe — stories, photos, vlogs, " +
-      "favorite music, and the projects he is building along the way.",
+      "Explore the portfolio of Joshua Algadipe — projects, technical skills, " +
+      "experience, photos, vlogs, and the work he is building.",
     keywords: "Joshua Algadipe, personal portfolio, blog, vlog, gallery, music, projects",
   },
 };
@@ -88,9 +96,8 @@ export const PAGE_SEO: Record<string, PageSeoEntry> = {
     [PROFESSIONAL]: {
       title: "Joshua Algadipe Portfolio & Resume | Software Engineer",
       description:
-        "Joshua Algadipe Portfolio — the professional profile and resume of " +
-        "Joshua Algadipe, a software engineer. Browse selected projects, " +
-        "technical skills, experience, and ways to get in touch.",
+        "Joshua Algadipe is a software engineer. Browse his portfolio, resume, " +
+        "selected projects, technical skills, and ways to get in touch.",
       keywords:
         "Joshua Algadipe, Joshua Algadipe Portfolio, Joshua Algadipe Resume, " +
         "Joshua Algadipe Professional, software engineer portfolio, " +
@@ -99,8 +106,8 @@ export const PAGE_SEO: Record<string, PageSeoEntry> = {
     [SOCIAL]: {
       title: "Joshua Algadipe Portfolio | Personal Projects & Stories",
       description:
-        "Explore the personal portfolio of Joshua Algadipe — stories, photos, " +
-        "vlogs, favorite music, and the projects he is building along the way.",
+        "Explore the portfolio of Joshua Algadipe — selected projects, technical " +
+        "skills, professional experience, photos, vlogs, and favorite music.",
       keywords:
         "Joshua Algadipe, Joshua Algadipe Portfolio, personal portfolio, blog, " +
         "vlog, gallery, music, projects",
@@ -221,6 +228,7 @@ export type PageSeo = {
   site_name: string;
   site: string;
   page: string;
+  locale: string;
   canonical?: string;
   image?: string;
   structured_data?: Record<string, unknown>;
@@ -230,6 +238,7 @@ export type SeoRequestContext = {
   path?: string;
   host?: string | null;
   protocol?: string | null;
+  locale?: string | null;
   domain_config?: DomainConfig;
 };
 
@@ -259,6 +268,7 @@ export function resolve_page_seo(
     site_name: SITE_NAME,
     site: variant,
     page: page_key,
+    locale: "en",
   };
   Object.assign(meta, SITE_DEFAULTS[variant]);
   const page_entry = page_key ? PAGE_SEO[page_key] ?? {} : {};
@@ -342,25 +352,44 @@ export function site_structured_data(
   if (meta.robots === NOINDEX_ROBOTS) {
     return {};
   }
-  const base = (canonical_base(meta.site, ctx) || "").replace(/\/+$/, "");
+  let base = "";
+  if (meta.canonical) {
+    try {
+      base = new URL(meta.canonical).origin;
+    } catch {
+      base = "";
+    }
+  }
+  if (!base) {
+    base = (canonical_base(meta.site, ctx) || "").replace(/\/+$/, "");
+  }
   if (!base) {
     return {};
   }
+  const professional_base = (canonical_base(PROFESSIONAL, ctx) || base).replace(/\/+$/, "");
+  const profile_url = `${professional_base}/portfolio`;
   const site_id = `${base}/#website`;
-  const person_id = `${base}/#person`;
+  const person_id = `${professional_base}/#person`;
   const page_url = (meta.canonical || `${base}/`).replace(/\/+$/, "") || `${base}/`;
   const image = meta.image;
-  const resume_url = absolute(meta.site, RESUME_PDF, ctx);
+  const resume_url = absolute(PROFESSIONAL, RESUME_PDF, ctx);
+  const language = (meta.locale || "en").replace("_", "-");
   const person: Record<string, unknown> = {
     "@type": "Person",
     "@id": person_id,
     name: AUTHOR,
     alternateName: ["Joshua Algadipe", "Joshua P. Algadipe"],
-    url: `${base}/`,
+    url: profile_url,
+    mainEntityOfPage: profile_url,
     jobTitle: SITE_JOB_TITLE,
     description: SITE_DESCRIPTION,
+    email: SITE_EMAIL,
     knowsAbout: SITE_KNOWS_ABOUT,
     sameAs: SITE_PROFILES,
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: SITE_COUNTRY,
+    },
     hasOccupation: {
       "@type": "Occupation",
       name: SITE_JOB_TITLE,
@@ -377,16 +406,24 @@ export function site_structured_data(
     name: SITE_NAME,
     alternateName: SITE_ALTERNATE_NAMES,
     description: SITE_DESCRIPTION,
-    inLanguage: "en",
+    inLanguage: language,
     publisher: { "@id": person_id },
   };
+  const page_type =
+    meta.page === "portfolio"
+      ? "ProfilePage"
+      : ["gallery", "vlog", "music"].includes(meta.page)
+        ? "CollectionPage"
+        : meta.page === "concern"
+          ? "ContactPage"
+          : "WebPage";
   const page: Record<string, unknown> = {
-    "@type": meta.page === "portfolio" ? "ProfilePage" : "WebPage",
+    "@type": page_type,
     "@id": `${page_url}#page`,
     url: page_url,
     name: meta.title || `${AUTHOR} Portfolio`,
     description: meta.description || SITE_DESCRIPTION,
-    inLanguage: "en",
+    inLanguage: language,
     isPartOf: { "@id": site_id },
     about: { "@id": person_id },
   };
@@ -397,7 +434,7 @@ export function site_structured_data(
   if (resume_url) {
     graph.push({
       "@type": "DigitalDocument",
-      "@id": `${base}/#resume`,
+      "@id": `${professional_base}/#resume`,
       name: RESUME_DOCUMENT_NAME,
       description: `Resume of ${AUTHOR}, software engineer.`,
       url: resume_url,
@@ -408,38 +445,28 @@ export function site_structured_data(
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
-export function robots_txt(base_url = ""): string {
-  let base = String(base_url || "").trim().replace(/\/+$/, "");
-  if (base) {
-    const scheme_separator = base.indexOf("://");
-    if (scheme_separator !== -1) {
-      const scheme = base.slice(0, scheme_separator);
-      const host = base.slice(scheme_separator + 3);
-      if (host.toLowerCase().startsWith("www.")) {
-        base = `${scheme}://${host.slice(4)}`;
-      }
-    }
-  }
-  const lines = ["User-agent: *", "Allow: /", "Disallow: /admin", "Disallow: /api/"];
-  if (base) {
-    lines.push(`Sitemap: ${base}/sitemap.xml`);
-  }
-  return `${lines.join("\n")}\n`;
-}
-
 export function page_seo_context(
   endpoint?: string | null,
   site?: SiteKind | null,
   overrides?: Partial<PageSeo> | null,
   ctx?: SeoRequestContext,
 ): PageSeo {
-  const meta = resolve_page_seo(endpoint, site, overrides);
+  const initial = resolve_page_seo(endpoint, site, overrides);
+  const canonical_site =
+    initial.site === SOCIAL && SHARED_CANONICAL_PAGES.has(initial.page)
+      ? PROFESSIONAL
+      : initial.site;
+  const meta =
+    canonical_site === initial.site
+      ? initial
+      : resolve_page_seo(endpoint, canonical_site as SiteKind, overrides);
+  meta.locale = ctx?.locale || meta.locale || "en";
   let path = ctx?.path ?? "";
   if (!path && meta.page) {
     path = meta.page === "portfolio" ? "/portfolio" : "";
   }
   if (meta.canonical === undefined) {
-    meta.canonical = path ? `${canonical_base(meta.site, ctx)}${path}` : "";
+    meta.canonical = path ? `${canonical_base(canonical_site, ctx)}${path}` : "";
   }
   let image = meta.image;
   if (!image) {

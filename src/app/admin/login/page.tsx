@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import Script from "next/script";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { PageScripts, PageStyles } from "@/components/site/PageAssets";
@@ -14,6 +15,11 @@ import { record_page_visit } from "@/lib/visit-tracking";
 import { loginAction } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Admin Login",
+  robots: { index: false, follow: false },
+};
 
 function otp_length(): number {
   const parsed = Number.parseInt(process.env.ADMIN_OTP_LENGTH ?? "6", 10);

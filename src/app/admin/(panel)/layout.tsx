@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { get_admin_context } from "@/lib/admin-context";
 import { ADMIN_LOGIN_PATH, MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
@@ -10,6 +11,11 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminVideoPreviewModal } from "@/components/admin/AdminVideoPreviewModal";
 import { Clickable } from "@/components/site/Clickable";
 import { ToastHost } from "@/components/site/ToastHost";
+
+export const metadata: Metadata = {
+  title: "Admin",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const session = await SessionStore.load();

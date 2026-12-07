@@ -39,6 +39,7 @@ export async function get_page_context(
     path: pathname,
     host,
     protocol,
+    locale,
     domain_config: domains,
   });
   const t = (msgid: string) => gettext(msgid, locale);

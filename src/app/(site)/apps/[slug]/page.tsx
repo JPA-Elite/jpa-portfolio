@@ -14,6 +14,9 @@ import { BuiltAppService } from "@/Services/BuiltAppService";
 import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
 import { resolve_built_app_display } from "@/Services/PortfolioDisplayService";
 import { media_src } from "@/utils/media-url";
+import { seo_metadata } from "@/site/metadata";
+import type { PageSeo } from "@/site/seo";
+import { cache } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -65,12 +68,7 @@ function tech_count_label(count: number, t: (msgid: string) => string): string {
   return `${count} technologies`;
 }
 
-export default async function AppDetailsPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
+const load_built_app = cache(async (slug: string) => {
   const service = new BuiltAppService(new BuiltAppRepository());
 
   try {
@@ -79,7 +77,111 @@ export default async function AppDetailsPage({
     void 0;
   }
 
-  const app = await service.get_active_built_app_by_slug(slug);
+  return service.get_active_built_app_by_slug(slug);
+});
+
+function app_schema(seo: PageSeo, app_data: Record<string, any>, app_name: string): void {
+  const structured = seo.structured_data;
+  const graph = structured?.["@graph"];
+  if (!Array.isArray(graph) || !seo.canonical) {
+    return;
+  }
+  let origin = "";
+  try {
+    origin = new URL(seo.canonical).origin;
+  } catch {
+    origin = "";
+  }
+  const application: Record<string, unknown> = {
+    "@type": "SoftwareApplication",
+    "@id": `${seo.canonical}#application`,
+    name: app_name,
+    description: String(app_data.short_description || app_data.full_description?.[0] || app_name),
+    applicationCategory: "Application",
+    operatingSystem: String(app_data.platform || "Web"),
+    url: seo.canonical,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+  };
+  if (seo.image) {
+    application.image = seo.image;
+  }
+  const screenshots = (Array.isArray(app_data.snapshots) ? app_data.snapshots : [])
+    .map((snapshot: Record<string, any>) => String(snapshot.image_url || ""))
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((url: string) =>
+      url.startsWith("http://") || url.startsWith("https://")
+        ? url
+        : `${origin}${url.startsWith("/") ? url : `/${url}`}`,
+    );
+  if (screenshots.length) {
+    application.screenshot = screenshots;
+  }
+  if (app_data.version) {
+    application.softwareVersion = String(app_data.version);
+  }
+  graph.push(application);
+  if (origin) {
+    graph.push({
+      "@type": "BreadcrumbList",
+      "@id": `${seo.canonical}#breadcrumb`,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Portfolio",
+          item: `${origin}/portfolio`,
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Built Apps",
+          item: `${origin}/portfolio#built-apps`,
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: app_name,
+          item: seo.canonical,
+        },
+      ],
+    });
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const app = await load_built_app(slug);
+  if (!app) {
+    return {};
+  }
+  const ctx = await get_page_context(`/apps/${slug}`, "pages.built_app_details", null);
+  const app_data = app_with_media_urls(resolve_built_app_display(app.to_dict(), ctx.locale));
+  const app_name = String(app_data.name ?? "");
+  const seo = await get_page_context(`/apps/${slug}`, "pages.built_app_details", {
+    title: `${app_name} — Built Apps | Joshua Algadipe`,
+    description: `${app_data.short_description || app_name} Learn more and download ${app_name}.`,
+    keywords: `${app_name}, ${app_data.platform || ""} app, download, Joshua Algadipe, built apps`,
+    image: String(app_data.icon_image_url || ""),
+  });
+  return seo_metadata(seo.seo);
+}
+
+export default async function AppDetailsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const app = await load_built_app(slug);
   if (!app) {
     notFound();
   }
@@ -96,7 +198,9 @@ export default async function AppDetailsPage({
     keywords: `${app_name}, ${app_data.platform || ""} app, download, Joshua Algadipe, built apps`,
     image: String(app_data.icon_image_url || ""),
   });
+  app_schema(seo.seo, app_data, app_name);
 
+  const service = new BuiltAppService(new BuiltAppRepository());
   const other_apps = (await service.get_active_built_apps())
     .filter((candidate) => candidate.slug !== app.slug)
     .slice(0, 6)

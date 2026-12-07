@@ -155,7 +155,7 @@ export function SiteFooter({
           data-copyright-owner="Joshua Algadipe"
           data-copyright-rights={t("Footer_All_Rights_Reserved")}
         >
-          {`\u00a9 2025 Joshua Algadipe. ${t("Footer_All_Rights_Reserved")}`}
+          {`\u00a9 ${new Date().getFullYear()} Joshua Algadipe. ${t("Footer_All_Rights_Reserved")}`}
         </p>
       </footer>
     </>

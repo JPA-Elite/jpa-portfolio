@@ -69,7 +69,7 @@ export function DonationContent({
           <div className="donation-icon">
             <ion-icon name="heart-outline" />
           </div>
-          <h2>{header}</h2>
+          <h1>{header}</h1>
           <p>{message}</p>
         </div>
 

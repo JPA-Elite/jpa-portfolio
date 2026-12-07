@@ -4,8 +4,31 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { get_locale } from "@/core/locale";
 import { current_site } from "@/site/domains";
 
+function site_metadata_base(): URL {
+  const raw = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.LANDING_DOMAIN ||
+    "https://jpastack.com"
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  try {
+    return new URL(raw.includes("://") ? raw : `https://${raw}`);
+  } catch {
+    return new URL("https://jpastack.com");
+  }
+}
+
 export const metadata: Metadata = {
-  title: "Joshua Algadipe",
+  metadataBase: site_metadata_base(),
+  title: {
+    default: "Joshua Algadipe",
+    template: "%s",
+  },
+  applicationName: "JPAStack",
+  authors: [{ name: "Joshua Algadipe" }],
+  creator: "Joshua Algadipe",
+  publisher: "JPAStack",
 };
 
 export const viewport: Viewport = {
@@ -37,7 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const site = current_site(header_store.get("host"));
 
   return (
-    <html lang={is_admin ? "en" : locale} suppressHydrationWarning>
+    <html lang={is_admin ? "en" : locale.replace("_", "-")} suppressHydrationWarning>
       <body className={body_class_for(pathname, site)} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: SITE_THEME_SCRIPT }} />
         {is_admin ? (

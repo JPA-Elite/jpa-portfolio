@@ -10,11 +10,17 @@ import {
 } from "@/components/site/ProfileSections";
 import { get_page_context } from "@/lib/page-context";
 import { get_profile_data } from "@/lib/profile-data";
+import { seo_metadata } from "@/site/metadata";
 import { PROFILE_IMAGE, PROFILE_IMAGE_GIF, RESUME_PDF } from "@/core/configurations";
 import { gettext } from "@/core/getText";
 import { record_page_visit } from "@/lib/visit-tracking";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const ctx = await get_page_context("/portfolio", "pages.portfolio");
+  return seo_metadata(ctx.seo);
+}
 
 type Translate = (msgid: string) => string;
 

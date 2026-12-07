@@ -427,6 +427,7 @@
     flex-direction: column;
     gap: 15px;
     overflow-y: auto;
+    overflow-anchor: none;
     padding-bottom: 12px;
 }
 
@@ -1083,6 +1084,25 @@
     justify-content: center;
     align-items: center;
     margin: 8px 0;
+}
+
+.comment-loading-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #aaa;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.comment-loading-more .comment-spinner {
+    margin: 0;
+}
+
+.comment-loading-more .comment-spinner .spinner {
+    width: 14px;
+    height: 14px;
+    border-width: 2px;
 }
 
 .comment-spinner .spinner {

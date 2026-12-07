@@ -24,7 +24,7 @@ declare global {
   }
 }
 
-const COMMENTS_PER_PAGE = 100;
+const COMMENTS_PER_PAGE = 20;
 const MAX_COMMENT_LENGTH = 1000;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const PROFILE_MODAL_MIN_SIZE = 220;
@@ -202,13 +202,17 @@ export function open_image_modal(
   open_slides = false,
   slides_data: unknown = null,
 ): void {
+  const selected_id = slides_data === null || slides_data === undefined ? "" : String(slides_data);
+  if (open_slides && selected_id) {
+    sync_comment_url(selected_id);
+  }
   set_image_modal({
     open: true,
     src: String(cover_image ?? ""),
     title: String(title ?? ""),
     description: String(subtitle ?? ""),
     enable_comments: Boolean(open_slides),
-    selected_id: slides_data === null || slides_data === undefined ? "" : String(slides_data),
+    selected_id,
     gallery: [],
     gallery_index: 0,
     story: null,
@@ -323,6 +327,25 @@ function comment_id_type(): string {
   return id_type ? String(id_type) : "gallery_id";
 }
 
+function sync_comment_url(selected_id: string | null): void {
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") {
+    return;
+  }
+  const url = new URL(window.location.href);
+  const id_type = comment_id_type();
+  if (selected_id) {
+    url.searchParams.set(id_type, selected_id);
+    url.hash = "comments";
+  } else {
+    url.searchParams.delete(id_type);
+    if (url.hash === "#comments") url.hash = "";
+  }
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (next === current) return;
+  window.history.replaceState(window.history.state, "", next);
+}
+
 function is_video_file(file_src: string): boolean {
   if (!file_src) return false;
   const [path, query = ""] = file_src.split("?");
@@ -406,55 +429,131 @@ export function ImageModal({ t }: { t: Translate }) {
   const [profile_size, set_profile_size] = useState<{ width: number; height: number } | null>(null);
   const profile_resize_ref = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
   const comments_request_ref = useRef(0);
+  const comment_list_ref = useRef<HTMLDivElement | null>(null);
+  const loading_more_ref = useRef(false);
+  const load_more_token_ref = useRef(0);
+  const page_ref = useRef(1);
+  const scroll_to_bottom_ref = useRef(false);
+  const scroll_restore_ref = useRef<{ height: number; top: number } | null>(null);
+  const [has_more, set_has_more] = useState(false);
+  const [loading_more, set_loading_more] = useState(false);
   const recognition_ref = useRef<{ stop?: () => void } | null>(null);
 
-  const load_comments = useCallback(async (selected_id: string) => {
-    if (!selected_id) {
-      set_comments([]);
-      set_total(0);
-      return;
-    }
+  const load_comments = useCallback(
+    async (selected_id: string, options: { scroll_to_bottom?: boolean } = {}) => {
+      load_more_token_ref.current += 1;
+      loading_more_ref.current = false;
+      set_loading_more(false);
+      page_ref.current = 1;
+      set_has_more(false);
+      if (!selected_id) {
+        set_comments([]);
+        set_total(0);
+        return;
+      }
+      const base = comment_base_url();
+      const id_type = comment_id_type();
+      const request_id = ++comments_request_ref.current;
+      const params = new URLSearchParams({
+        [id_type]: selected_id,
+        page: "1",
+        limit: String(COMMENTS_PER_PAGE),
+      });
+
+      try {
+        const response = await fetch(`/api/${base}?${params.toString()}`);
+        if (!response.ok) throw new Error("Failed to load comments");
+        const data = (await response.json()) as {
+          comments?: CommentItem[];
+          total?: number;
+          display_name?: string | null;
+          avatar_url?: string | null;
+        };
+        if (request_id !== comments_request_ref.current) return;
+        const list = Array.isArray(data.comments) ? [...data.comments].reverse() : [];
+        const next_total = Number(data.total ?? list.length);
+        page_ref.current = 1;
+        set_comments(list);
+        set_total(next_total);
+        set_has_more(list.length < next_total);
+        if (options.scroll_to_bottom) scroll_to_bottom_ref.current = true;
+        const next_profile: Partial<ProfileState> = {};
+        if (typeof data.display_name === "string" && data.display_name.trim() !== "") {
+          next_profile.display_name = data.display_name;
+        }
+        if (typeof data.avatar_url === "string" && data.avatar_url.trim() !== "") {
+          next_profile.avatar_url = data.avatar_url;
+        }
+        if (Object.keys(next_profile).length) set_profile(next_profile);
+      } catch (error) {
+        if (request_id !== comments_request_ref.current) return;
+        console.error(error);
+        set_comments([]);
+        set_total(0);
+        set_has_more(false);
+      }
+    },
+    [],
+  );
+
+  const load_older_comments = useCallback(async () => {
+    if (loading_more_ref.current || !has_more || !modal.selected_id) return;
+    const next_page = page_ref.current + 1;
+    const token = ++load_more_token_ref.current;
+    const request_id = comments_request_ref.current;
     const base = comment_base_url();
     const id_type = comment_id_type();
-    const request_id = ++comments_request_ref.current;
     const params = new URLSearchParams({
-      [id_type]: selected_id,
-      page: "1",
+      [id_type]: modal.selected_id,
+      page: String(next_page),
       limit: String(COMMENTS_PER_PAGE),
     });
 
+    loading_more_ref.current = true;
+    set_loading_more(true);
     try {
       const response = await fetch(`/api/${base}?${params.toString()}`);
       if (!response.ok) throw new Error("Failed to load comments");
-      const data = (await response.json()) as {
-        comments?: CommentItem[];
-        total?: number;
-        display_name?: string | null;
-        avatar_url?: string | null;
-      };
+      const data = (await response.json()) as { comments?: CommentItem[]; total?: number };
       if (request_id !== comments_request_ref.current) return;
-      const list = Array.isArray(data.comments) ? [...data.comments].reverse() : [];
-      set_comments(list);
-      set_total(Number(data.total ?? list.length));
-      const next_profile: Partial<ProfileState> = {};
-      if (typeof data.display_name === "string" && data.display_name.trim() !== "") {
-        next_profile.display_name = data.display_name;
-      }
-      if (typeof data.avatar_url === "string" && data.avatar_url.trim() !== "") {
-        next_profile.avatar_url = data.avatar_url;
-      }
-      if (Object.keys(next_profile).length) set_profile(next_profile);
+      const older = Array.isArray(data.comments) ? [...data.comments].reverse() : [];
+      const next_total = Number(data.total ?? total);
+      const list_el = comment_list_ref.current;
+      const restore = list_el
+        ? { height: list_el.scrollHeight, top: list_el.scrollTop }
+        : null;
+      if (restore) scroll_restore_ref.current = restore;
+      page_ref.current = next_page;
+      set_comments((current) => {
+        const seen = new Set(current.map((item) => item._id));
+        return [...older.filter((item) => !seen.has(item._id)), ...current];
+      });
+      set_total(next_total);
+      set_has_more(older.length > 0 && next_page * COMMENTS_PER_PAGE < next_total);
     } catch (error) {
-      if (request_id !== comments_request_ref.current) return;
       console.error(error);
-      set_comments([]);
-      set_total(0);
+    } finally {
+      if (token === load_more_token_ref.current) {
+        loading_more_ref.current = false;
+        set_loading_more(false);
+      }
     }
-  }, []);
+  }, [has_more, modal.selected_id, total]);
+
+  const handle_comment_scroll = useCallback(() => {
+    const el = comment_list_ref.current;
+    if (!el || el.scrollTop > 80) return;
+    void load_older_comments();
+  }, [load_older_comments]);
 
   useEffect(() => {
     window.openModal = open_image_modal;
     window.closeModal = () => {
+      comments_request_ref.current += 1;
+      load_more_token_ref.current += 1;
+      if (image_modal_state.enable_comments) {
+        sync_comment_url(null);
+      }
       set_emoji_open(false);
       set_image_modal({ open: false, enable_comments: false, selected_id: "" });
     };
@@ -487,14 +586,38 @@ export function ImageModal({ t }: { t: Translate }) {
     set_comment_text("");
     set_comments([]);
     set_total(0);
+    set_has_more(false);
+    set_loading_more(false);
+    page_ref.current = 1;
+    loading_more_ref.current = false;
+    load_more_token_ref.current += 1;
+    comments_request_ref.current += 1;
+    scroll_to_bottom_ref.current = false;
+    scroll_restore_ref.current = null;
     set_profile_card(null);
     set_profile_size(null);
     set_liking_comments({});
   }, [modal.open, modal.selected_id]);
 
   useEffect(() => {
+    const el = comment_list_ref.current;
+    if (!el) return;
+    if (scroll_to_bottom_ref.current) {
+      scroll_to_bottom_ref.current = false;
+      scroll_restore_ref.current = null;
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const restore = scroll_restore_ref.current;
+    if (restore) {
+      scroll_restore_ref.current = null;
+      el.scrollTop = el.scrollHeight - restore.height + restore.top;
+    }
+  }, [comments]);
+
+  useEffect(() => {
     if (!modal.open || !modal.enable_comments || !modal.selected_id) return;
-    void load_comments(modal.selected_id);
+    void load_comments(modal.selected_id, { scroll_to_bottom: true });
   }, [modal.open, modal.enable_comments, modal.selected_id, load_comments]);
 
   useEffect(() => {
@@ -532,7 +655,7 @@ export function ImageModal({ t }: { t: Translate }) {
       });
       if (!response.ok) throw new Error("Failed to submit comment");
       set_comment_text("");
-      await load_comments(modal.selected_id);
+      await load_comments(modal.selected_id, { scroll_to_bottom: true });
     } catch (error) {
       console.error(error);
     } finally {
@@ -834,6 +957,14 @@ export function ImageModal({ t }: { t: Translate }) {
             {t("Modal_Comments_Label")} (<span id="commentCount">{total}</span>)
           </span>
           <div className="comment-header__actions">
+            {loading_more ? (
+              <span className="comment-loading-more" role="status" aria-live="polite">
+                <span className="comment-spinner" aria-hidden="true">
+                  <span className="spinner" />
+                </span>
+                <span>{t("Modal_Loading")}</span>
+              </span>
+            ) : null}
             <button
               type="button"
               className="comment-header-edit-btn"
@@ -857,7 +988,7 @@ export function ImageModal({ t }: { t: Translate }) {
             </Clickable>
           </div>
         </div>
-        <div className="comment-list">
+        <div className="comment-list" ref={comment_list_ref} onScroll={handle_comment_scroll}>
           {comments.map((comment) => {
             const liked = Boolean(comment.is_liked);
             const is_liking = Boolean(liking_comments[comment._id]);

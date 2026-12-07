@@ -24,6 +24,7 @@ export type VlogGridLabels = {
   sharePrompt: string;
   badge: string;
   tagsLabel: string;
+  engagementAria: string;
 };
 
 type VlogCounts = {
@@ -288,6 +289,26 @@ function VlogCard({
             </span>
           ) : null}
         </div>
+        <div className="video-count-badges" aria-label={labels.engagementAria}>
+          <span
+            className={
+              counts.is_liked
+                ? "video-count-badge video-count-badge--like is-active"
+                : "video-count-badge video-count-badge--like"
+            }
+          >
+            <ion-icon name={counts.is_liked ? "heart" : "heart-outline"} />
+            <span className="like-count" data-raw={counts.like_counts}>
+              {format_number(counts.like_counts)}
+            </span>
+          </span>
+          <span className="video-count-badge">
+            <ion-icon name="chatbubble-outline" />
+            <span className="comment-count" data-raw={counts.comment_counts}>
+              {format_number(counts.comment_counts)}
+            </span>
+          </span>
+        </div>
       </div>
 
       <div className="video-content">
@@ -314,9 +335,6 @@ function VlogCard({
           >
             <ion-icon name={counts.is_liked ? "heart" : "heart-outline"} />
             <span className="like-text">{labels.like}</span>
-            <span className="like-count" data-raw={counts.like_counts}>
-              {format_number(counts.like_counts)}
-            </span>
           </button>
           <button type="button" className="action-btn comment-btn" onClick={open_modal}>
             <ion-icon name="chatbubbles-outline" /> {labels.comment}

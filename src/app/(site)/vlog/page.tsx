@@ -75,6 +75,7 @@ export default async function VlogPage({
     sharePrompt: ctx.t("Share_Copy_Link_Prompt"),
     badge: ctx.t("Vlog_Badge_Label"),
     tagsLabel: ctx.t("Tags_Label"),
+    engagementAria: ctx.t("Vlog_Engagement_Aria"),
   };
 
   return (

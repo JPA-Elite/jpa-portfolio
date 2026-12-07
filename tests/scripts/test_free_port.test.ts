@@ -3,6 +3,7 @@ import {
   free_port,
   parse_netstat_listeners,
   parse_pid_list,
+  resolve_cli_port,
   wait_for_port_free,
 } from "../../scripts/free-port";
 
@@ -29,6 +30,18 @@ describe("parse_netstat_listeners", () => {
 
   it("returns nothing for empty output", () => {
     expect(parse_netstat_listeners("", 3000)).toEqual([]);
+  });
+});
+
+describe("resolve_cli_port", () => {
+  it("maps named ports", () => {
+    expect(resolve_cli_port("dev")).toBe(3000);
+    expect(resolve_cli_port("playwright")).toBe(4173);
+  });
+
+  it("parses numeric values and falls back to the dev port", () => {
+    expect(resolve_cli_port("8080")).toBe(8080);
+    expect(resolve_cli_port("invalid")).toBe(3000);
   });
 });
 

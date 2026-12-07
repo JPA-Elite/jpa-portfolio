@@ -1,11 +1,16 @@
 export const IMAGE_PATH = "/static/images/";
 export const DOCUMENT_PATH = "/static/documents/";
 export const JSON_PATH = "/static/json/";
+export const ADMIN_ASSET_PATH = "/static/admin/";
 
 export const PROFILE_IMAGE = `${IMAGE_PATH}1x1_the_eys_will_move_and_also_its_m.webp`;
 export const PROFILE_IMAGE_GIF = `${IMAGE_PATH}08a08500-b5ae-41da-9c7c-d99b34a4dc2c_video.gif`;
 export const RESUME_PDF = `${DOCUMENT_PATH}joshua_algadipe.pdf`;
 export const CHAT_ICON = `${IMAGE_PATH}chat.webp`;
+export const NO_PROJECT_IMAGE = `${IMAGE_PATH}no-project.webp`;
+export const EN_FLAG_IMAGE = `${IMAGE_PATH}en_flag.webp`;
+export const PH_FLAG_IMAGE = `${IMAGE_PATH}ph_flag.webp`;
+export const ADMIN_LOGO_IMAGE = `${ADMIN_ASSET_PATH}assets/img/AdminLTELogo.png`;
 export const GALLERY_JSON_PATH = `${JSON_PATH}gallery.json`;
 export const VLOG_JSON_PATH = `${JSON_PATH}vlog.json`;
 

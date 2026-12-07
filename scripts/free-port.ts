@@ -2,8 +2,22 @@ import { execFileSync } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEV_PORT, PLAYWRIGHT_PORT } from "../src/constants/ports";
 
-export const default_port = 3000;
+export const default_port = DEV_PORT;
+
+const NAMED_PORTS: Record<string, number> = {
+  dev: DEV_PORT,
+  playwright: PLAYWRIGHT_PORT,
+};
+
+export function resolve_cli_port(value: string | undefined): number {
+  if (value && value in NAMED_PORTS) {
+    return NAMED_PORTS[value];
+  }
+  const parsed = Number(value ?? process.env.PORT ?? default_port);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : default_port;
+}
 
 const delay = (ms: number): Promise<void> => {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -151,8 +165,7 @@ const is_main_module = (): boolean => {
 };
 
 if (is_main_module()) {
-  const arg_port = Number(process.argv[2] ?? process.env.PORT ?? default_port);
-  const port = Number.isInteger(arg_port) && arg_port > 0 ? arg_port : default_port;
+  const port = resolve_cli_port(process.argv[2]);
   free_port(port)
     .then((result) => {
       if (result.killed.length) {

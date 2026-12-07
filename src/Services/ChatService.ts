@@ -2,6 +2,7 @@ import { gettext } from "@/core/getText";
 import { KnowledgeBaseService, type KnowledgeSection } from "@/Services/KnowledgeBaseService";
 import { GeminiService, type ChatTurn } from "@/Services/GeminiService";
 import { SortOrder } from "@/core/configurations";
+import { SURVEY_LINKS } from "@/constants/site";
 import { cache } from "@/lib/cache";
 import { SITE_PROFESSIONAL } from "@/site/constants";
 
@@ -339,8 +340,8 @@ export const SURVEY_LINK_PATTERNS = [
   "google form", "google forms", "forms.gle", "the survey",
 ];
 
-export const SURVEY_URL_DEFAULT = "https://forms.gle/QV5kHc3STEFDFUYf9";
-export const SURVEY_URL_PROFESSIONAL = "https://forms.gle/5UqVgzzxgkJS11Qj9";
+export const SURVEY_URL_DEFAULT = SURVEY_LINKS.default;
+export const SURVEY_URL_PROFESSIONAL = SURVEY_LINKS.professional;
 
 export const URL_QUESTION_PATTERNS = [
   "what is the url", "whats the url", "what is url", "whats url", "whats your url",

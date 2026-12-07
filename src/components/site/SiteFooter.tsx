@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { SITE_AUTHOR, SITE_EMAIL, SITE_LINKS, SITE_PHONE_HREF } from "@/constants/site";
 import { IonIconsLoader } from "@/components/site/IonIconsLoader";
 import { SiteModeToggle } from "@/components/site/SiteModeToggle";
 import { get_server_theme, get_theme, subscribe_theme, toggle_theme } from "@/components/site/site-theme";
@@ -52,7 +53,7 @@ export function SiteFooter({
           <li className="social-icon__item">
             <a
               className="social-icon__link"
-              href="https://www.facebook.com/profile.php?id=100017724583212"
+              href={SITE_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
@@ -64,7 +65,7 @@ export function SiteFooter({
           <li className="social-icon__item">
             <a
               className="social-icon__link"
-              href="https://www.linkedin.com/in/joshua-algadipe-53933924b/"
+              href={SITE_LINKS.linkedin}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="LinkedIn"
@@ -76,7 +77,7 @@ export function SiteFooter({
           <li className="social-icon__item">
             <a
               className="social-icon__link"
-              href="https://github.com/JPA-Elite"
+              href={SITE_LINKS.github}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="GitHub"
@@ -86,13 +87,13 @@ export function SiteFooter({
             </a>
           </li>
           <li className="social-icon__item">
-            <a className="social-icon__link" href="mailto:algadipej962@gmail.com" aria-label="Email">
+            <a className="social-icon__link" href={`mailto:${SITE_EMAIL}`} aria-label="Email">
               <ion-icon name="mail-outline" />
               <span className="social-icon__label">{t("Email")}</span>
             </a>
           </li>
           <li className="social-icon__item">
-            <a className="social-icon__link" href="tel:+639319127640" aria-label="Call">
+            <a className="social-icon__link" href={SITE_PHONE_HREF} aria-label="Call">
               <ion-icon name="call-outline" />
               <span className="social-icon__label">{t("Footer_Call_Label")}</span>
             </a>
@@ -152,10 +153,10 @@ export function SiteFooter({
       <footer className="site-legal-footer">
         <p
           id="copyright"
-          data-copyright-owner="Joshua Algadipe"
+          data-copyright-owner={SITE_AUTHOR}
           data-copyright-rights={t("Footer_All_Rights_Reserved")}
         >
-          {`\u00a9 ${new Date().getFullYear()} Joshua Algadipe. ${t("Footer_All_Rights_Reserved")}`}
+          {`\u00a9 ${new Date().getFullYear()} ${SITE_AUTHOR}. ${t("Footer_All_Rights_Reserved")}`}
         </p>
       </footer>
     </>

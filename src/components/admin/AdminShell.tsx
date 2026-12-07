@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { ADMIN_LOGO_IMAGE } from "@/core/configurations";
 import { AdminNavLink } from "@/components/admin/AdminNavLink";
 import { use_admin_ui } from "@/stores/admin-ui";
 
@@ -221,7 +222,7 @@ export function AdminShell({
         <div className="sidebar-brand">
           <AdminNavLink href="/admin/dashboard" className="brand-link">
             <img
-              src="/static/admin/assets/img/AdminLTELogo.png"
+              src={ADMIN_LOGO_IMAGE}
               alt="AdminLTE Logo"
               className="brand-image opacity-75"
             />

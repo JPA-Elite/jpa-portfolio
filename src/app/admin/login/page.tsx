@@ -9,6 +9,7 @@ import { OtpVerifyModal } from "@/components/admin/OtpVerifyModal";
 import { ToastHost } from "@/components/site/ToastHost";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 import { MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
+import { HCAPTCHA_SCRIPT_URL, hcaptcha_enabled } from "@/security/hcaptcha";
 import { read_flashes } from "@/security/flash";
 import { SessionStore } from "@/security/session";
 import { record_page_visit } from "@/lib/visit-tracking";
@@ -52,9 +53,7 @@ export default async function AdminLoginPage({
   if (error === "password") {
     errors.password = "Password is required.";
   }
-  const hcaptcha_enabled = !["false", "0", "no", "off"].includes(
-    (process.env.HCAPTCHA_ENABLED ?? "true").toLowerCase(),
-  );
+  const captcha_enabled = hcaptcha_enabled();
   const hcaptcha_site_key = process.env.HCAPTCHA_SITE_KEY ?? "";
 
   return (
@@ -68,7 +67,7 @@ export default async function AdminLoginPage({
         rel="stylesheet"
         href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css"
       />
-      {hcaptcha_enabled ? (<Script src="https://hcaptcha.com/1/api.js" strategy="afterInteractive" />) : null}
+      {captcha_enabled ? (<Script src={HCAPTCHA_SCRIPT_URL} strategy="afterInteractive" />) : null}
       <PageStyles page_key="admin_login" />
 
       <div className="login-box">
@@ -88,7 +87,7 @@ export default async function AdminLoginPage({
               action={loginAction}
               nonce={nonce}
               errors={errors}
-              hcaptcha_enabled={hcaptcha_enabled}
+              hcaptcha_enabled={captcha_enabled}
               hcaptcha_site_key={hcaptcha_site_key}
             />
           </div>

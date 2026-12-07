@@ -1,22 +1,12 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { DEV_ORIGIN_HOSTS } from "./src/constants/site";
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   reactStrictMode: true,
   poweredByHeader: false,
-  allowedDevOrigins: [
-    "127.0.0.1",
-    "[::1]",
-    "jpastack.local",
-    "professional.jpastack.local",
-    "social.jpastack.local",
-    "config.jpastack.local",
-    "jpastack.com",
-    "professional.jpastack.com",
-    "social.jpastack.com",
-    "config.jpastack.com",
-  ],
+  allowedDevOrigins: [...DEV_ORIGIN_HOSTS],
   sassOptions: {
     silenceDeprecations: ["legacy-js-api", "import"],
   },

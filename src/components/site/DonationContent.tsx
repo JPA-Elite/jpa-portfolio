@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SITE_AUTHOR_FULL } from "@/constants/site";
 
 const PAYMENT_PANELS = [
   {
@@ -128,7 +129,7 @@ export function DonationContent({
                 <div className="payment-info">
                   <div className="info-item">
                     <ion-icon name="person-outline" />
-                    <span>Joshua P. Algadipe</span>
+                    <span>{SITE_AUTHOR_FULL}</span>
                   </div>
                   <div className="info-item">
                     <ion-icon name={panel.info_icon} />

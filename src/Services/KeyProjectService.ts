@@ -4,7 +4,7 @@ import path from "node:path";
 import type { IKeyProjectRepository } from "@/Repositories/Interfaces/IKeyProjectRepository";
 import { KeyProject } from "@/Models/KeyProject";
 import { SortOrder } from "@/core/configurations";
-import { CloudinaryFolders, CloudinaryResourceType } from "@/constants/cloudinary";
+import { CloudinaryFolders, CloudinaryResourceType, CLOUDINARY_HOST } from "@/constants/cloudinary";
 import { cleanup_uploaded_files, upload_file_to_cloudinary } from "@/utils/cloudinaryUpload";
 import { SeedService } from "@/Services/SeedService";
 import { normalized_text_map, same_text_map } from "@/core/i18n";
@@ -356,7 +356,7 @@ export class KeyProjectService {
   }
 
   async _cleanup_image_url(url: unknown): Promise<void> {
-    if (!url || !String(url).includes("res.cloudinary.com")) {
+    if (!url || !String(url).includes(CLOUDINARY_HOST)) {
       return;
     }
     await cleanup_uploaded_files(null, String(url));

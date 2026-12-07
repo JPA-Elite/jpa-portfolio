@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { PLAYWRIGHT_PORT } from "../../../src/constants/ports";
 import { admin_cookie_name, admin_session_data, signed_session_cookie } from "./admin-session";
 
 export const ADMIN_USERNAME = process.env.PLAYWRIGHT_ADMIN_USERNAME ?? "admin";
@@ -20,14 +21,19 @@ export const MOCK_VIDEO_FILE = {
   buffer: Buffer.from("mock-video-content"),
 };
 
+export function playwright_base_url(): string {
+  return (
+    process.env.PLAYWRIGHT_BASE_URL ??
+    `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? PLAYWRIGHT_PORT}`
+  );
+}
+
 export const open_admin_page = async (
   page: Page,
   path: string,
   options: { mfa_verified?: boolean } = {},
 ): Promise<void> => {
-  const base =
-    process.env.PLAYWRIGHT_BASE_URL ??
-    `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+  const base = playwright_base_url();
   await page.context().addCookies([
     {
       name: admin_cookie_name,

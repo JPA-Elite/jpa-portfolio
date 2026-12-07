@@ -1,4 +1,5 @@
 import { SitePage } from "@/components/site/SitePage";
+import { SURVEY_LINKS } from "@/constants/site";
 import { get_page_context } from "@/lib/page-context";
 import { seo_metadata } from "@/site/metadata";
 import { record_page_visit } from "@/lib/visit-tracking";
@@ -13,8 +14,8 @@ export default async function ConcernPage() {
   const ctx = await get_page_context("/concern", "pages.concern");
   const form_url =
     ctx.site === "professional"
-      ? "https://forms.gle/5UqVgzzxgkJS11Qj9"
-      : "https://forms.gle/QV5kHc3STEFDFUYf9";
+      ? SURVEY_LINKS.professional
+      : SURVEY_LINKS.default;
 
   return (
     <SitePage

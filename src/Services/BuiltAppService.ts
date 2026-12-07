@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { IBuiltAppRepository } from "@/Repositories/Interfaces/IBuiltAppRepository";
 import { BuiltApp } from "@/Models/BuiltApp";
 import { SortOrder } from "@/core/configurations";
-import { CloudinaryFolders, CloudinaryResourceType } from "@/constants/cloudinary";
+import { CloudinaryFolders, CloudinaryResourceType, CLOUDINARY_HOST } from "@/constants/cloudinary";
 import { cleanup_uploaded_files, upload_file_to_cloudinary } from "@/utils/cloudinaryUpload";
 import { SeedService } from "@/Services/SeedService";
 import builtAppsSeed from "@/data/built_apps.json";
@@ -342,7 +342,7 @@ export class BuiltAppService {
   }
 
   async _cleanup_image_url(url: unknown): Promise<void> {
-    if (!url || !String(url).includes("res.cloudinary.com")) {
+    if (!url || !String(url).includes(CLOUDINARY_HOST)) {
       return;
     }
     await cleanup_uploaded_files(null, String(url));

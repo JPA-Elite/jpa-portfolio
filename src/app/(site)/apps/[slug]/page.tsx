@@ -10,6 +10,7 @@ import type {
   AppTechRow,
 } from "@/components/site/AppDetailsInteractions";
 import { get_page_context } from "@/lib/page-context";
+import { SITE_AUTHOR } from "@/constants/site";
 import { BuiltAppService } from "@/Services/BuiltAppService";
 import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
 import { resolve_built_app_display } from "@/Services/PortfolioDisplayService";
@@ -167,9 +168,9 @@ export async function generateMetadata({
   const app_data = app_with_media_urls(resolve_built_app_display(app.to_dict(), ctx.locale));
   const app_name = String(app_data.name ?? "");
   const seo = await get_page_context(`/apps/${slug}`, "pages.built_app_details", {
-    title: `${app_name} — Built Apps | Joshua Algadipe`,
+    title: `${app_name} — Built Apps | ${SITE_AUTHOR}`,
     description: `${app_data.short_description || app_name} Learn more and download ${app_name}.`,
-    keywords: `${app_name}, ${app_data.platform || ""} app, download, Joshua Algadipe, built apps`,
+    keywords: `${app_name}, ${app_data.platform || ""} app, download, ${SITE_AUTHOR}, built apps`,
     image: String(app_data.icon_image_url || ""),
   });
   return seo_metadata(seo.seo);
@@ -193,9 +194,9 @@ export default async function AppDetailsPage({
   const app_name = String(app_data.name ?? "");
 
   const seo = await get_page_context(`/apps/${slug}`, "pages.built_app_details", {
-    title: `${app_name} — Built Apps | Joshua Algadipe`,
+    title: `${app_name} — Built Apps | ${SITE_AUTHOR}`,
     description: `${app_data.short_description || app_name} Learn more and download ${app_name}.`,
-    keywords: `${app_name}, ${app_data.platform || ""} app, download, Joshua Algadipe, built apps`,
+    keywords: `${app_name}, ${app_data.platform || ""} app, download, ${SITE_AUTHOR}, built apps`,
     image: String(app_data.icon_image_url || ""),
   });
   app_schema(seo.seo, app_data, app_name);

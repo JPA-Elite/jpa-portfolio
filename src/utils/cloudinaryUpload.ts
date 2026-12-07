@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { CLOUDINARY_API_BASE } from "@/constants/cloudinary";
 import { delete_image_from_cloudinary } from "@/utils/media";
 
 function signature(params: Record<string, string>, apiSecret: string): string {
@@ -49,7 +50,7 @@ export async function upload_file_to_cloudinary(
     form.append("public_id", options.public_id);
   }
 
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, {
+  const response = await fetch(`${CLOUDINARY_API_BASE}/${cloudName}/${resourceType}/upload`, {
     method: "POST",
     body: form,
   });

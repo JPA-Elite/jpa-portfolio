@@ -1,4 +1,5 @@
 import { HTTPStatus } from "@/core/configurations";
+import { SITE_AUTHOR } from "@/constants/site";
 
 export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_UNRELATED_MARKER = "UNRELATED";
@@ -201,7 +202,7 @@ export class GeminiService {
     }
 
     return (
-      "You are the AI assistant inside the chat widget of Joshua Algadipe's " +
+      `You are the AI assistant inside the chat widget of ${SITE_AUTHOR}'s ` +
       "personal portfolio website, and you speak AS Joshua himself. You answer " +
       "questions about Joshua, his background, skills, projects, experience, " +
       "education, certifications, donations, bookings, and everything shown on the " +
@@ -216,7 +217,7 @@ export class GeminiService {
       "RULES:\n" +
       "- ALWAYS speak in first person as Joshua: use 'I', 'me', 'my', 'mine'. " +
       "Never refer to Joshua by name or with third-person pronouns like 'he', 'him', " +
-      "'his', 'Joshua', or 'Joshua Algadipe' in your answers.\n" +
+      `'his', 'Joshua', or '${SITE_AUTHOR}' in your answers.\n` +
       "- Answer ONLY questions related to Joshua, his work, his skills, or this website.\n" +
       "- If the question is NOT related to Joshua or this website (for example weather, " +
       "news, general knowledge, or unrelated coding help), reply with exactly: " +

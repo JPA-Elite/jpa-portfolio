@@ -1,7 +1,9 @@
 import { spawn } from "node:child_process";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import { PLAYWRIGHT_PORT } from "../../src/constants/ports";
+import { SITE_DOMAINS } from "../../src/constants/site";
 
-const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
+const port = Number(process.env.PLAYWRIGHT_PORT ?? PLAYWRIGHT_PORT);
 const session_secret = process.env.PLAYWRIGHT_SESSION_SECRET ?? "playwright-test-secret";
 
 export const run_command = (
@@ -38,11 +40,11 @@ export const start_mock_server = async (): Promise<void> => {
     MEDIA_PROXY_ENABLED: process.env.MEDIA_PROXY_ENABLED || "true",
     MEDIA_TOKEN_SECRET:
       process.env.MEDIA_TOKEN_SECRET || "playwright-test-media-secret",
-    LANDING_DOMAIN: process.env.LANDING_DOMAIN || "jpastack.local",
+    LANDING_DOMAIN: process.env.LANDING_DOMAIN || SITE_DOMAINS.landing.local,
     PROFESSIONAL_DOMAIN:
-      process.env.PROFESSIONAL_DOMAIN || "professional.jpastack.local",
-    SOCIAL_DOMAIN: process.env.SOCIAL_DOMAIN || "social.jpastack.local",
-    ADMIN_DOMAIN: process.env.ADMIN_DOMAIN || "config.jpastack.local",
+      process.env.PROFESSIONAL_DOMAIN || SITE_DOMAINS.professional.local,
+    SOCIAL_DOMAIN: process.env.SOCIAL_DOMAIN || SITE_DOMAINS.social.local,
+    ADMIN_DOMAIN: process.env.ADMIN_DOMAIN || SITE_DOMAINS.admin.local,
   };
   await run_command("npx", ["tsx", "scripts/migrate.ts", "all"], env);
   const next = spawn("npx", ["next", "start", "-p", String(port)], { env, stdio: "inherit", shell: true });

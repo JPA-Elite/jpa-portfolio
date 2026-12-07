@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
+import { ADMIN_LOGO_IMAGE } from "@/core/configurations";
 import { ROLE_ADMIN } from "@/constants/loginRoles";
 import { get_admin_context } from "@/lib/admin-context";
 import { ADMIN_LOGIN_PATH, MFA_VERIFIED_SESSION_KEY } from "@/security/admin_access";
@@ -61,7 +62,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
         href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
         crossOrigin="anonymous"
       />
-      <link rel="icon" type="image/png" href="/static/admin/assets/img/AdminLTELogo.png" />
+      <link rel="icon" type="image/png" href={ADMIN_LOGO_IMAGE} />
       <script
         src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"
         crossOrigin="anonymous"

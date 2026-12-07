@@ -1,4 +1,14 @@
-import { RESUME_PDF } from "@/core/configurations";
+import { PROFILE_IMAGE, RESUME_PDF } from "@/core/configurations";
+import {
+  SITE_AUTHOR,
+  SITE_AUTHOR_FULL,
+  SITE_COUNTRY,
+  SITE_DOMAINS,
+  SITE_EMAIL,
+  SITE_JOB_TITLE,
+  SITE_NAME,
+  SITE_PROFILES,
+} from "@/constants/site";
 import {
   PROFESSIONAL_PERSONAL_PATHS,
   SITE_PROFESSIONAL,
@@ -12,23 +22,16 @@ import {
 export const PROFESSIONAL = SITE_PROFESSIONAL;
 export const SOCIAL = SITE_SOCIAL;
 
-export const SITE_NAME = "JPAStack";
-export const AUTHOR = "Joshua Algadipe";
+export const AUTHOR = SITE_AUTHOR;
+export { SITE_COUNTRY, SITE_EMAIL, SITE_JOB_TITLE, SITE_NAME, SITE_PROFILES };
+
 export const SITE_ALTERNATE_NAMES = [
-  "Joshua Algadipe",
-  "Joshua Algadipe Portfolio",
-  "Joshua Algadipe Resume",
-  "Joshua Algadipe Professional",
-  "JPAStack Portfolio",
-  "jpastack.com",
-];
-export const SITE_JOB_TITLE = "Software Engineer";
-export const SITE_EMAIL = "algadipej962@gmail.com";
-export const SITE_COUNTRY = "PH";
-export const SITE_PROFILES = [
-  "https://github.com/JPA-Elite",
-  "https://www.linkedin.com/in/joshua-algadipe-53933924b/",
-  "https://www.facebook.com/profile.php?id=100017724583212",
+  SITE_AUTHOR,
+  `${SITE_AUTHOR} Portfolio`,
+  `${SITE_AUTHOR} Resume`,
+  `${SITE_AUTHOR} Professional`,
+  `${SITE_NAME} Portfolio`,
+  SITE_DOMAINS.landing.production,
 ];
 export const SITE_KNOWS_ABOUT = [
   "Software engineering",
@@ -42,10 +45,10 @@ export const SITE_KNOWS_ABOUT = [
   "Docker",
 ];
 export const SITE_DESCRIPTION =
-  "Joshua Algadipe is a software engineer building reliable web applications, " +
+  `${SITE_AUTHOR} is a software engineer building reliable web applications, ` +
   "APIs, and product features from idea to deployment.";
-export const RESUME_DOCUMENT_NAME = "Joshua Algadipe Resume";
-export const DEFAULT_OG_IMAGE = "images/1x1_the_eys_will_move_and_also_its_m.webp";
+export const RESUME_DOCUMENT_NAME = `${SITE_AUTHOR} Resume`;
+export const DEFAULT_OG_IMAGE = PROFILE_IMAGE;
 export const DEFAULT_ROBOTS = "index,follow";
 export const NOINDEX_ROBOTS = "noindex,nofollow";
 
@@ -378,7 +381,7 @@ export function site_structured_data(
     "@type": "Person",
     "@id": person_id,
     name: AUTHOR,
-    alternateName: ["Joshua Algadipe", "Joshua P. Algadipe"],
+    alternateName: [SITE_AUTHOR, SITE_AUTHOR_FULL],
     url: profile_url,
     mainEntityOfPage: profile_url,
     jobTitle: SITE_JOB_TITLE,
@@ -470,7 +473,7 @@ export function page_seo_context(
   }
   let image = meta.image;
   if (!image) {
-    image = `/static/${DEFAULT_OG_IMAGE}`;
+    image = DEFAULT_OG_IMAGE;
   }
   meta.image = absolute(meta.site, image, ctx);
   meta.structured_data = site_structured_data(meta, ctx);

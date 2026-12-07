@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 
-const ESM_SRC = "https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js";
-const NOMODULE_SRC = "https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js";
+const IONICONS_BASE = "https://unpkg.com/ionicons@5.5.2/dist/ionicons";
+const ESM_SRC = `${IONICONS_BASE}/ionicons.esm.js`;
+const NOMODULE_SRC = `${IONICONS_BASE}/ionicons.js`;
 
 let icons_loading = false;
 

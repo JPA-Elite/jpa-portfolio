@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { PLAYWRIGHT_PORT } from "./src/constants/ports";
+import { SITE_LOCAL_HOST_GLOB } from "./src/constants/site";
 
-const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
+const port = Number(process.env.PLAYWRIGHT_PORT ?? PLAYWRIGHT_PORT);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`;
 
 const web_server_env: Record<string, string> = {};
@@ -35,7 +37,7 @@ export default defineConfig({
     baseURL,
     headless: true,
     launchOptions: {
-      args: ["--host-resolver-rules=MAP *.jpastack.local 127.0.0.1"],
+      args: [`--host-resolver-rules=MAP ${SITE_LOCAL_HOST_GLOB} 127.0.0.1`],
     },
     trace: "off",
     screenshot: "off",

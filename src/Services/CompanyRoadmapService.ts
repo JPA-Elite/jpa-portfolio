@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { CompanyRoadmap } from "@/Models/CompanyRoadmap";
 import type { ICompanyRoadmapRepository } from "@/Repositories/Interfaces/ICompanyRoadmapRepository";
-import { SortOrder } from "@/core/configurations";
-import { CloudinaryFolders, CloudinaryResourceType } from "@/constants/cloudinary";
+import { NO_PROJECT_IMAGE, SortOrder } from "@/core/configurations";
+import { CloudinaryFolders, CloudinaryResourceType, CLOUDINARY_HOST } from "@/constants/cloudinary";
 import { cleanup_uploaded_files, upload_file_to_cloudinary } from "@/utils/cloudinaryUpload";
 import { KEY_PROJECT_LOCALES } from "@/constants/portfolio_locales";
 import { SeedService } from "@/Services/SeedService";
@@ -13,7 +13,7 @@ type TextMap = Record<string, string>;
 type ListMap = Record<string, string[]>;
 
 const LOCALES = [...KEY_PROJECT_LOCALES];
-const PLACEHOLDER = "/static/images/no-project.webp";
+const PLACEHOLDER = NO_PROJECT_IMAGE;
 
 export class CompanyRoadmapService {
   readonly repository: ICompanyRoadmapRepository;
@@ -673,7 +673,7 @@ export class CompanyRoadmapService {
   }
 
   async _cleanup_image_url(url: unknown): Promise<void> {
-    if (!url || !String(url).includes("res.cloudinary.com")) {
+    if (!url || !String(url).includes(CLOUDINARY_HOST)) {
       return;
     }
     await cleanup_uploaded_files(null, String(url));

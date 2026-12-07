@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { CLOUDINARY_API_BASE } from "@/constants/cloudinary";
 
 const execFileAsync = promisify(execFile);
 
@@ -89,7 +90,7 @@ export async function delete_image_from_cloudinary(imageUrl: string): Promise<bo
 
   try {
     const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/resources/image/upload?public_ids[]=${encodeURIComponent(publicId)}`,
+      `${CLOUDINARY_API_BASE}/${cloudName}/resources/image/upload?public_ids[]=${encodeURIComponent(publicId)}`,
       {
         method: "DELETE",
         headers: { Authorization: authHeader },

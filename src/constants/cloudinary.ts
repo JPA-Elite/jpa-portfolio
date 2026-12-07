@@ -18,3 +18,7 @@ export const CloudinaryResourceType = {
   AUDIO: "video",
   RAW: "raw",
 } as const;
+
+export const CLOUDINARY_HOST = "res.cloudinary.com";
+
+export const CLOUDINARY_API_BASE = "https://api.cloudinary.com/v1_1";

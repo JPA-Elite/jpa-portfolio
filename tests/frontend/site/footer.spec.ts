@@ -1,8 +1,10 @@
 import { expect, test } from "../support/test";
+import { PLAYWRIGHT_PORT } from "../../../src/constants/ports";
+import { SITE_DOMAINS } from "../../../src/constants/site";
 
-const port = process.env.PLAYWRIGHT_PORT ?? "4173";
-const social_url = `http://social.jpastack.local:${port}/portfolio`;
-const professional_url = `http://professional.jpastack.local:${port}/portfolio`;
+const port = process.env.PLAYWRIGHT_PORT ?? String(PLAYWRIGHT_PORT);
+const social_url = `http://${SITE_DOMAINS.social.local}:${port}/portfolio`;
+const professional_url = `http://${SITE_DOMAINS.professional.local}:${port}/portfolio`;
 
 test("shows the professional mode switch on the social site", async ({ page }) => {
   await page.goto(social_url, { waitUntil: "networkidle" });

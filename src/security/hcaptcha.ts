@@ -1,8 +1,9 @@
 export const HCAPTCHA_VERIFY_URL = "https://hcaptcha.com/siteverify";
+export const HCAPTCHA_SCRIPT_URL = "https://hcaptcha.com/1/api.js";
 
 export type HcaptchaResult = [boolean, Record<string, any>];
 
-function _hcaptcha_enabled(): boolean {
+export function hcaptcha_enabled(): boolean {
   const raw = process.env.HCAPTCHA_ENABLED ?? "true";
   return !["false", "0", "no", "off"].includes(raw.trim().toLowerCase());
 }
@@ -11,7 +12,7 @@ export async function verify_hcaptcha(
   token: string,
   remote_ip: string | null = null,
 ): Promise<HcaptchaResult> {
-  if (!_hcaptcha_enabled()) {
+  if (!hcaptcha_enabled()) {
     return [true, { success: true, bypass: true }];
   }
 

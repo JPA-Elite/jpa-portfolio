@@ -2,33 +2,34 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { get_locale } from "@/core/locale";
+import { SITE_AUTHOR, SITE_METADATA_BASE, SITE_NAME } from "@/constants/site";
 import { current_site } from "@/site/domains";
 
 function site_metadata_base(): URL {
   const raw = (
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.LANDING_DOMAIN ||
-    "https://jpastack.com"
+    SITE_METADATA_BASE
   )
     .trim()
     .replace(/\/+$/, "");
   try {
     return new URL(raw.includes("://") ? raw : `https://${raw}`);
   } catch {
-    return new URL("https://jpastack.com");
+    return new URL(SITE_METADATA_BASE);
   }
 }
 
 export const metadata: Metadata = {
   metadataBase: site_metadata_base(),
   title: {
-    default: "Joshua Algadipe",
+    default: SITE_AUTHOR,
     template: "%s",
   },
-  applicationName: "JPAStack",
-  authors: [{ name: "Joshua Algadipe" }],
-  creator: "Joshua Algadipe",
-  publisher: "JPAStack",
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_AUTHOR }],
+  creator: SITE_AUTHOR,
+  publisher: SITE_NAME,
 };
 
 export const viewport: Viewport = {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { PROFILE_IMAGE } from "@/core/configurations";
+import { EN_FLAG_IMAGE, PH_FLAG_IMAGE, PROFILE_IMAGE } from "@/core/configurations";
+import { SITE_AUTHOR, SITE_JOB_TITLE, SITE_LINKS } from "@/constants/site";
 import { Clickable } from "@/components/site/Clickable";
 import { use_site_main } from "@/components/site/site-main-context";
 
@@ -25,8 +26,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
   const media_active = MEDIA_PATHS.some((path) => is_active(pathname, path));
   const flag_src =
     locale === "ceb" || locale === "fil_PH"
-      ? "/static/images/ph_flag.webp"
-      : "/static/images/en_flag.webp";
+      ? PH_FLAG_IMAGE
+      : EN_FLAG_IMAGE;
   const flag_alt =
     locale === "ceb" ? "Cebuano" : locale === "fil_PH" ? "Tagalog" : "English";
 
@@ -199,7 +200,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
   return (
     <header ref={headerRef}>
       {is_professional ? (
-        <a className="brand-lockup" href="/portfolio" aria-label="Joshua Algadipe — Portfolio">
+        <a className="brand-lockup" href="/portfolio" aria-label={`${SITE_AUTHOR} — Portfolio`}>
           <img
             src={PROFILE_IMAGE}
             alt=""
@@ -208,8 +209,8 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
             decoding="async"
           />
           <span className="brand-lockup__text">
-            <strong>Joshua Algadipe</strong>
-            <small>Software Engineer</small>
+            <strong>{SITE_AUTHOR}</strong>
+            <small>{SITE_JOB_TITLE}</small>
           </span>
         </a>
       ) : (
@@ -221,7 +222,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
         </Clickable>
         {is_professional ? (
           <>
-            <a className="mobile-brand" href="/portfolio" aria-label="Joshua Algadipe — Portfolio">
+            <a className="mobile-brand" href="/portfolio" aria-label={`${SITE_AUTHOR} — Portfolio`}>
               <img
                 src={PROFILE_IMAGE}
                 alt=""
@@ -230,7 +231,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                 decoding="async"
               />
               <span className="mobile-brand__text">
-                <strong>Joshua Algadipe</strong>
+                <strong>{SITE_AUTHOR}</strong>
               </span>
             </a>
             <a className="mobile-hire" href="/portfolio#contact">
@@ -319,7 +320,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
           <div className="pro-header-actions">
             <a
               className="pro-social"
-              href="https://www.linkedin.com/in/joshua-algadipe-53933924b/"
+              href={SITE_LINKS.linkedin}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="LinkedIn"
@@ -328,7 +329,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
             </a>
             <a
               className="pro-social"
-              href="https://github.com/JPA-Elite"
+              href={SITE_LINKS.github}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="GitHub"
@@ -433,7 +434,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
               </a>
               <div className="sidebar-social-row">
                 <a
-                  href="https://www.linkedin.com/in/joshua-algadipe-53933924b/"
+                  href={SITE_LINKS.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
@@ -441,7 +442,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   <ion-icon name="logo-linkedin" />
                 </a>
                 <a
-                  href="https://github.com/JPA-Elite"
+                  href={SITE_LINKS.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
@@ -476,7 +477,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   className={locale === "en" ? "active" : ""}
                   onAction={(e) => { e.preventDefault(); change_language("/change_language/en"); }}
                 >
-                  <img src="/static/images/en_flag.webp" alt="English" className="flag-icon" />
+                  <img src={EN_FLAG_IMAGE} alt="English" className="flag-icon" />
                   {t("English")}
                 </Clickable>
                 <Clickable
@@ -485,7 +486,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   className={locale === "ceb" ? "active" : ""}
                   onAction={(e) => { e.preventDefault(); change_language("/change_language/ceb"); }}
                 >
-                  <img src="/static/images/ph_flag.webp" alt="Cebuano" className="flag-icon" />
+                  <img src={PH_FLAG_IMAGE} alt="Cebuano" className="flag-icon" />
                   {t("Cebuano")}
                 </Clickable>
                 <Clickable
@@ -494,7 +495,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
                   className={locale === "fil_PH" ? "active" : ""}
                   onAction={(e) => { e.preventDefault(); change_language("/change_language/fil_PH"); }}
                 >
-                  <img src="/static/images/ph_flag.webp" alt="Tagalog" className="flag-icon" />
+                  <img src={PH_FLAG_IMAGE} alt="Tagalog" className="flag-icon" />
                   {t("Tagalog")}
                 </Clickable>
               </div>

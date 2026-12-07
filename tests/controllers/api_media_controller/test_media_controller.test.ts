@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { media_route } from "@/Controllers/api/MediaController";
+import { SITE_DOMAINS } from "@/constants/site";
 import { create_media_token } from "@/lib/media-token";
 
 const ENV_KEYS = [
@@ -43,10 +44,10 @@ beforeEach(() => {
   process.env.MEDIA_URL_TTL_SECONDS = "604800";
   process.env.MEDIA_PROXY_ENABLED = "true";
   process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
-  process.env.LANDING_DOMAIN = "jpastack.com";
-  process.env.PROFESSIONAL_DOMAIN = "professional.jpastack.com";
-  process.env.SOCIAL_DOMAIN = "social.jpastack.com";
-  process.env.ADMIN_DOMAIN = "config.jpastack.com";
+  process.env.LANDING_DOMAIN = SITE_DOMAINS.landing.production;
+  process.env.PROFESSIONAL_DOMAIN = SITE_DOMAINS.professional.production;
+  process.env.SOCIAL_DOMAIN = SITE_DOMAINS.social.production;
+  process.env.ADMIN_DOMAIN = SITE_DOMAINS.admin.production;
   token = create_media_token(MEDIA_PATH) as string;
   fetch_mock.mockReset();
   vi.stubGlobal("fetch", fetch_mock);
@@ -125,7 +126,7 @@ describe("media_route", () => {
     fetch_mock.mockResolvedValue(upstream_ok());
 
     const response = await media_route(
-      media_request(token, { referer: "https://professional.jpastack.com/portfolio" }),
+      media_request(token, { referer: `https://${SITE_DOMAINS.professional.production}/portfolio` }),
       token,
     );
 

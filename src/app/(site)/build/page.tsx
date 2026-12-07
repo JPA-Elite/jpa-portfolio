@@ -4,6 +4,7 @@ import { BookingForm } from "@/components/site/BookingForm";
 import type { BookingLabels, BookingServiceOption } from "@/components/site/BookingForm";
 import { get_page_context } from "@/lib/page-context";
 import { seo_metadata } from "@/site/metadata";
+import { HCAPTCHA_SCRIPT_URL, hcaptcha_enabled } from "@/security/hcaptcha";
 
 export async function generateMetadata() {
   const ctx = await get_page_context("/build", "pages.booking");
@@ -24,9 +25,7 @@ const SERVICES = [
 
 export default async function BuildPage() {
   const ctx = await get_page_context("/build", "pages.booking");
-  const hcaptcha_enabled = !["false", "0", "no", "off"].includes(
-    (process.env.HCAPTCHA_ENABLED ?? "true").toLowerCase(),
-  );
+  const captcha_enabled = hcaptcha_enabled();
   const hcaptcha_site_key = process.env.HCAPTCHA_SITE_KEY ?? "";
 
   const labels: BookingLabels = {
@@ -66,13 +65,13 @@ export default async function BuildPage() {
       domains={ctx.domains}
       locale={ctx.locale}
       seo={ctx.seo}
-      extra_globals={{ hcaptchaEnabled: hcaptcha_enabled }}
+      extra_globals={{ hcaptchaEnabled: captcha_enabled }}
     >
-      {hcaptcha_enabled ? <Script src="https://hcaptcha.com/1/api.js" strategy="afterInteractive" /> : null}
+      {captcha_enabled ? <Script src={HCAPTCHA_SCRIPT_URL} strategy="afterInteractive" /> : null}
       <BookingForm
         labels={labels}
         services={services}
-        hcaptchaEnabled={hcaptcha_enabled}
+        hcaptchaEnabled={captcha_enabled}
         hcaptchaSiteKey={hcaptcha_site_key}
       />
     </SitePage>

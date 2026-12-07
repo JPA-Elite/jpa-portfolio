@@ -1,9 +1,10 @@
 import { SitePage } from "@/components/site/SitePage";
+import { SITE_AUTHOR } from "@/constants/site";
 import { get_page_context } from "@/lib/page-context";
 
 export default async function NotFound() {
   const ctx = await get_page_context("/404", "", {
-    title: "Page Not Found — Joshua Algadipe",
+    title: `Page Not Found — ${SITE_AUTHOR}`,
     description: "The page you are looking for could not be found.",
     robots: "noindex,nofollow",
     canonical: "",

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { HCAPTCHA_SCRIPT_URL } from "@/security/hcaptcha";
 
 const page_source = fs.readFileSync(
   path.join(process.cwd(), "src", "app", "admin", "login", "page.tsx"),
@@ -15,7 +16,8 @@ const form_source = fs.readFileSync(
 describe("admin login hydration safety", () => {
   it("loads hCaptcha through next/script after hydration", () => {
     expect(page_source).toContain('strategy="afterInteractive"');
-    expect(page_source).toContain("https://hcaptcha.com/1/api.js");
+    expect(HCAPTCHA_SCRIPT_URL).toBe("https://hcaptcha.com/1/api.js");
+    expect(page_source).toContain("HCAPTCHA_SCRIPT_URL");
     expect(page_source).not.toMatch(/<script[^>]*hcaptcha\.com/);
   });
 

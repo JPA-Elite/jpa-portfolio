@@ -15,7 +15,14 @@ export const expect_hashed_css_bundle = async (page: Page): Promise<void> => {
 };
 
 export const expect_seo = async (page: Page): Promise<void> => {
-  expect(await page.locator("title").count()).toBe(1);
+  await expect(page).toHaveTitle(/\S/);
+  const html_title_count = await page.locator("title").evaluateAll(
+    (nodes) =>
+      nodes.filter(
+        (node) => node.namespaceURI === "http://www.w3.org/1999/xhtml",
+      ).length,
+  );
+  expect(html_title_count).toBe(1);
   const title = (await page.title()).trim();
   expect(title).not.toBe("");
   expect(title).toContain("Joshua Algadipe");

@@ -1,6 +1,6 @@
 import { create_media_token, is_allowed_media_path, media_proxy_enabled, type MediaTokenOptions } from "@/lib/media-token";
+import { CLOUDINARY_HOST } from "@/constants/cloudinary";
 
-const CLOUDINARY_HOST = "res.cloudinary.com";
 const VIDEO_EXTENSIONS = new Set([
   "mp4",
   "mov",

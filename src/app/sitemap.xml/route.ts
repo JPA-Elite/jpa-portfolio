@@ -4,6 +4,7 @@ import {
   current_site,
   get_domain_config,
 } from "@/site/domains";
+import { SITE_DOMAINS } from "@/constants/site";
 import { BuiltAppRepository } from "@/Repositories/BuiltAppRepository";
 import { BuiltAppService } from "@/Services/BuiltAppService";
 
@@ -58,7 +59,7 @@ function canonical_origin(request: Request, site: string): string {
   if (fallback) {
     return fallback;
   }
-  const landing = (process.env.LANDING_DOMAIN || "jpastack.com")
+  const landing = (process.env.LANDING_DOMAIN || SITE_DOMAINS.landing.production)
     .trim()
     .toLowerCase()
     .replace(/\/+$/, "");

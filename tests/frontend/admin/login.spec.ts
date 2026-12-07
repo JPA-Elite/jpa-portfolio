@@ -3,6 +3,7 @@ import {
   ADMIN_PASSWORD,
   ADMIN_USERNAME,
   open_admin_page,
+  playwright_base_url,
 } from "../support/admin-page";
 import {
   admin_cookie_name,
@@ -160,9 +161,7 @@ test.describe("Admin login", () => {
   });
 
   test("returns 403 JSON from admin APIs before MFA verification", async ({ page }) => {
-    const base =
-      process.env.PLAYWRIGHT_BASE_URL ??
-      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    const base = playwright_base_url();
     await page.context().addCookies([
       {
         name: admin_cookie_name,
@@ -181,9 +180,7 @@ test.describe("Admin login", () => {
   });
 
   test("sends password-authenticated admins back to the login page", async ({ page }) => {
-    const base =
-      process.env.PLAYWRIGHT_BASE_URL ??
-      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    const base = playwright_base_url();
     await page.context().addCookies([
       {
         name: admin_cookie_name,
@@ -199,9 +196,7 @@ test.describe("Admin login", () => {
   });
 
   test("rejects a forged session token", async ({ page }) => {
-    const base =
-      process.env.PLAYWRIGHT_BASE_URL ??
-      `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? 4173}`;
+    const base = playwright_base_url();
     const [header, payload] = (await signed_session_cookie(admin_session_data())).split(".");
     const forged = `${header}.${payload}.${"A".repeat(43)}`;
 

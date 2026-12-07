@@ -1,9 +1,9 @@
 import { HTTPStatus } from "@/core/configurations";
+import { CLOUDINARY_HOST } from "@/constants/cloudinary";
 import { MediaRequest } from "@/Requests/api/MediaRequest";
 import { validated_data } from "@/Controllers/api/validation";
 import { is_local_host, normalize_host } from "@/site/domains";
 
-const CLOUDINARY_HOST = "res.cloudinary.com";
 const MAX_REDIRECTS = 3;
 const FETCH_TIMEOUT_MS = 30000;
 const MAX_CACHE_SECONDS = 86400;

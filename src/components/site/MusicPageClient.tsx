@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NO_PROJECT_IMAGE } from "@/core/configurations";
+import { SITE_EMAIL, SITE_LINKS, SITE_PHONE_HREF } from "@/constants/site";
 import { ConfirmModal } from "@/components/site/Overlays";
 import { ToastHost } from "@/components/site/ToastHost";
 
@@ -38,7 +40,7 @@ type VizConfig = {
 
 type VizNumberKey = "freq" | "bass" | "treble" | "sensitivity" | "bars" | "speed" | "glow" | "smooth";
 
-const COVER_ART = "/static/images/no-project.webp";
+const COVER_ART = NO_PROJECT_IMAGE;
 
 const ITEMS_PER_PAGE = 10;
 const ACTIVE_SONG_STORAGE_KEY = "musicPageActiveSongId";
@@ -60,11 +62,11 @@ const CATEGORY_ICONS: Record<string, string> = {
 };
 
 const SOCIALS: ReadonlyArray<readonly [string, string, string]> = [
-  ["logo-facebook", "Facebook", "https://www.facebook.com/profile.php?id=100017724583212"],
-  ["logo-linkedin", "LinkedIn", "https://www.linkedin.com/in/joshua-algadipe-53933924b/"],
-  ["logo-github", "GitHub", "https://github.com/JPA-Elite"],
-  ["mail-outline", "Email", "mailto:algadipej962@gmail.com"],
-  ["call-outline", "Call", "tel:+639319127640"],
+  ["logo-facebook", "Facebook", SITE_LINKS.facebook],
+  ["logo-linkedin", "LinkedIn", SITE_LINKS.linkedin],
+  ["logo-github", "GitHub", SITE_LINKS.github],
+  ["mail-outline", "Email", `mailto:${SITE_EMAIL}`],
+  ["call-outline", "Call", SITE_PHONE_HREF],
 ];
 
 const DEFAULT_VIZ: VizConfig = {

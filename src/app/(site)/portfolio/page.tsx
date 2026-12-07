@@ -12,6 +12,15 @@ import { get_page_context } from "@/lib/page-context";
 import { get_profile_data } from "@/lib/profile-data";
 import { seo_metadata } from "@/site/metadata";
 import { PROFILE_IMAGE, PROFILE_IMAGE_GIF, RESUME_PDF } from "@/core/configurations";
+import {
+  SITE_EMAIL,
+  SITE_FACEBOOK_NAME,
+  SITE_GITHUB_HANDLE,
+  SITE_LINKEDIN_HANDLE,
+  SITE_LINKS,
+  SITE_PHONE_DISPLAY,
+  SITE_PHONE_HREF,
+} from "@/constants/site";
 import { gettext } from "@/core/getText";
 import { record_page_visit } from "@/lib/visit-tracking";
 
@@ -795,19 +804,19 @@ export default async function ProfilePage() {
               <h2>{t("Contact_Me")}</h2>
               <p>{t("Contact_Description")}</p>
               <div className="contact-socials">
-                <a className="contact-social" href="tel:+639319127640" aria-label={t("Phone Number")}>
+                <a className="contact-social" href={SITE_PHONE_HREF} aria-label={t("Phone Number")}>
                   <ion-icon name="call-outline" aria-hidden="true" />
                 </a>
                 <a
                   className="contact-social"
-                  href="mailto:algadipej962@gmail.com"
+                  href={`mailto:${SITE_EMAIL}`}
                   aria-label={t("Email")}
                 >
                   <ion-icon name="mail-outline" aria-hidden="true" />
                 </a>
                 <a
                   className="contact-social"
-                  href="https://www.facebook.com/profile.php?id=100017724583212"
+                  href={SITE_LINKS.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("Facebook")}
@@ -816,7 +825,7 @@ export default async function ProfilePage() {
                 </a>
                 <a
                   className="contact-social"
-                  href="https://www.linkedin.com/in/joshua-algadipe-53933924b/"
+                  href={SITE_LINKS.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("LinkedIn")}
@@ -825,7 +834,7 @@ export default async function ProfilePage() {
                 </a>
                 <a
                   className="contact-social"
-                  href="https://github.com/JPA-Elite"
+                  href={SITE_LINKS.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("GitHub")}
@@ -836,13 +845,13 @@ export default async function ProfilePage() {
             </div>
 
             <div className="contact-cards">
-              <a className="contact-card" href="tel:+639319127640">
+              <a className="contact-card" href={SITE_PHONE_HREF}>
                 <span className="contact-card__icon contact-card__icon--phone">
                   <ion-icon name="call-outline" aria-hidden="true" />
                 </span>
                 <span className="contact-card__body">
                   <span className="contact-card__label">{t("Phone Number")}</span>
-                  <span className="contact-card__value">0931 912 7640</span>
+                  <span className="contact-card__value">{SITE_PHONE_DISPLAY}</span>
                 </span>
               </a>
 
@@ -852,10 +861,10 @@ export default async function ProfilePage() {
                 </span>
                 <span className="contact-card__body">
                   <span className="contact-card__label">{t("Email")}</span>
-                  <span className="contact-card__value">algadipej962@gmail.com</span>
+                  <span className="contact-card__value">{SITE_EMAIL}</span>
                 </span>
                 <ContactCopyButton
-                  email="algadipej962@gmail.com"
+                  email={SITE_EMAIL}
                   copied_message={t("Contact_Email_Copied")}
                   copied_label={t("Contact_Copied_Label")}
                   copy_label={t("Contact_Copy_Email")}
@@ -864,7 +873,7 @@ export default async function ProfilePage() {
 
               <a
                 className="contact-card"
-                href="https://www.facebook.com/profile.php?id=100017724583212"
+                href={SITE_LINKS.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -873,13 +882,13 @@ export default async function ProfilePage() {
                 </span>
                 <span className="contact-card__body">
                   <span className="contact-card__label">{t("Facebook")}</span>
-                  <span className="contact-card__value">Joshua Algadipe</span>
+                  <span className="contact-card__value">{SITE_FACEBOOK_NAME}</span>
                 </span>
               </a>
 
               <a
                 className="contact-card"
-                href="https://www.linkedin.com/in/joshua-algadipe-53933924b/"
+                href={SITE_LINKS.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -888,13 +897,13 @@ export default async function ProfilePage() {
                 </span>
                 <span className="contact-card__body">
                   <span className="contact-card__label">{t("LinkedIn")}</span>
-                  <span className="contact-card__value">in/joshua-algadipe</span>
+                  <span className="contact-card__value">{SITE_LINKEDIN_HANDLE}</span>
                 </span>
               </a>
 
               <a
                 className="contact-card"
-                href="https://github.com/JPA-Elite"
+                href={SITE_LINKS.github}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -903,7 +912,7 @@ export default async function ProfilePage() {
                 </span>
                 <span className="contact-card__body">
                   <span className="contact-card__label">{t("GitHub")}</span>
-                  <span className="contact-card__value">JPA-Elite</span>
+                  <span className="contact-card__value">{SITE_GITHUB_HANDLE}</span>
                 </span>
               </a>
             </div>

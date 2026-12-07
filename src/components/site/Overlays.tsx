@@ -15,7 +15,7 @@ declare global {
     hideTripleLoading?: () => void;
     openConfirmModal?: (options?: ConfirmModalOptions) => void;
     closeConfirmModal?: () => void;
-    openModal?: (coverImage: unknown, title: unknown, subtitle: unknown, targetModal: unknown, openSlides?: boolean, slidesData?: unknown, startIndex?: unknown) => void;
+    openModal?: (coverImage: unknown, title: unknown, subtitle: unknown, targetModal: unknown, openSlides?: boolean, slidesData?: unknown, options?: unknown) => void;
     closeModal?: () => void;
     openImageGalleryModal?: (items: unknown[], startIndex?: number, meta?: unknown) => void;
     openProjectSlidesModal?: (slides: unknown[], startIndex?: number, meta?: unknown) => void;
@@ -75,6 +75,7 @@ type ImageModalState = {
   gallery: GallerySlide[];
   gallery_index: number;
   story: StoryMeta | null;
+  caption_overlay: boolean;
 };
 
 function create_visibility_store() {
@@ -111,6 +112,7 @@ const CLOSED_IMAGE_MODAL: ImageModalState = {
   gallery: [],
   gallery_index: 0,
   story: null,
+  caption_overlay: false,
 };
 
 let image_modal_state: ImageModalState = CLOSED_IMAGE_MODAL;
@@ -201,8 +203,12 @@ export function open_image_modal(
   _target_modal?: unknown,
   open_slides = false,
   slides_data: unknown = null,
+  options: unknown = null,
 ): void {
   const selected_id = slides_data === null || slides_data === undefined ? "" : String(slides_data);
+  const opts = (options && typeof options === "object" ? options : {}) as {
+    captionOverlay?: boolean;
+  };
   if (open_slides && selected_id) {
     sync_comment_url(selected_id);
   }
@@ -216,6 +222,7 @@ export function open_image_modal(
     gallery: [],
     gallery_index: 0,
     story: null,
+    caption_overlay: Boolean(opts.captionOverlay),
   });
 }
 
@@ -251,6 +258,7 @@ export function open_image_gallery(
     gallery,
     gallery_index: index,
     story: normalize_story_meta(meta),
+    caption_overlay: false,
   });
 }
 
@@ -273,6 +281,7 @@ export function open_project_slides(
     gallery,
     gallery_index: index,
     story: normalize_story_meta(meta),
+    caption_overlay: false,
   });
 }
 
@@ -555,7 +564,7 @@ export function ImageModal({ t }: { t: Translate }) {
         sync_comment_url(null);
       }
       set_emoji_open(false);
-      set_image_modal({ open: false, enable_comments: false, selected_id: "" });
+      set_image_modal({ open: false, enable_comments: false, selected_id: "", caption_overlay: false });
     };
     window.moveImageModalSlide = (direction = 1) => move_image_gallery(direction);
     window.moveSlide = () => {};
@@ -864,13 +873,29 @@ export function ImageModal({ t }: { t: Translate }) {
         <Clickable as="div" className="close" onAction={(e) => { e.preventDefault(); window.closeModal?.(); }}>
           <ion-icon name="close-circle" />
         </Clickable>
-        <img
-          className="modal-content"
-          id="modalImage"
-          alt=""
-          src={video ? undefined : modal.src || undefined}
-          style={{ display: video ? "none" : "block" }}
-        />
+        {modal.caption_overlay ? (
+          <div className="modal-media">
+            <img
+              className="modal-content"
+              id="modalImage"
+              alt=""
+              src={video ? undefined : modal.src || undefined}
+              style={{ display: video ? "none" : "block" }}
+            />
+            <div id="caption" className="modal-caption-overlay">
+              {modal.title ? <h3>{modal.title}</h3> : null}
+              {modal.description ? <p>{modal.description}</p> : null}
+            </div>
+          </div>
+        ) : (
+          <img
+            className="modal-content"
+            id="modalImage"
+            alt=""
+            src={video ? undefined : modal.src || undefined}
+            style={{ display: video ? "none" : "block" }}
+          />
+        )}
         <video
           className="player"
           style={{ display: video ? "block" : "none" }}
@@ -880,10 +905,12 @@ export function ImageModal({ t }: { t: Translate }) {
           muted
           playsInline
         />
-        <div id="caption" style={{ display: modal.story ? "none" : undefined }}>
-          {modal.title ? <h3>{modal.title}</h3> : null}
-          {modal.description ? <p>{modal.description}</p> : null}
-        </div>
+        {!modal.caption_overlay ? (
+          <div id="caption" style={{ display: modal.story ? "none" : undefined }}>
+            {modal.title ? <h3>{modal.title}</h3> : null}
+            {modal.description ? <p>{modal.description}</p> : null}
+          </div>
+        ) : null}
         <div
           id="imageModalGalleryCounter"
           className="image-modal-gallery-counter"

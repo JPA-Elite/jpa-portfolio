@@ -30,6 +30,49 @@ test.describe("Portfolio page", () => {
 });
 
 test.describe("Portfolio section modals", () => {
+  test("shows the profile description over the image bottom", async ({ page }) => {
+    await page.goto("/portfolio");
+    await page.waitForFunction(
+      () => typeof (window as unknown as { openModal?: unknown }).openModal === "function",
+    );
+    await page.locator(".summary-avatar img").click();
+    await expect(page.locator("#imageModal")).toBeVisible();
+    const caption = page.locator("#caption.modal-caption-overlay");
+    await expect(caption).toBeVisible();
+    await expect(caption).toContainText("My name is Joshua P. Algadipe");
+    await expect(caption).not.toContainText("<br>");
+    const image_box = await page.locator("#modalImage").boundingBox();
+    const caption_box = await caption.boundingBox();
+    expect(image_box).not.toBeNull();
+    expect(caption_box).not.toBeNull();
+    if (!image_box || !caption_box) return;
+    expect(caption_box.y).toBeGreaterThan(image_box.y);
+    expect(Math.abs(caption_box.y + caption_box.height - (image_box.y + image_box.height))).toBeLessThan(2);
+    await page.locator("#imageModal .close").click();
+    await expect(page.locator("#imageModal")).toBeHidden();
+  });
+
+  test("places the profile description below the image on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/portfolio");
+    await page.waitForFunction(
+      () => typeof (window as unknown as { openModal?: unknown }).openModal === "function",
+    );
+    await page.locator(".summary-avatar img").click();
+    await expect(page.locator("#imageModal")).toBeVisible();
+    const caption = page.locator("#caption.modal-caption-overlay");
+    await expect(caption).toBeVisible();
+    await expect(caption).toContainText("My name is Joshua P. Algadipe");
+    const image_box = await page.locator("#modalImage").boundingBox();
+    const caption_box = await caption.boundingBox();
+    expect(image_box).not.toBeNull();
+    expect(caption_box).not.toBeNull();
+    if (!image_box || !caption_box) return;
+    expect(caption_box.y).toBeGreaterThanOrEqual(image_box.y + image_box.height - 1);
+    await page.locator("#imageModal .close").click();
+    await expect(page.locator("#imageModal")).toBeHidden();
+  });
+
   test("opens and navigates the certifications gallery", async ({ page }) => {
     await page.goto("/portfolio");
     await page.locator("#certifications").scrollIntoViewIfNeeded();

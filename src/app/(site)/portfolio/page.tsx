@@ -286,7 +286,7 @@ export default async function ProfilePage() {
     `${profile_job} ${profile_goals}`.trim(),
   ]
     .filter(Boolean)
-    .join("<br>");
+    .join("\n");
 
   const certification_gallery = CERTIFICATIONS.map(([image, title]) => ({
     image_url: `/static/images/${image}`,
@@ -341,7 +341,7 @@ export default async function ProfilePage() {
                 decoding="async"
                 data-original={PROFILE_IMAGE}
                 data-gif={PROFILE_IMAGE_GIF}
-                code={`openModal(${JSON.stringify(PROFILE_IMAGE)}, ${JSON.stringify(profile_name)}, ${JSON.stringify(profile_desc)}.replace("{age}", String(calculateAge() ?? "")), "imageModal", false, null, { storyFromCaption: true })`}
+                code={`openModal(${JSON.stringify(PROFILE_IMAGE)}, ${JSON.stringify(profile_name)}, ${JSON.stringify(profile_desc)}.replace("{age}", String(calculateAge() ?? "")), "imageModal", false, null, { captionOverlay: true })`}
               />
               <span className="summary-badge">
                 <span className="summary-badge__dot" />

@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { open_image_modal } from "@/components/site/Overlays";
+import {
+  EMPTY_CONTENT_COUNTS,
+  content_key,
+  use_content_counts,
+  type ContentCounts as GalleryCounts,
+} from "@/stores/content-counts";
 
 export type GalleryCardData = {
   id: string;
@@ -28,12 +34,6 @@ export type GalleryGridLabels = {
   engagementAria: string;
 };
 
-type GalleryCounts = {
-  like_counts: number;
-  comment_counts: number;
-  is_liked: boolean;
-};
-
 type HeartParticle = {
   id: string;
   x: number;
@@ -42,8 +42,6 @@ type HeartParticle = {
   tx: number;
   ty: number;
 };
-
-const EMPTY_COUNTS: GalleryCounts = { like_counts: 0, comment_counts: 0, is_liked: false };
 
 function format_number(value: number): string {
   if (value >= 1_000_000) {
@@ -350,61 +348,19 @@ export function GalleryGrid({
   items: GalleryCardData[];
   labels: GalleryGridLabels;
 }) {
-  const [counts, set_counts] = useState<Record<string, GalleryCounts>>({});
+  const counts = use_content_counts((state) => state.counts);
   const opened_ref = useRef(false);
   const ids = useMemo(() => items.map((item) => item.id), [items]);
 
   const update_counts = useCallback((id: string, next: GalleryCounts) => {
-    set_counts((current) => ({ ...current, [id]: next }));
+    use_content_counts.getState().set_count("gallery", id, next);
   }, []);
 
   useEffect(() => {
     if (!ids.length) {
       return;
     }
-    let cancelled = false;
-    const merge = (entries: Record<string, GalleryCounts>) => {
-      if (cancelled) {
-        return;
-      }
-      set_counts((current) => ({ ...current, ...entries }));
-    };
-    const load = async () => {
-      try {
-        const params = new URLSearchParams({ gallery_ids: ids.join(",") });
-        const response = await fetch(`/api/gallery-like/counts/batch?${params.toString()}`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch gallery counts");
-        }
-        const payload = (await response.json()) as { items?: Record<string, GalleryCounts> };
-        merge(payload.items ?? {});
-      } catch {
-        for (const id of ids) {
-          try {
-            const response = await fetch(
-              `/api/gallery-like/counts?gallery_id=${encodeURIComponent(id)}`,
-            );
-            if (!response.ok) {
-              continue;
-            }
-            const payload = (await response.json()) as Partial<GalleryCounts>;
-            merge({
-              [id]: {
-                like_counts: Number(payload.like_counts ?? 0),
-                comment_counts: Number(payload.comment_counts ?? 0),
-                is_liked: Boolean(payload.is_liked),
-              },
-            });
-          } catch {
-            continue;
-          }
-        }
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
+    void use_content_counts.getState().load("gallery", ids);
   }, [ids]);
 
   const open_from_url = useCallback(() => {
@@ -447,7 +403,7 @@ export function GalleryGrid({
           key={item.id}
           item={item}
           labels={labels}
-          counts={counts[item.id] ?? EMPTY_COUNTS}
+          counts={counts[content_key("gallery", item.id)] ?? EMPTY_CONTENT_COUNTS}
           on_counts={update_counts}
         />
       ))}

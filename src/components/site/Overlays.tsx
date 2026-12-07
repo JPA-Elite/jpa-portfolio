@@ -4,6 +4,13 @@ import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_AVATAR_URL, PRESET_AVATARS } from "@/constants/avatars";
 import { Clickable } from "@/components/site/Clickable";
+import { use_content_counts, type ContentKind } from "@/stores/content-counts";
+import {
+  use_site_overlays,
+  type GallerySlide,
+  type ImageOverlayState,
+  type StoryMeta,
+} from "@/stores/site-overlays";
 
 type Translate = (msgid: string) => string;
 
@@ -51,33 +58,6 @@ type ProfileState = {
   avatar_url: string | null;
 };
 
-type GallerySlide = {
-  src: string;
-  title: string;
-  description: string;
-};
-
-type StoryMeta = {
-  title: string;
-  description: string;
-  stack: string[];
-  demo_url: string;
-  repo_url: string;
-};
-
-type ImageModalState = {
-  open: boolean;
-  src: string;
-  title: string;
-  description: string;
-  enable_comments: boolean;
-  selected_id: string;
-  gallery: GallerySlide[];
-  gallery_index: number;
-  story: StoryMeta | null;
-  caption_overlay: boolean;
-};
-
 function create_visibility_store() {
   let visible = false;
   const listeners = new Set<() => void>();
@@ -102,36 +82,8 @@ function create_visibility_store() {
 const loading_store = create_visibility_store();
 const triple_loading_store = create_visibility_store();
 
-const CLOSED_IMAGE_MODAL: ImageModalState = {
-  open: false,
-  src: "",
-  title: "",
-  description: "",
-  enable_comments: false,
-  selected_id: "",
-  gallery: [],
-  gallery_index: 0,
-  story: null,
-  caption_overlay: false,
-};
-
-let image_modal_state: ImageModalState = CLOSED_IMAGE_MODAL;
-const image_modal_listeners = new Set<() => void>();
-
-function set_image_modal(next: Partial<ImageModalState>): void {
-  image_modal_state = { ...image_modal_state, ...next };
-  for (const listener of image_modal_listeners) listener();
-}
-
-function subscribe_image_modal(listener: () => void): () => void {
-  image_modal_listeners.add(listener);
-  return () => {
-    image_modal_listeners.delete(listener);
-  };
-}
-
-function get_image_modal(): ImageModalState {
-  return image_modal_state;
+function set_image_modal(next: Partial<ImageOverlayState>): void {
+  use_site_overlays.getState().set_image(next);
 }
 
 function localized_slide_text(value: unknown, locale: string, fallback: string): string {
@@ -227,9 +179,10 @@ export function open_image_modal(
 }
 
 export function move_image_gallery(direction = 1): void {
-  const gallery = image_modal_state.gallery;
+  const state = use_site_overlays.getState().image;
+  const gallery = state.gallery;
   if (gallery.length < 2) return;
-  const index = (image_modal_state.gallery_index + (Number(direction) || 0) + gallery.length) % gallery.length;
+  const index = (state.gallery_index + (Number(direction) || 0) + gallery.length) % gallery.length;
   const slide = gallery[index];
   set_image_modal({
     gallery_index: index,
@@ -306,24 +259,8 @@ function get_profile(): ProfileState {
   return profile_state;
 }
 
-let name_edit_open = false;
-const name_edit_listeners = new Set<() => void>();
-
 function set_name_edit_open(next: boolean): void {
-  if (name_edit_open === next) return;
-  name_edit_open = next;
-  for (const listener of name_edit_listeners) listener();
-}
-
-function subscribe_name_edit(listener: () => void): () => void {
-  name_edit_listeners.add(listener);
-  return () => {
-    name_edit_listeners.delete(listener);
-  };
-}
-
-function get_name_edit_open(): boolean {
-  return name_edit_open;
+  use_site_overlays.getState().set_name_edit_open(next);
 }
 
 function comment_base_url(): string {
@@ -334,6 +271,10 @@ function comment_base_url(): string {
 function comment_id_type(): string {
   const id_type = (window as unknown as { idType?: string }).idType;
   return id_type ? String(id_type) : "gallery_id";
+}
+
+function content_kind(): ContentKind {
+  return comment_id_type() === "vlog_id" ? "vlog" : "gallery";
 }
 
 function sync_comment_url(selected_id: string | null): void {
@@ -422,7 +363,7 @@ export function TripleLoading() {
 }
 
 export function ImageModal({ t }: { t: Translate }) {
-  const modal = useSyncExternalStore(subscribe_image_modal, get_image_modal, () => CLOSED_IMAGE_MODAL);
+  const modal = use_site_overlays((state) => state.image);
   const profile = useSyncExternalStore(subscribe_profile, get_profile, () => EMPTY_PROFILE);
   const [comments, set_comments] = useState<CommentItem[]>([]);
   const [total, set_total] = useState(0);
@@ -560,7 +501,7 @@ export function ImageModal({ t }: { t: Translate }) {
     window.closeModal = () => {
       comments_request_ref.current += 1;
       load_more_token_ref.current += 1;
-      if (image_modal_state.enable_comments) {
+      if (use_site_overlays.getState().image.enable_comments) {
         sync_comment_url(null);
       }
       set_emoji_open(false);
@@ -629,15 +570,18 @@ export function ImageModal({ t }: { t: Translate }) {
     void load_comments(modal.selected_id, { scroll_to_bottom: true });
   }, [modal.open, modal.enable_comments, modal.selected_id, load_comments]);
 
+  const comments_version = use_site_overlays((state) => state.comments_version);
+  const refresh_seen_ref = useRef(0);
+
   useEffect(() => {
-    const refresh = () => {
-      if (modal.open && modal.enable_comments && modal.selected_id) {
-        void load_comments(modal.selected_id);
-      }
-    };
-    window.addEventListener("comments:refresh", refresh);
-    return () => window.removeEventListener("comments:refresh", refresh);
-  }, [load_comments, modal.enable_comments, modal.open, modal.selected_id]);
+    if (comments_version === refresh_seen_ref.current) {
+      return;
+    }
+    refresh_seen_ref.current = comments_version;
+    if (modal.open && modal.enable_comments && modal.selected_id) {
+      void load_comments(modal.selected_id);
+    }
+  }, [comments_version, load_comments, modal.enable_comments, modal.open, modal.selected_id]);
 
   const submit_comment = useCallback(async () => {
     const text = comment_text.trim();
@@ -665,6 +609,7 @@ export function ImageModal({ t }: { t: Translate }) {
       if (!response.ok) throw new Error("Failed to submit comment");
       set_comment_text("");
       await load_comments(modal.selected_id, { scroll_to_bottom: true });
+      use_content_counts.getState().adjust_comments(content_kind(), modal.selected_id, 1);
     } catch (error) {
       console.error(error);
     } finally {
@@ -719,13 +664,16 @@ export function ImageModal({ t }: { t: Translate }) {
             if (!response.ok) return;
             set_comments((current) => current.filter((item) => item._id !== comment_id));
             set_total((current) => Math.max(0, current - 1));
+            if (modal.selected_id) {
+              use_content_counts.getState().adjust_comments(content_kind(), modal.selected_id, -1);
+            }
           } catch (error) {
             console.error(error);
           }
         },
       });
     },
-    [t],
+    [modal.selected_id, t],
   );
 
   const insert_emoji = useCallback((emoji: string) => {
@@ -1236,13 +1184,9 @@ export function ImageModal({ t }: { t: Translate }) {
 }
 
 export function NameEditModal({ t }: { t: Translate }) {
-  const open = useSyncExternalStore(subscribe_name_edit, get_name_edit_open, () => false);
+  const open = use_site_overlays((state) => state.name_edit_open);
   const profile = useSyncExternalStore(subscribe_profile, get_profile, () => EMPTY_PROFILE);
-  const image_modal = useSyncExternalStore(
-    subscribe_image_modal,
-    get_image_modal,
-    () => CLOSED_IMAGE_MODAL,
-  );
+  const image_modal = use_site_overlays((state) => state.image);
   const [name_value, setNameValue] = useState("");
   const [name_error, setNameError] = useState("");
   const [avatar_error, setAvatarError] = useState("");
@@ -1323,7 +1267,7 @@ export function NameEditModal({ t }: { t: Translate }) {
             body: JSON.stringify(body),
           });
           if (!response.ok) return;
-          window.dispatchEvent(new Event("comments:refresh"));
+          use_site_overlays.getState().refresh_comments();
         } catch (error) {
           console.error(error);
         } finally {
@@ -1612,32 +1556,21 @@ interface ConfirmModalOptions {
 }
 
 export function ConfirmModal() {
-  const handlerRef = useRef<(() => void | Promise<void>) | null>(null);
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("Confirm");
-  const [message, setMessage] = useState("Are you sure?");
-  const [confirmText, setConfirmText] = useState("Confirm");
-  const [loading, setLoading] = useState(false);
+  const { open, title, message, confirm_text: confirmText, loading } = use_site_overlays(
+    (state) => state.confirm,
+  );
 
   const close = useCallback(() => {
     if (loading) return;
-    setOpen(false);
-    handlerRef.current = null;
+    use_site_overlays.getState().close_confirm();
   }, [loading]);
 
   useEffect(() => {
     window.openConfirmModal = (options = {}) => {
-      setTitle(options.title || "Confirm");
-      setMessage(options.message || "Are you sure?");
-      setConfirmText(options.confirmText || "Confirm");
-      setLoading(false);
-      handlerRef.current = typeof options.onConfirm === "function" ? options.onConfirm : null;
-      setOpen(true);
+      use_site_overlays.getState().open_confirm(options);
     };
     window.closeConfirmModal = () => {
-      setOpen(false);
-      setLoading(false);
-      handlerRef.current = null;
+      use_site_overlays.getState().close_confirm();
     };
   }, []);
 
@@ -1647,18 +1580,16 @@ export function ConfirmModal() {
   }, [open]);
 
   const confirm = useCallback(async () => {
-    const handler = handlerRef.current;
+    const handler = use_site_overlays.getState().confirm.on_confirm;
     if (!handler) {
-      setOpen(false);
+      use_site_overlays.getState().close_confirm();
       return;
     }
-    setLoading(true);
+    use_site_overlays.getState().set_confirm_loading(true);
     try {
       await handler();
     } finally {
-      setLoading(false);
-      setOpen(false);
-      handlerRef.current = null;
+      use_site_overlays.getState().close_confirm();
     }
   }, []);
 

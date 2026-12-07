@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { open_image_modal } from "@/components/site/Overlays";
+import {
+  EMPTY_CONTENT_COUNTS,
+  content_key,
+  use_content_counts,
+  type ContentCounts as VlogCounts,
+} from "@/stores/content-counts";
 
 export type VlogCardData = {
   id: string;
@@ -27,12 +33,6 @@ export type VlogGridLabels = {
   engagementAria: string;
 };
 
-type VlogCounts = {
-  like_counts: number;
-  comment_counts: number;
-  is_liked: boolean;
-};
-
 type HeartParticle = {
   id: string;
   x: number;
@@ -49,8 +49,6 @@ type PlyrPlayer = {
 };
 
 type PlyrConstructor = new (target: HTMLVideoElement) => PlyrPlayer;
-
-const EMPTY_COUNTS: VlogCounts = { like_counts: 0, comment_counts: 0, is_liked: false };
 
 function format_number(value: number): string {
   if (value >= 1_000_000) {
@@ -365,7 +363,7 @@ export function VlogGrid({
   items: VlogCardData[];
   labels: VlogGridLabels;
 }) {
-  const [counts, set_counts] = useState<Record<string, VlogCounts>>({});
+  const counts = use_content_counts((state) => state.counts);
   const players_ref = useRef<Map<HTMLVideoElement, PlyrPlayer>>(new Map());
   const opened_ref = useRef(false);
   const ids = useMemo(() => items.map((item) => item.id), [items]);
@@ -392,61 +390,24 @@ export function VlogGrid({
   }, []);
 
   const update_counts = useCallback((id: string, next: VlogCounts) => {
-    set_counts((current) => ({ ...current, [id]: next }));
+    use_content_counts.getState().set_count("vlog", id, next);
   }, []);
 
   useEffect(() => {
     if (!ids.length) {
       return;
     }
-    let cancelled = false;
-    const merge = (entries: Record<string, VlogCounts>) => {
-      if (cancelled) {
-        return;
-      }
-      set_counts((current) => ({ ...current, ...entries }));
-    };
-    const load = async () => {
-      try {
-        const params = new URLSearchParams({ vlog_ids: ids.join(",") });
-        const response = await fetch(`/api/vlog-like/counts/batch?${params.toString()}`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch vlog counts");
-        }
-        const payload = (await response.json()) as { items?: Record<string, VlogCounts> };
-        merge(payload.items ?? {});
-      } catch {
-        for (const id of ids) {
-          try {
-            const response = await fetch(
-              `/api/vlog-like/counts?vlog_id=${encodeURIComponent(id)}`,
-            );
-            if (!response.ok) {
-              continue;
-            }
-            const payload = (await response.json()) as Partial<VlogCounts>;
-            merge({
-              [id]: {
-                like_counts: Number(payload.like_counts ?? 0),
-                comment_counts: Number(payload.comment_counts ?? 0),
-                is_liked: Boolean(payload.is_liked),
-              },
-            });
-          } catch {
-            continue;
-          }
-        }
-      }
+    const load = () => {
+      void use_content_counts.getState().load("vlog", ids);
     };
     let idle: number | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     if ("requestIdleCallback" in window) {
-      idle = window.requestIdleCallback(() => void load(), { timeout: 1200 });
+      idle = window.requestIdleCallback(load, { timeout: 1200 });
     } else {
-      timer = setTimeout(() => void load(), 0);
+      timer = setTimeout(load, 0);
     }
     return () => {
-      cancelled = true;
       if (idle !== null) {
         window.cancelIdleCallback(idle);
       }
@@ -496,7 +457,7 @@ export function VlogGrid({
           key={item.id}
           item={item}
           labels={labels}
-          counts={counts[item.id] ?? EMPTY_COUNTS}
+          counts={counts[content_key("vlog", item.id)] ?? EMPTY_CONTENT_COUNTS}
           on_counts={update_counts}
           ensure_player={ensure_player}
         />

@@ -5,46 +5,26 @@ import { NO_PROJECT_IMAGE } from "@/core/configurations";
 import { SITE_EMAIL, SITE_LINKS, SITE_PHONE_HREF } from "@/constants/site";
 import { ConfirmModal } from "@/components/site/Overlays";
 import { ToastHost } from "@/components/site/ToastHost";
+import {
+  MUSIC_PAGE_SIZE,
+  MUSIC_VIZ_COLORS as VIZ_COLORS,
+  use_music_player,
+  type MusicTrack,
+  type MusicVizConfig,
+  type MusicVizKey,
+} from "@/stores/music-player";
 
-type Track = {
-  id: string;
-  title: string;
-  artist: string;
-  url: string;
-  image: string;
-  duration: number | string | null;
-  lyrics: string;
-  category: string;
-};
-
-type VoteState = {
-  like_counts: number;
-  dislike_counts: number;
-  user_vote: boolean | null;
-};
+type Track = MusicTrack;
 
 type LyricLine = { time: number; text: string };
 
-type VizConfig = {
-  mode: string;
-  freq: number;
-  bass: number;
-  treble: number;
-  sensitivity: number;
-  bars: number;
-  speed: number;
-  glow: number;
-  smooth: number;
-  off: boolean;
-};
+type VizConfig = MusicVizConfig;
 
-type VizNumberKey = "freq" | "bass" | "treble" | "sensitivity" | "bars" | "speed" | "glow" | "smooth";
+type VizNumberKey = MusicVizKey;
 
 const COVER_ART = NO_PROJECT_IMAGE;
 
-const ITEMS_PER_PAGE = 10;
-const ACTIVE_SONG_STORAGE_KEY = "musicPageActiveSongId";
-const DURATION_CACHE_KEY = "audioDurationCache";
+const ITEMS_PER_PAGE = MUSIC_PAGE_SIZE;
 const LRC_TIME_RE = /\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -68,40 +48,6 @@ const SOCIALS: ReadonlyArray<readonly [string, string, string]> = [
   ["mail-outline", "Email", `mailto:${SITE_EMAIL}`],
   ["call-outline", "Call", SITE_PHONE_HREF],
 ];
-
-const DEFAULT_VIZ: VizConfig = {
-  mode: "Neon Wave",
-  freq: 196,
-  bass: 10,
-  treble: 8,
-  sensitivity: 125,
-  bars: 72,
-  speed: 10,
-  glow: 14,
-  smooth: 70,
-  off: false,
-};
-
-const VIZ_PRESETS: Record<string, Partial<VizConfig>> = {
-  Disco: { bars: 80, speed: 16, glow: 20, sensitivity: 115, smooth: 65, bass: 16, treble: 11 },
-  Jazz: { bars: 56, speed: 7, glow: 8, sensitivity: 135, smooth: 82, bass: 8, treble: 9 },
-  "Neon Wave": { bars: 72, speed: 10, glow: 14, sensitivity: 125, smooth: 70, bass: 10, treble: 8 },
-  Cyberpunk: { bars: 110, speed: 18, glow: 24, sensitivity: 105, smooth: 56, bass: 18, treble: 16 },
-  "Lo-fi": { bars: 48, speed: 4, glow: 6, sensitivity: 140, smooth: 88, bass: 6, treble: 4 },
-  EDM: { bars: 96, speed: 20, glow: 26, sensitivity: 95, smooth: 52, bass: 22, treble: 12 },
-  Chill: { bars: 60, speed: 6, glow: 10, sensitivity: 130, smooth: 84, bass: 9, treble: 6 },
-};
-
-const VIZ_COLORS: Record<string, string> = {
-  Disco: "#ff2ad4",
-  Jazz: "#f3d59e",
-  "Neon Wave": "#27d9ff",
-  Cyberpunk: "#8e63ff",
-  "Lo-fi": "#90b0c5",
-  EDM: "#26ff7f",
-  Chill: "#7fd0ff",
-  Custom: "#ffffff",
-};
 
 function is_mobile_device(): boolean {
   if (typeof window === "undefined") {
@@ -152,44 +98,12 @@ function parse_lrc(raw: string): { is_lrc: boolean; lines: LyricLine[] } {
   return { is_lrc: true, lines };
 }
 
-function to_track(raw: Record<string, unknown>): Track {
-  return {
-    id: String(raw.id ?? ""),
-    title: String(raw.title ?? ""),
-    artist: String(raw.artist ?? ""),
-    url: String(raw.url ?? ""),
-    image: String(raw.image ?? ""),
-    duration: (raw.duration as number | string | null) ?? null,
-    lyrics: typeof raw.lyrics === "string" ? raw.lyrics : "",
-    category: String(raw.category ?? "All"),
-  };
-}
-
 function audio_source(track: Track): string {
   return track.url;
 }
 
 function duration_key(track: Track): string {
   return String(track.id || track.url);
-}
-
-function read_saved_song_id(): string {
-  try {
-    return window.localStorage.getItem(ACTIVE_SONG_STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function persist_song_id(id: string): void {
-  if (!id) {
-    return;
-  }
-  try {
-    window.localStorage.setItem(ACTIVE_SONG_STORAGE_KEY, id);
-  } catch {
-    void 0;
-  }
 }
 
 function to_nearest_fft(value: number): number {
@@ -224,13 +138,6 @@ function load_audio_duration(url: string): Promise<number> {
   });
 }
 
-function read_json_payload(payload: unknown): Record<string, unknown> {
-  if (payload && typeof payload === "object") {
-    return payload as Record<string, unknown>;
-  }
-  return {};
-}
-
 export function MusicPageClient() {
   const audio_ref = useRef<HTMLAudioElement>(null);
   const album_ref = useRef<HTMLDivElement>(null);
@@ -246,19 +153,8 @@ export function MusicPageClient() {
   const pending_durations_ref = useRef(new Set<string>());
   const booted_ref = useRef(false);
 
-  const tracks_ref = useRef<Track[]>([]);
-  const page_ref = useRef(1);
-  const total_ref = useRef(0);
-  const total_pages_ref = useRef(1);
-  const song_ref = useRef<Track | null>(null);
-  const song_index_ref = useRef(0);
-  const query_ref = useRef("");
-  const category_ref = useRef("All");
-  const shuffle_ref = useRef(false);
-  const autoplay_ref = useRef(true);
-  const durations_ref = useRef<Record<string, number>>({});
-  const viz_ref = useRef<VizConfig>(DEFAULT_VIZ);
-  const is_playing_ref = useRef(false);
+    const query_ref = useRef("");
+
 
   const shuffle_queue_ref = useRef<number[]>([]);
   const shuffle_history_ref = useRef<number[]>([]);
@@ -273,30 +169,31 @@ export function MusicPageClient() {
   const raf_ref = useRef<number | null>(null);
   const running_ref = useRef(false);
 
-  const [tracks, set_tracks] = useState<Track[]>([]);
-  const [votes, set_votes] = useState<Record<string, VoteState>>({});
-  const [durations, set_durations] = useState<Record<string, number>>({});
-  const [categories, set_categories] = useState<string[]>([]);
-  const [category_counts, set_category_counts] = useState<Record<string, number>>({});
-  const [category, set_category] = useState("All");
+  const {
+    tracks,
+    votes,
+    durations,
+    categories,
+    category_counts,
+    category,
+    page,
+    total_pages,
+    total,
+    loading,
+    song,
+    is_playing,
+    current_time,
+    duration,
+    volume,
+    autoplay,
+    shuffle,
+    voting_id,
+    viz,
+  } = use_music_player();
   const [categories_collapsed, set_categories_collapsed] = useState(true);
-  const [page, set_page] = useState(1);
-  const [total_pages, set_total_pages] = useState(1);
-  const [total, set_total] = useState<number | null>(null);
-  const [loading, set_loading] = useState(false);
   const [list_hidden, set_list_hidden] = useState(false);
-  const [song, set_song] = useState<Track | null>(null);
-  const [song_index, set_song_index] = useState(0);
-  const [is_playing, set_is_playing] = useState(false);
-  const [current_time, set_current_time] = useState(0);
-  const [duration, set_duration] = useState(0);
-  const [volume, set_volume] = useState(100);
-  const [autoplay, set_autoplay] = useState(true);
-  const [shuffle, set_shuffle] = useState(false);
-  const [voting_id, set_voting_id] = useState<string | null>(null);
   const [lyrics_open, set_lyrics_open] = useState(false);
   const [copy_visible, set_copy_visible] = useState(false);
-  const [viz, set_viz] = useState<VizConfig>(DEFAULT_VIZ);
   const [viz_open, set_viz_open] = useState(false);
   const [fullscreen, set_fullscreen] = useState(false);
   const [is_mobile, set_is_mobile] = useState(false);
@@ -418,7 +315,7 @@ export function MusicPageClient() {
       return;
     }
     raf_ref.current = window.requestAnimationFrame(draw_frame);
-    const config = viz_ref.current;
+    const config = use_music_player.getState().viz;
     if (config.off) {
       return;
     }
@@ -454,7 +351,7 @@ export function MusicPageClient() {
   }, []);
 
   const start_visualizer = useCallback(() => {
-    if (viz_ref.current.off) {
+    if (use_music_player.getState().viz.off) {
       return;
     }
     ensure_visualizer();
@@ -473,36 +370,6 @@ export function MusicPageClient() {
     if (raf_ref.current !== null) {
       window.cancelAnimationFrame(raf_ref.current);
       raf_ref.current = null;
-    }
-  }, []);
-
-  const sync_votes = useCallback(async (ids: string[]) => {
-    const unique = Array.from(new Set(ids.filter(Boolean)));
-    if (!unique.length) {
-      return;
-    }
-    try {
-      const params = new URLSearchParams({ music_ids: unique.join(",") });
-      const response = await fetch(`/api/music-like/counts/batch?${params.toString()}`);
-      if (!response.ok) {
-        return;
-      }
-      const payload = read_json_payload(await response.json());
-      const items = read_json_payload(payload.items);
-      set_votes((current) => {
-        const next = { ...current };
-        for (const [id, value] of Object.entries(items)) {
-          const entry = read_json_payload(value);
-          next[id] = {
-            like_counts: Number(entry.like_counts ?? 0),
-            dislike_counts: Number(entry.dislike_counts ?? 0),
-            user_vote: entry.user_vote === true ? true : entry.user_vote === false ? false : null,
-          };
-        }
-        return next;
-      });
-    } catch {
-      void 0;
     }
   }, []);
 
@@ -532,83 +399,34 @@ export function MusicPageClient() {
 
   const load_list = useCallback(
     async (next_page: number, next_search: string, next_category: string, push: boolean) => {
-      set_loading(true);
-      const params = new URLSearchParams();
-      params.set("page", String(next_page));
-      params.set("per_page", String(ITEMS_PER_PAGE));
-      if (next_search) {
-        params.set("search", next_search);
-      }
-      if (next_category && next_category !== "All") {
-        params.set("category", next_category);
-      }
-      try {
-        const response = await fetch(`/api/music-list?${params.toString()}`);
-        if (!response.ok) {
-          throw new Error(`Music list failed: ${response.status}`);
-        }
-        const payload = read_json_payload(await response.json());
-        const items = Array.isArray(payload.music)
-          ? (payload.music as Record<string, unknown>[]).map(to_track)
-          : [];
-        const next_total = Number(payload.total_music ?? 0);
-        const next_total_pages = Math.max(1, Number(payload.total_pages ?? 1));
-        const resolved_page = Math.max(1, Number(payload.page ?? next_page));
-        tracks_ref.current = items;
-        page_ref.current = resolved_page;
-        total_ref.current = next_total;
-        total_pages_ref.current = next_total_pages;
-        query_ref.current = next_search;
-        category_ref.current = next_category;
-        set_tracks(items);
-        set_total(next_total);
-        set_total_pages(next_total_pages);
-        set_page(resolved_page);
-        set_loading(false);
-        update_url(resolved_page, next_search, push);
-        if (!items.length) {
-          set_lyrics_open(false);
-        }
-        void sync_votes(items.map((item) => item.id));
-        return { items, total: next_total, total_pages: next_total_pages, page: resolved_page };
-      } catch {
-        tracks_ref.current = [];
-        set_tracks([]);
-        set_loading(false);
+      const result = await use_music_player.getState().load({
+        page: next_page,
+        search: next_search,
+        category: next_category,
+      });
+      if (!result) {
         return null;
       }
+      query_ref.current = next_search;
+      update_url(result.page, next_search, push);
+      if (!result.tracks.length) {
+        set_lyrics_open(false);
+      }
+      return result;
     },
-    [sync_votes, update_url],
+    [update_url],
   );
 
-  const load_categories = useCallback(async () => {
-    try {
-      const response = await fetch("/api/music-categories");
-      if (!response.ok) {
-        return;
-      }
-      const payload = read_json_payload(await response.json());
-      const list = Array.isArray(payload.categories) ? payload.categories.map(String) : ["All"];
-      const counts = read_json_payload(payload.counts);
-      const next_counts: Record<string, number> = {};
-      for (const [key, value] of Object.entries(counts)) {
-        next_counts[key] = Number(value ?? 0);
-      }
-      set_categories(list);
-      set_category_counts(next_counts);
-    } catch {
-      void 0;
-    }
-  }, []);
+  const load_categories = useCallback(() => use_music_player.getState().load_categories(), []);
 
   const shuffle_context_key = useCallback(
-    () => `${query_ref.current}::${Number(total_ref.current || 0)}`,
+    () => `${query_ref.current}::${Number(use_music_player.getState().total ?? 0)}`,
     [],
   );
 
   const reset_shuffle_queue = useCallback(
     (exclude: number) => {
-      const total_count = Number(total_ref.current || 0);
+      const total_count = Number(use_music_player.getState().total ?? 0);
       shuffle_context_ref.current = shuffle_context_key();
       const queue: number[] = [];
       for (let index = 0; index < total_count; index++) {
@@ -654,10 +472,10 @@ export function MusicPageClient() {
     [shuffle_context_key],
   );
 
-  const get_current_global_index = useCallback(
-    () => (Math.max(1, page_ref.current) - 1) * ITEMS_PER_PAGE + song_index_ref.current,
-    [],
-  );
+  const get_current_global_index = useCallback(() => {
+    const state = use_music_player.getState();
+    return (Math.max(1, state.page) - 1) * ITEMS_PER_PAGE + state.song_index;
+  }, []);
 
   const get_next_shuffle_index = useCallback(() => {
     const current = get_current_global_index();
@@ -670,13 +488,7 @@ export function MusicPageClient() {
 
   const play_track = useCallback(
     (track: Track, index: number, should_play: boolean) => {
-      song_ref.current = track;
-      song_index_ref.current = index;
-      set_song(track);
-      set_song_index(index);
-      set_current_time(0);
-      set_duration(typeof track.duration === "number" ? track.duration : 0);
-      persist_song_id(track.id);
+      use_music_player.getState().select_track(track, index);
       const audio = audio_ref.current;
       if (audio) {
         const source = audio_source(track);
@@ -694,18 +506,18 @@ export function MusicPageClient() {
         start_visualizer();
         set_categories_collapsed(true);
       }
-      mark_global_played((page_ref.current - 1) * ITEMS_PER_PAGE + index);
+      mark_global_played((use_music_player.getState().page - 1) * ITEMS_PER_PAGE + index);
     },
     [mark_global_played, start_visualizer],
   );
 
   const play_global_index = useCallback(
     async (global_index: number, record_history: boolean) => {
-      const total_count = total_ref.current;
+      const total_count = use_music_player.getState().total ?? 0;
       if (global_index < 0 || global_index >= total_count) {
         return;
       }
-      if (record_history && shuffle_ref.current) {
+      if (record_history && use_music_player.getState().shuffle) {
         const current = get_current_global_index();
         if (current >= 0 && current !== global_index) {
           const history = shuffle_history_ref.current;
@@ -716,13 +528,18 @@ export function MusicPageClient() {
       }
       const target_page = Math.floor(global_index / ITEMS_PER_PAGE) + 1;
       const target_local = global_index % ITEMS_PER_PAGE;
-      let items = tracks_ref.current;
-      if (target_page !== page_ref.current) {
-        const result = await load_list(target_page, query_ref.current, category_ref.current, false);
+      let items = use_music_player.getState().tracks;
+      if (target_page !== use_music_player.getState().page) {
+        const result = await load_list(
+          target_page,
+          query_ref.current,
+          use_music_player.getState().category,
+          false,
+        );
         if (!result) {
           return;
         }
-        items = result.items;
+        items = result.tracks;
       }
       if (!items.length) {
         return;
@@ -734,11 +551,12 @@ export function MusicPageClient() {
   );
 
   const next_song = useCallback(async () => {
-    const total_count = total_ref.current;
-    if (!total_count || !tracks_ref.current.length) {
+    const { total: total_count, tracks: current_tracks, shuffle: shuffle_on } =
+      use_music_player.getState();
+    if (!total_count || !current_tracks.length) {
       return;
     }
-    if (shuffle_ref.current) {
+    if (shuffle_on) {
       await play_global_index(get_next_shuffle_index(), true);
       return;
     }
@@ -747,17 +565,18 @@ export function MusicPageClient() {
   }, [get_current_global_index, get_next_shuffle_index, play_global_index]);
 
   const prev_song = useCallback(async () => {
-    if (!tracks_ref.current.length) {
+    const { tracks: current_tracks, shuffle: shuffle_on } = use_music_player.getState();
+    const total_count = use_music_player.getState().total ?? 0;
+    if (!current_tracks.length) {
       return;
     }
-    if (shuffle_ref.current) {
+    if (shuffle_on) {
       const previous = shuffle_history_ref.current.pop();
       if (typeof previous === "number" && previous >= 0) {
         await play_global_index(previous, false);
       }
       return;
     }
-    const total_count = total_ref.current;
     if (total_count <= 0) {
       return;
     }
@@ -767,7 +586,7 @@ export function MusicPageClient() {
 
   const toggle_play = useCallback(() => {
     const audio = audio_ref.current;
-    if (!audio || !song_ref.current) {
+    if (!audio || !use_music_player.getState().song) {
       return;
     }
     if (audio.paused) {
@@ -782,24 +601,24 @@ export function MusicPageClient() {
   }, [start_visualizer]);
 
   const handle_ended = useCallback(() => {
-    if (!autoplay_ref.current) {
+    const state = use_music_player.getState();
+    if (!state.autoplay) {
       return;
     }
-    if (shuffle_ref.current) {
+    if (state.shuffle) {
       void play_global_index(get_next_shuffle_index(), true);
       return;
     }
-    const items = tracks_ref.current;
-    if (song_index_ref.current >= items.length - 1 && page_ref.current < total_pages_ref.current) {
+    if (state.song_index >= state.tracks.length - 1 && state.page < state.total_pages) {
       void (async () => {
         const result = await load_list(
-          page_ref.current + 1,
+          state.page + 1,
           query_ref.current,
-          category_ref.current,
+          state.category,
           false,
         );
-        if (result && result.items.length) {
-          play_track(result.items[0], 0, true);
+        if (result && result.tracks.length) {
+          play_track(result.tracks[0], 0, true);
         }
       })();
       return;
@@ -808,40 +627,8 @@ export function MusicPageClient() {
   }, [get_next_shuffle_index, load_list, next_song, play_global_index, play_track]);
 
   const cast_vote = useCallback(
-    async (track: Track, is_like: boolean) => {
-      if (voting_id) {
-        return;
-      }
-      set_voting_id(track.id);
-      try {
-        const vote_response = await fetch("/api/music-like/vote", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ music_id: track.id, is_like }),
-        });
-        if (!vote_response.ok) {
-          throw new Error("Vote failed");
-        }
-        const params = new URLSearchParams({ music_id: track.id });
-        const counts_response = await fetch(`/api/music-like/counts?${params.toString()}`);
-        if (counts_response.ok) {
-          const payload = read_json_payload(await counts_response.json());
-          set_votes((current) => ({
-            ...current,
-            [track.id]: {
-              like_counts: Number(payload.like_counts ?? 0),
-              dislike_counts: Number(payload.dislike_counts ?? 0),
-              user_vote: payload.user_vote === true ? true : payload.user_vote === false ? false : null,
-            },
-          }));
-        }
-      } catch {
-        window.notify?.("Failed to update your vote.", "error");
-      } finally {
-        set_voting_id(null);
-      }
-    },
-    [voting_id],
+    (track: Track, is_like: boolean) => use_music_player.getState().cast_vote(track, is_like),
+    [],
   );
 
   const download_song = useCallback(() => {
@@ -927,20 +714,12 @@ export function MusicPageClient() {
   }, []);
 
   const toggle_autoplay = useCallback(() => {
-    const next = !autoplay_ref.current;
-    autoplay_ref.current = next;
-    set_autoplay(next);
-    try {
-      window.localStorage.setItem("autoplay", String(next));
-    } catch {
-      void 0;
-    }
+    use_music_player.getState().set_autoplay(!use_music_player.getState().autoplay);
   }, []);
 
   const toggle_shuffle = useCallback(() => {
-    const next = !shuffle_ref.current;
-    shuffle_ref.current = next;
-    set_shuffle(next);
+    const next = !use_music_player.getState().shuffle;
+    use_music_player.getState().set_shuffle(next);
     shuffle_history_ref.current = [];
     if (next) {
       reset_shuffle_queue(get_current_global_index());
@@ -948,25 +727,14 @@ export function MusicPageClient() {
       shuffle_queue_ref.current = [];
       shuffle_context_ref.current = "";
     }
-    try {
-      window.localStorage.setItem("musicShuffle", String(next));
-    } catch {
-      void 0;
-    }
   }, [get_current_global_index, reset_shuffle_queue]);
 
   const apply_mode = useCallback((mode: string) => {
-    set_viz((current) => {
-      const preset = VIZ_PRESETS[mode];
-      if (mode === "Custom" || !preset) {
-        return { ...current, mode };
-      }
-      return { ...current, mode, ...preset };
-    });
+    use_music_player.getState().set_viz_mode(mode);
   }, []);
 
   const set_viz_value = useCallback((key: VizNumberKey, value: number) => {
-    set_viz((current) => ({ ...current, mode: "Custom", [key]: value }));
+    use_music_player.getState().set_viz_value(key, value);
   }, []);
 
   const toggle_fullscreen = useCallback(() => {
@@ -996,7 +764,7 @@ export function MusicPageClient() {
     (value: string) => {
       const query = value.trim().toLowerCase();
       query_ref.current = query;
-      void load_list(1, query, category_ref.current, true);
+      void load_list(1, query, use_music_player.getState().category, true);
     },
     [load_list],
   );
@@ -1006,14 +774,12 @@ export function MusicPageClient() {
       search_ref.current.value = "";
     }
     query_ref.current = "";
-    void load_list(1, "", category_ref.current, true);
+    void load_list(1, "", use_music_player.getState().category, true);
   }, [load_list]);
 
   const select_category = useCallback(
     (value: string) => {
       const next = value || "All";
-      set_category(next);
-      category_ref.current = next;
       set_categories_collapsed(true);
       void load_list(1, query_ref.current, next, false);
     },
@@ -1021,17 +787,19 @@ export function MusicPageClient() {
   );
 
   const go_prev_page = useCallback(() => {
-    if (page_ref.current <= 1) {
+    const state = use_music_player.getState();
+    if (state.page <= 1) {
       return;
     }
-    void load_list(page_ref.current - 1, query_ref.current, category_ref.current, true);
+    void load_list(state.page - 1, query_ref.current, state.category, true);
   }, [load_list]);
 
   const go_next_page = useCallback(() => {
-    if (page_ref.current >= total_pages_ref.current) {
+    const state = use_music_player.getState();
+    if (state.page >= state.total_pages) {
       return;
     }
-    void load_list(page_ref.current + 1, query_ref.current, category_ref.current, true);
+    void load_list(state.page + 1, query_ref.current, state.category, true);
   }, [load_list]);
 
   const toggle_list = useCallback(() => {
@@ -1039,63 +807,13 @@ export function MusicPageClient() {
   }, []);
 
   useEffect(() => {
-    tracks_ref.current = tracks;
-    page_ref.current = page;
-    total_ref.current = total ?? 0;
-    total_pages_ref.current = total_pages;
-    song_ref.current = song;
-    song_index_ref.current = song_index;
-    category_ref.current = category;
-    shuffle_ref.current = shuffle;
-    autoplay_ref.current = autoplay;
-    durations_ref.current = durations;
-    viz_ref.current = viz;
-    is_playing_ref.current = is_playing;
-  }, [
-    tracks,
-    page,
-    total,
-    total_pages,
-    song,
-    song_index,
-    category,
-    shuffle,
-    autoplay,
-    durations,
-    viz,
-    is_playing,
-  ]);
-
-  useEffect(() => {
     if (booted_ref.current) {
       return;
     }
     booted_ref.current = true;
     document.documentElement.setAttribute("data-theme", "dark");
-    try {
-      const raw = window.localStorage.getItem(DURATION_CACHE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, number>;
-        if (parsed && typeof parsed === "object") {
-          set_durations(parsed);
-          durations_ref.current = parsed;
-        }
-      }
-    } catch {
-      void 0;
-    }
-    try {
-      if (window.localStorage.getItem("autoplay") === "false") {
-        set_autoplay(false);
-        autoplay_ref.current = false;
-      }
-      if (window.localStorage.getItem("musicShuffle") === "true") {
-        set_shuffle(true);
-        shuffle_ref.current = true;
-      }
-    } catch {
-      void 0;
-    }
+    use_music_player.getState().load_duration_cache();
+    use_music_player.getState().restore_preferences();
 
     const params = new URLSearchParams(window.location.search);
     const parsed_page = Number.parseInt(params.get("page") ?? "", 10);
@@ -1106,25 +824,18 @@ export function MusicPageClient() {
       search_ref.current.value = raw_search;
     }
     query_ref.current = initial_search;
-    set_page(initial_page);
     void load_categories();
     void (async () => {
       const result = await load_list(initial_page, initial_search, "All", false);
       if (!result) {
         return;
       }
-      const stored_id = read_saved_song_id();
-      const restored_index = stored_id
-        ? result.items.findIndex((track) => track.id === stored_id)
-        : -1;
-      if (restored_index >= 0) {
-        play_track(result.items[restored_index], restored_index, false);
+      const track = use_music_player.getState().restore_track(result.tracks);
+      if (!track) {
         return;
       }
-      if (result.items.length) {
-        const index = Math.floor(Math.random() * result.items.length);
-        play_track(result.items[index], index, false);
-      }
+      const index = result.tracks.findIndex((item) => item.id === track.id);
+      play_track(track, Math.max(0, index), false);
     })();
   }, [load_categories, load_list, play_track]);
 
@@ -1267,7 +978,7 @@ export function MusicPageClient() {
       (track) =>
         track.url &&
         !track.duration &&
-        !durations_ref.current[duration_key(track)] &&
+        !use_music_player.getState().durations[duration_key(track)] &&
         !pending_durations_ref.current.has(duration_key(track)),
     );
     if (!missing.length) {
@@ -1284,15 +995,7 @@ export function MusicPageClient() {
         if (cancelled || seconds <= 0) {
           continue;
         }
-        set_durations((current) => {
-          const next = { ...current, [duration_key(track)]: seconds };
-          try {
-            window.localStorage.setItem(DURATION_CACHE_KEY, JSON.stringify(next));
-          } catch {
-            void 0;
-          }
-          return next;
-        });
+        use_music_player.getState().set_duration(duration_key(track), seconds);
       }
     })();
     return () => {
@@ -1725,7 +1428,7 @@ export function MusicPageClient() {
                   id="vizOffToggle"
                   checked={!viz.off}
                   onChange={(event) =>
-                    set_viz((current) => ({ ...current, off: !event.target.checked }))
+                    use_music_player.getState().set_viz_off(!event.target.checked)
                   }
                 />
                 <span className="slider" />
@@ -1973,7 +1676,9 @@ export function MusicPageClient() {
                 max="100"
                 id="volumeSlider"
                 value={volume}
-                onChange={(event) => set_volume(Number(event.target.value))}
+                onChange={(event) =>
+                  use_music_player.getState().set_volume(Number(event.target.value))
+                }
               />
               <span className="volume-percentage" id="volumePercentage">
                 {volume}%
@@ -2016,15 +1721,17 @@ export function MusicPageClient() {
         <audio
           id="audioPlayer"
           ref={audio_ref}
-          onTimeUpdate={(event) => set_current_time(event.currentTarget.currentTime || 0)}
+          onTimeUpdate={(event) =>
+            use_music_player.getState().set_current_time(event.currentTarget.currentTime || 0)
+          }
           onLoadedMetadata={(event) => {
             const value = event.currentTarget.duration;
             if (Number.isFinite(value)) {
-              set_duration(value);
+              use_music_player.getState().set_media_duration(value);
             }
           }}
-          onPlay={() => set_is_playing(true)}
-          onPause={() => set_is_playing(false)}
+          onPlay={() => use_music_player.getState().set_is_playing(true)}
+          onPause={() => use_music_player.getState().set_is_playing(false)}
           onEnded={handle_ended}
         />
       </footer>

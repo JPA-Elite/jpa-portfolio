@@ -8,33 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { PROFILE_IMAGE } from "@/core/configurations";
-import {
-  fetch_chat_qa,
-  send_chat_message,
-  stream_chat_message,
-  type ChatQaItem,
-} from "@/lib/chat-client";
+import { send_chat_message, stream_chat_message } from "@/lib/chat-client";
+import { use_chat, type ChatMessage } from "@/stores/chat";
 
 type Translate = (msgid: string) => string;
-
-type ChatRole = "user" | "bot";
-
-type ChatMessage = {
-  id: string;
-  role: ChatRole;
-  text: string;
-  timestamp: number;
-  linkify: boolean;
-  clearing?: boolean;
-};
-
-type CachedChatMessage =
-  | string
-  | {
-      text?: string;
-      role?: string;
-      timestamp?: number;
-    };
 
 type SpeechRecognitionResultLike = {
   0: { transcript: string };
@@ -62,13 +39,6 @@ type SpeechRecognitionLike = {
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
-const CACHE_MESSAGES = "chatMessagesCache";
-const CACHE_VISIBLE = "chatboxVisible";
-const CACHE_OPTIONS = "chatOptionsCollapsed";
-const CACHE_SESSION = "chatSessionId";
-const CACHE_MUTED = "chatMuted";
-const CACHE_MAXIMIZED = "chatMaximized";
-
 const CHATBOX_ANIM_MS = 550;
 const TYPING_TICK_MS = 16;
 const TYPING_CHARS_PER_TICK = 3;
@@ -76,38 +46,6 @@ const CLEAR_DELAY_STEP = 90;
 const CLEAR_MAX_DELAY_STEPS = 14;
 
 const EMOJIS = ["😀", "😂", "😍", "😎", "🥹", "🔥", "✨", "👏", "❤️", "👍", "🙏", "🎉"];
-
-function read_cached_messages(): CachedChatMessage[] {
-  try {
-    const raw = localStorage.getItem(CACHE_MESSAGES);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as CachedChatMessage[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function cache_chat_message(message: string, role: ChatRole, timestamp: number): void {
-  try {
-    const cached = read_cached_messages();
-    cached.push({ text: message, role, timestamp });
-    localStorage.setItem(CACHE_MESSAGES, JSON.stringify(cached));
-  } catch {
-    void 0;
-  }
-}
-
-function get_chat_session_id(): string {
-  let session_id = localStorage.getItem(CACHE_SESSION);
-  if (!session_id) {
-    session_id =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    localStorage.setItem(CACHE_SESSION, session_id);
-  }
-  return session_id;
-}
 
 function format_chat_time(timestamp: number): string {
   try {
@@ -200,50 +138,18 @@ function render_linkified(text: string): ReactNode {
   return nodes.length ? nodes : text;
 }
 
-function load_cached_messages(qa: ChatQaItem[]): ChatMessage[] {
-  const known_questions = new Set(qa.map((item) => item.question));
-  const messages: ChatMessage[] = [];
-
-  read_cached_messages().forEach((entry, index) => {
-    if (typeof entry === "string") {
-      const is_user = known_questions.has(entry);
-      messages.push({
-        id: `cached-${index}`,
-        role: is_user ? "user" : "bot",
-        text: entry,
-        timestamp: Date.now(),
-        linkify: !is_user,
-      });
-      return;
-    }
-
-    if (!entry || typeof entry !== "object") {
-      return;
-    }
-
-    const role: ChatRole = entry.role === "user" ? "user" : "bot";
-    messages.push({
-      id: `cached-${index}`,
-      role,
-      text: typeof entry.text === "string" ? entry.text : "",
-      timestamp: typeof entry.timestamp === "number" ? entry.timestamp : Date.now(),
-      linkify: role === "bot",
-    });
-  });
-
-  return messages;
-}
-
 export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [qa, setQa] = useState<ChatQaItem[]>([]);
-  const [ready, setReady] = useState(false);
+  const {
+    messages,
+    qa,
+    ready,
+    maximized,
+    muted,
+    options_collapsed: optionsCollapsed,
+  } = use_chat();
   const [rendered, setRendered] = useState(false);
   const [opening, setOpening] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [maximized, setMaximized] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [optionsCollapsed, setOptionsCollapsed] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -272,10 +178,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
   const micHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef(0);
   const busyRef = useRef(false);
-  const openRef = useRef(false);
-  const mutedRef = useRef(false);
   const micPermissionRef = useRef("prompt");
-  const messageIdRef = useRef(0);
 
   const speechAllowed = speech_allowed_for(locale);
   const stopVisible = busy || speaking || streaming || typingEffect;
@@ -287,22 +190,11 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
       ? `${t("chat_typing_message")}${".".repeat(thinkingDots)}`
       : t("chat_input_placeholder"));
 
-  const next_message_id = (): string => {
-    messageIdRef.current += 1;
-    return `chat-${messageIdRef.current}`;
-  };
+  const add_message = (message: Omit<ChatMessage, "id">): string =>
+    use_chat.getState().add_message(message);
 
-  const add_message = (message: Omit<ChatMessage, "id">): string => {
-    const id = next_message_id();
-    setMessages((current) => [...current, { ...message, id }]);
-    return id;
-  };
-
-  const update_message = (id: string, patch: Partial<ChatMessage>): void => {
-    setMessages((current) =>
-      current.map((message) => (message.id === id ? { ...message, ...patch } : message)),
-    );
-  };
+  const update_message = (id: string, patch: Partial<ChatMessage>): void =>
+    use_chat.getState().update_message(id, patch);
 
   const stop_speech = (): void => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -316,7 +208,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       return;
     }
-    if (mutedRef.current || !text || !speechAllowed) {
+    if (use_chat.getState().muted || !text || !speechAllowed) {
       return;
     }
 
@@ -510,11 +402,8 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     }
   };
 
-  const set_options_collapsed = (collapsed: boolean, persist = true): void => {
-    setOptionsCollapsed(collapsed);
-    if (persist) {
-      localStorage.setItem(CACHE_OPTIONS, String(collapsed));
-    }
+  const set_options_collapsed = (collapsed: boolean): void => {
+    use_chat.getState().set_options_collapsed(collapsed);
   };
 
   const toggle_options = (): void => {
@@ -522,19 +411,15 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
   };
 
   const toggle_mute = (): void => {
-    const next = !mutedRef.current;
-    mutedRef.current = next;
-    setMuted(next);
-    localStorage.setItem(CACHE_MUTED, String(next));
+    const next = !use_chat.getState().muted;
+    use_chat.getState().set_muted(next);
     if (next) {
       stop_speech();
     }
   };
 
   const toggle_maximize = (): void => {
-    const next = !maximized;
-    setMaximized(next);
-    localStorage.setItem(CACHE_MAXIMIZED, String(next));
+    use_chat.getState().set_maximized(!use_chat.getState().maximized);
   };
 
   const toggle_open = (): void => {
@@ -543,11 +428,10 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
       animTimerRef.current = null;
     }
 
-    if (openRef.current) {
-      openRef.current = false;
+    if (use_chat.getState().visible) {
+      use_chat.getState().set_visible(false);
       setOpening(false);
       setClosing(true);
-      localStorage.setItem(CACHE_VISIBLE, "false");
       stop_speech();
       animTimerRef.current = setTimeout(() => {
         animTimerRef.current = null;
@@ -557,11 +441,10 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
       return;
     }
 
-    openRef.current = true;
+    use_chat.getState().set_visible(true);
     setRendered(true);
     setClosing(false);
     setOpening(true);
-    localStorage.setItem(CACHE_VISIBLE, "true");
     animTimerRef.current = setTimeout(() => {
       animTimerRef.current = null;
       setOpening(false);
@@ -583,7 +466,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     try {
       const data = await stream_chat_message(
         message,
-        get_chat_session_id(),
+        use_chat.getState().ensure_session(),
         forward,
         controller.signal,
       );
@@ -606,7 +489,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     }
 
     try {
-      const data = await send_chat_message(message, get_chat_session_id());
+      const data = await send_chat_message(message, use_chat.getState().ensure_session());
       return data?.answer || null;
     } catch (error) {
       console.error("Failed to fetch chat answer:", error);
@@ -669,7 +552,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     }
 
     speak(final_text);
-    cache_chat_message(final_text, "bot", bot_timestamp);
+    use_chat.getState().cache_message(final_text, "bot", bot_timestamp);
   };
 
   const submit_message = async (message: string): Promise<void> => {
@@ -686,7 +569,7 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     requestIdRef.current = request_id;
     const timestamp = Date.now();
     add_message({ role: "user", text: message, timestamp, linkify: false });
-    cache_chat_message(message, "user", timestamp);
+    use_chat.getState().cache_message(message, "user", timestamp);
 
     try {
       await run_bot_reply(message, request_id);
@@ -748,28 +631,26 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
     busyRef.current = false;
     setBusy(false);
 
-    try {
-      localStorage.removeItem(CACHE_MESSAGES);
-      localStorage.removeItem(CACHE_SESSION);
-    } catch {
-      void 0;
-    }
+    use_chat.getState().clear_cached();
 
-    if (messages.length === 0) {
+    const current_messages = use_chat.getState().messages;
+    if (current_messages.length === 0) {
       setClearing(false);
       return;
     }
 
     setClearing(true);
-    setMessages((current) => current.map((message) => ({ ...message, clearing: true })));
+    for (const message of current_messages) {
+      use_chat.getState().update_message(message.id, { clearing: true });
+    }
 
     if (clearTimerRef.current) {
       clearTimeout(clearTimerRef.current);
     }
-    const delay = Math.min(messages.length, CLEAR_MAX_DELAY_STEPS) * CLEAR_DELAY_STEP + 500;
+    const delay = Math.min(current_messages.length, CLEAR_MAX_DELAY_STEPS) * CLEAR_DELAY_STEP + 500;
     clearTimerRef.current = setTimeout(() => {
       clearTimerRef.current = null;
-      setMessages([]);
+      use_chat.getState().set_messages([]);
       setClearing(false);
     }, delay);
   };
@@ -798,34 +679,14 @@ export function Chatbox({ t, locale }: { t: Translate; locale: string }) {
   useEffect(() => {
     let cancelled = false;
 
-    const load = async (): Promise<void> => {
-      let qa_data: ChatQaItem[] = [];
-      try {
-        qa_data = await fetch_chat_qa();
-      } catch (error) {
-        console.error("Failed to load QA data:", error);
-      }
-      if (cancelled) {
-        return;
-      }
-
-      const visible = localStorage.getItem(CACHE_VISIBLE) === "true";
-      const is_maximized = localStorage.getItem(CACHE_MAXIMIZED) === "true";
-      const is_muted = localStorage.getItem(CACHE_MUTED) === "true";
-      const is_collapsed = localStorage.getItem(CACHE_OPTIONS) === "true";
-
-      setQa(qa_data);
-      setMessages(load_cached_messages(qa_data));
-      openRef.current = visible;
-      mutedRef.current = is_muted;
-      setRendered(visible);
-      setMaximized(is_maximized);
-      setMuted(is_muted);
-      setOptionsCollapsed(is_collapsed);
-      setReady(true);
-    };
-
-    void load();
+    void use_chat
+      .getState()
+      .load()
+      .then(() => {
+        if (!cancelled) {
+          setRendered(use_chat.getState().visible);
+        }
+      });
 
     return () => {
       cancelled = true;

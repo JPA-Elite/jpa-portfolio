@@ -993,6 +993,10 @@ body:not(.site-professional) nav #navList > li > a {
     line-height: 20px;
 }
 
+body.site-professional nav #navList > li > a > ion-icon {
+    margin-right: 2px;
+}
+
 /* Remove the sidebar styles for desktop */
 .sidebar {
     display: none;

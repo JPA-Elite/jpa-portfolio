@@ -17,4 +17,15 @@ test.describe("Built app details page", () => {
     await expect_seo(page);
     await expect_hashed_css_bundle(page);
   });
+
+  test("keeps page links clickable in dark theme", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("theme", "dark");
+    });
+    await page.goto("/apps/taskflow");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.getByRole("link", { name: "Back to Built Apps" }).click();
+    await expect(page).toHaveURL(/\/portfolio#built-apps$/);
+    await expect(page.locator("#built-apps")).toBeVisible();
+  });
 });

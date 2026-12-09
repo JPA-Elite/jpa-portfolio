@@ -45,6 +45,7 @@
             transparent 2px);
     background-size: 30px 30px;
     animation: neuronPulse 4s infinite ease-in-out;
+    pointer-events: none;
 }
 
 [data-theme="dark"] body::after {
@@ -72,6 +73,7 @@
     z-index: -1;
     opacity: 0.4;
     filter: blur(0.3px);
+    pointer-events: none;
 }
 
 @keyframes brainCells {

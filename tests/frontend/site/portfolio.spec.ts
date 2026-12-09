@@ -149,9 +149,17 @@ test.describe("Portfolio section modals", () => {
     await page.locator("#key-projects").scrollIntoViewIfNeeded();
     const project = page.locator(".kanban-project-card__media:visible").first();
     await expect(project).toBeVisible();
+    const cover_src = await project.locator("img").first().getAttribute("src");
+    expect(cover_src).toBeTruthy();
+
     await project.click();
     await expect(page.locator("#imageModal")).toBeVisible();
-    await expect(page.locator("#modalImage")).toHaveAttribute("src", /\S/);
+    await expect(page.locator("#modalImage")).toHaveAttribute("src", cover_src ?? "");
+
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(300);
+
+    await expect(page.locator("#modalImage")).toHaveAttribute("src", cover_src ?? "");
     await page.locator("#imageModal .close").click();
     await expect(page.locator("#imageModal")).toBeHidden();
   });

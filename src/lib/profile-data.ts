@@ -141,31 +141,9 @@ export async function get_profile_data(locale_value: string, t: Translate) {
   }
 
   for (const projects of Object.values(key_project_columns)) {
-    const column_gallery: Record<string, any>[] = [];
     for (const project of projects) {
-      const project_slides = [...(project.modal_slides ?? [])];
-      project._column_gallery_offset = column_gallery.length;
-      if (project_slides.length) {
-        column_gallery.push(...project_slides);
-      }
-    }
-    for (const project of projects) {
-      const project_slides = [...(project.modal_slides ?? [])];
-      if (project_slides.length > 1) {
-        project.modal_gallery_items = project_slides;
-        project.modal_gallery_start_index = 0;
-      } else if (column_gallery.length > 1 && project_slides.length) {
-        project.modal_gallery_items = column_gallery;
-        project.modal_gallery_start_index = Number(project._column_gallery_offset ?? 0);
-      } else {
-        project.modal_gallery_items = project_slides;
-        project.modal_gallery_start_index = 0;
-      }
-    }
-  }
-  for (const projects of Object.values(key_project_columns)) {
-    for (const project of projects) {
-      delete project._column_gallery_offset;
+      project.modal_gallery_items = [...(project.modal_slides ?? [])];
+      project.modal_gallery_start_index = 0;
     }
   }
 

@@ -90,7 +90,7 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
       .filter((id) => main_el.querySelector(`section[id="${id}"]`));
 
     const position_spy = (hash: string) => {
-      if (!spy) return;
+      if (!spy || !hash) return;
       const link = list.querySelector<HTMLAnchorElement>(`a[href$="${hash}"]`);
       if (!link || window.innerWidth < 769) {
         spy.style.opacity = "0";
@@ -99,11 +99,14 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
       const link_rect = link.getBoundingClientRect();
       const list_rect = list.getBoundingClientRect();
       spy.style.opacity = "1";
-      spy.style.width = `${link.offsetWidth}px`;
+      spy.style.width = `${link_rect.width}px`;
       spy.style.transform = `translateX(${link_rect.left - list_rect.left + list.scrollLeft}px)`;
     };
 
+    let current_hash = "";
+
     const activate = (hash: string) => {
+      current_hash = hash;
       set_active_hash(hash);
       position_spy(hash);
     };
@@ -159,9 +162,27 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
     };
 
     const on_resize = () => {
-              position_spy(window.location.hash);
+      position_spy(current_hash);
       on_scroll();
     };
+
+    const list_links = Array.from(list.querySelectorAll<HTMLAnchorElement>('a[href*="#"]'));
+    const list_items = Array.from(list.querySelectorAll<HTMLElement>("li"));
+    const list_contents = list_links.flatMap((link) => [link, ...Array.from(link.querySelectorAll("*"))]);
+    const resize_observer = typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(() => {
+        position_spy(current_hash);
+      });
+    [...list_items, ...list_contents].forEach((element) => resize_observer?.observe(element));
+
+    const reposition = () => position_spy(current_hash);
+    let disposed = false;
+    document.fonts?.ready.then(() => {
+      if (!disposed) reposition();
+    }).catch(() => undefined);
+    document.fonts?.addEventListener("loadingdone", reposition);
+    window.addEventListener("load", reposition);
 
     window.addEventListener("scroll", on_scroll, { passive: true });
     window.addEventListener("resize", on_resize);
@@ -176,6 +197,10 @@ export function SiteHeader({ pathname, site, locale, t }: SiteHeaderProps) {
     }
 
     return () => {
+      disposed = true;
+      resize_observer?.disconnect();
+      document.fonts?.removeEventListener("loadingdone", reposition);
+      window.removeEventListener("load", reposition);
       window.removeEventListener("scroll", on_scroll);
       window.removeEventListener("resize", on_resize);
       navRef.current?.removeEventListener("click", on_click);

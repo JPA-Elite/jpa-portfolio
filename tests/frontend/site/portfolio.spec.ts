@@ -1,5 +1,20 @@
+import type { Page } from "@playwright/test";
 import { expect, expect_no_hydration_errors, test } from "../support/test";
 import { expect_hashed_css_bundle, expect_seo } from "../support/page-assertions";
+import { PLAYWRIGHT_PORT } from "../../../src/constants/ports";
+import { SITE_DOMAINS } from "../../../src/constants/site";
+
+async function underline_offset(page: Page, selector: string): Promise<number> {
+  return page.evaluate((link_selector) => {
+    const link = document.querySelector(link_selector);
+    const spy = document.querySelector("nav #navList .nav-spy");
+    if (!link || !spy) return Number.MAX_SAFE_INTEGER;
+    if (getComputedStyle(spy).opacity !== "1") return Number.MAX_SAFE_INTEGER;
+    const link_rect = link.getBoundingClientRect();
+    const spy_rect = spy.getBoundingClientRect();
+    return Math.abs((spy_rect.left + spy_rect.width / 2) - (link_rect.left + link_rect.width / 2));
+  }, selector);
+}
 
 test.describe("Landing page / (root)", () => {
   test("redirects to /portfolio", async ({ page }) => {
@@ -26,6 +41,29 @@ test.describe("Portfolio page", () => {
     await page.goto("/portfolio");
     await expect_seo(page);
     await expect_hashed_css_bundle(page);
+  });
+
+  test("centers Summary underline after first-load nav content renders", async ({ page }) => {
+    const port = process.env.PLAYWRIGHT_PORT ?? String(PLAYWRIGHT_PORT);
+    await page.goto(`http://${SITE_DOMAINS.professional.local}:${port}/portfolio`, { waitUntil: "domcontentloaded" });
+    const link_selector = 'nav #navList a[href$="#portfolio"]';
+    await expect(page.locator(link_selector).first()).toBeVisible();
+    await expect.poll(() => underline_offset(page, link_selector)).toBeLessThan(0.5);
+  });
+
+  test("keeps Summary underline centered when the nav text resizes after load", async ({ page }) => {
+    const port = process.env.PLAYWRIGHT_PORT ?? String(PLAYWRIGHT_PORT);
+    await page.goto(`http://${SITE_DOMAINS.professional.local}:${port}/portfolio`, { waitUntil: "domcontentloaded" });
+    const link_selector = 'nav #navList a[href$="#portfolio"]';
+    await expect(page.locator(link_selector).first()).toBeVisible();
+    await expect.poll(() => underline_offset(page, link_selector)).toBeLessThan(0.5);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1500);
+    await page.evaluate((selector) => {
+      const link = document.querySelector<HTMLAnchorElement>(selector);
+      if (link) link.style.letterSpacing = "3px";
+    }, link_selector);
+    await expect.poll(() => underline_offset(page, link_selector), { timeout: 3000 }).toBeLessThan(0.5);
   });
 });
 

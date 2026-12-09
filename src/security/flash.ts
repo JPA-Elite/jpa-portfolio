@@ -1,10 +1,18 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-export type FlashMessage = { message: string; category: string };
+export type FlashMessage = { id: string; message: string; category: string };
 
 export const FLASH_COOKIE = "portfolio_flash";
 const FLASH_MAX_AGE_SECONDS = 60;
+
+function new_flash_id(): string {
+  const crypto_api = globalThis.crypto;
+  if (crypto_api && typeof crypto_api.randomUUID === "function") {
+    return crypto_api.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
 
 function parse_flashes(raw: string | undefined | null): FlashMessage[] {
   if (!raw) {
@@ -17,7 +25,8 @@ function parse_flashes(raw: string | undefined | null): FlashMessage[] {
     }
     return parsed
       .filter((entry) => entry && typeof entry === "object")
-      .map((entry) => ({
+      .map((entry, index) => ({
+        id: String(entry.id ?? `legacy-${index}`),
         message: String(entry.message ?? ""),
         category: String(entry.category ?? "warning"),
       }))
@@ -55,7 +64,7 @@ export async function read_flashes(): Promise<FlashMessage[]> {
 export async function set_flash(message: string, category: string = "warning"): Promise<void> {
   const store = await cookies();
   const messages = parse_flashes(store.get(FLASH_COOKIE)?.value);
-  messages.push({ message, category });
+  messages.push({ id: new_flash_id(), message, category });
   store.set(FLASH_COOKIE, serialize_flashes(messages), {
     httpOnly: false,
     sameSite: "lax",
@@ -75,7 +84,7 @@ export function append_flash(
     response.cookies.get(FLASH_COOKIE)?.value ??
     cookie_from_header(request.headers.get("cookie"), FLASH_COOKIE);
   const messages = parse_flashes(existing);
-  messages.push({ message, category });
+  messages.push({ id: new_flash_id(), message, category });
   response.cookies.set(FLASH_COOKIE, serialize_flashes(messages), {
     httpOnly: false,
     sameSite: "lax",

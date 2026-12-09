@@ -3,6 +3,7 @@ import {
   ADMIN_USERNAME,
   expect_theme,
   open_admin_page,
+  playwright_base_url,
 } from "../support/admin-page";
 
 const NAV_PAGES = [
@@ -152,6 +153,44 @@ test.describe("Admin layout", () => {
 
     release_gallery();
     await expect(page).toHaveURL(/\/admin\/gallery$/);
+  });
+
+  test("shows the same flash message only once per tab", async ({ page }) => {
+    const flash_cookie = {
+      name: "portfolio_flash",
+      value: encodeURIComponent(
+        JSON.stringify([
+          { id: "flash-once", message: "Welcome back, Admin!", category: "success" },
+        ]),
+      ),
+      url: playwright_base_url(),
+    };
+    await page.context().addCookies([flash_cookie]);
+
+    await open_admin_page(page, "/admin/dashboard");
+
+    const success_toasts = page.locator(".toast-item.toast-success");
+    await expect(success_toasts).toHaveCount(1);
+    await expect(success_toasts.locator(".toast-message")).toContainText("Welcome back, Admin!");
+
+    await page.locator(".toast-item .toast-close").first().click();
+    await expect(success_toasts).toHaveCount(0);
+
+    await page.context().addCookies([flash_cookie]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const replayed = await page.evaluate(async () => {
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        if (document.querySelector(".toast-item.toast-success")) {
+          return true;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 100));
+      }
+      return false;
+    });
+
+    expect(replayed).toBe(false);
   });
 
   test("opens and closes the sidebar on mobile", async ({ page }) => {

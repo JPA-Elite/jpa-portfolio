@@ -55,7 +55,7 @@ describe("admin_login_required", () => {
     expect(handler).not.toHaveBeenCalled();
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`http://localhost${ADMIN_LOGIN_PATH}`);
-    expect(flash_messages(response)).toEqual([
+    expect(flash_messages(response)).toMatchObject([
       { message: LOGIN_ACCESS_ERROR, category: "warning" },
     ]);
   });
@@ -68,7 +68,7 @@ describe("admin_login_required", () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`http://localhost${ADMIN_LOGIN_PATH}`);
-    expect(flash_messages(response)).toEqual([
+    expect(flash_messages(response)).toMatchObject([
       { message: PERMISSION_ACCESS_PAGE_ERROR, category: "danger" },
     ]);
   });

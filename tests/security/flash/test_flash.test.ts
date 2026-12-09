@@ -47,7 +47,7 @@ describe("read_flashes", () => {
       ]),
     );
 
-    expect(await read_flashes()).toEqual([{ message: "saved", category: "success" }]);
+    expect(await read_flashes()).toMatchObject([{ message: "saved", category: "success" }]);
 
     cookie_store.values.set(FLASH_COOKIE, "not-json");
     expect(await read_flashes()).toEqual([]);
@@ -68,14 +68,27 @@ describe("set_flash", () => {
     await set_flash("added", "warning");
 
     const messages = decoded_cookie(cookie_store.values.get(FLASH_COOKIE)) as Array<{
+      id: string;
       message: string;
       category: string;
     }>;
 
-    expect(messages).toEqual([
+    expect(messages).toMatchObject([
       { message: "existing", category: "info" },
       { message: "added", category: "warning" },
     ]);
+    expect(messages[1].id).toBeTruthy();
+  });
+
+  it("gives every flash a unique id that survives a read", async () => {
+    await set_flash("first", "info");
+    await set_flash("second", "info");
+
+    const stored = decoded_cookie(cookie_store.values.get(FLASH_COOKIE)) as Array<{ id: string }>;
+    expect(stored[0].id).not.toBe(stored[1].id);
+
+    const read = await read_flashes();
+    expect(read.map((entry) => entry.id)).toEqual(stored.map((entry) => entry.id));
   });
 
   it("keeps only the latest ten messages", async () => {
@@ -100,7 +113,7 @@ describe("append_flash", () => {
 
     append_flash(response, request, "logged out", "success");
 
-    expect(decoded_cookie(response.cookies.get(FLASH_COOKIE)?.value)).toEqual([
+    expect(decoded_cookie(response.cookies.get(FLASH_COOKIE)?.value)).toMatchObject([
       { message: "logged out", category: "success" },
     ]);
   });
@@ -115,7 +128,7 @@ describe("append_flash", () => {
 
     append_flash(response, request, "later", "danger");
 
-    expect(decoded_cookie(response.cookies.get(FLASH_COOKIE)?.value)).toEqual([
+    expect(decoded_cookie(response.cookies.get(FLASH_COOKIE)?.value)).toMatchObject([
       { message: "earlier", category: "info" },
       { message: "later", category: "danger" },
     ]);

@@ -145,6 +145,11 @@ nav ul li.media-dropdown.active .media-megamenu__item {
     width: 100%;
 }
 
+body:not(.site-professional) .media-dropdown-trigger {
+    padding: 8px 0;
+    line-height: 20px;
+}
+
 .media-dropdown-trigger:hover {
     opacity: 0.8;
     transition: opacity 0.3s ease;
@@ -979,6 +984,13 @@ nav #navList li a {
     padding: 8px 15px;
     border-radius: 5px;
     transition: color 0.3s ease, background-color 0.3s ease, opacity 0.3s ease;
+}
+
+body:not(.site-professional) nav #navList > li > a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 20px;
 }
 
 /* Remove the sidebar styles for desktop */
